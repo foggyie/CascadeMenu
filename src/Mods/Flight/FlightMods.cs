@@ -1,8 +1,17 @@
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Flight
 {
     /// <summary>Holds jump/boost to climb without the fly controller.</summary>
     [PluginToggleable]
@@ -45,7 +54,7 @@ namespace CascadeMenu.Mods
 
         private static bool BoostHeld()
         {
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
             if (keyboard != null && keyboard.spaceKey.isPressed) return true;
             return VrInput.Held(VrButton.RightPrimary) || VrInput.Held(VrButton.LeftPrimary);
         }
@@ -113,7 +122,7 @@ namespace CascadeMenu.Mods
             GTPlayer player = ModKit.Player;
             if (player == null) return;
 
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
             bool pressed = (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) ||
                            VrInput.Pressed(VrButton.RightPrimary) ||
                            VrInput.Pressed(VrButton.LeftPrimary);

@@ -6,8 +6,16 @@ using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Core
 {
     /// <summary>
     /// Shared helpers for the large batch of small mods: local player access,
@@ -96,6 +104,21 @@ namespace CascadeMenu.Mods
         }
 
         /// <summary>Unlit material used by every line, mesh and particle helper.</summary>
+        /// <summary>
+        /// The keyboard for mods, or null while you type in a menu text box
+        /// (search, YouTube link, names...) or set a keybind. Mods read keys
+        /// through this so typing "wasd" never walks or flies your gorilla.
+        /// </summary>
+        internal static UnityEngine.InputSystem.Keyboard Keys
+        {
+            get
+            {
+                CascadeMenu.Menu.CascadeMenuBehaviour menu = CascadeMenu.Menu.CascadeMenuBehaviour.Instance;
+                if (menu != null && (menu.IsTyping || menu.IsRebinding)) return null;
+                return UnityEngine.InputSystem.Keyboard.current;
+            }
+        }
+
         internal static Material UnlitMaterial(Color color, Texture texture = null)
         {
             Shader shader = Shader.Find("Sprites/Default");

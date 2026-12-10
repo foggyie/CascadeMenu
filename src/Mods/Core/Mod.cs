@@ -1,8 +1,16 @@
 using System;
 using System.Collections.Generic;
 using InputKey = UnityEngine.InputSystem.Key;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Core
 {
     [AttributeUsage(AttributeTargets.Class)]
     public class PluginPreferencedAttribute : Attribute { }
@@ -92,6 +100,15 @@ namespace CascadeMenu.Mods
         /// Marks the mod as having a settings page even without extra options.
         /// </summary>
         protected void EnableSettings()
+        {
+            HasSettings = true;
+        }
+
+        /// <summary>
+        /// Every mod gets a settings page now, because every mod can take a
+        /// controller bind there. Called by the registry once mods are loaded.
+        /// </summary>
+        internal void ShowSettingsGear()
         {
             HasSettings = true;
         }

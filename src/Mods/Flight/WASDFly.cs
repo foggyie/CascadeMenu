@@ -1,132 +1,148 @@
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Movement;
+using GorillaLocomotion;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Flight
 {
     /// <summary>
-    /// Desktop free-flight, toggled from the menu.
+    /// Desktop free flight.
     ///
-    /// Reads input through the Input System package (the game has the legacy
-    /// UnityEngine.Input class disabled, so Input.GetKey would throw).
+    /// Controls: WASD move (toward where you look), Space up, Ctrl down,
+    /// Shift faster, Alt slower. Hold right mouse (or arrow keys) to look.
     ///
-    /// Movement is applied in LateUpdate (after the game's physics step) by
-    /// moving the rig transform directly, so it is not overwritten by Gorilla
-    /// Tag's locomotion every frame. Velocity is cleared on disable.
-    ///
-    /// Controls while enabled: WASD move, Space up, Ctrl down, Shift faster,
-    /// Alt slower, arrow keys turn, hold right mouse to look.
+    /// What was broken before and is fixed here:
+    ///  - Gravity was never switched off, so you fell as soon as you let go
+    ///    of the keys. Now Gorilla Tag's gravity is held off while flying, so
+    ///    you hover in place.
+    ///  - It moved the rigidbody's transform directly, which fights the
+    ///    physics step (jitter, rubber-banding). It now drives velocity, with
+    ///    smooth acceleration. "Pass through walls" keeps the old direct move.
+    ///  - Looking up/down rotated around the world X axis, which rolled the
+    ///    view sideways when you were not facing north. Look now uses the
+    ///    game's own turn plus a camera pitch.
+    ///  - Keys were read while typing in the menu.
     /// </summary>
+    [PluginToggleable]
     [ModCategory("Flight")]
     public class WASDFly : Mod
     {
         private const float BaseSpeed = 8f;
 
+        private float _speedScale = 1f;
+        private float _acceleration = 30f;
+        private float _lookSensitivity = 1f;
+        private bool _passThroughWalls = false;
+        private bool _flatMovement = false;
+
         private Vector3 _move;
         private float _multiplier = 1f;
-        private float _speedScale = 1f;
+        private Vector3 _velocity;
+        private Rigidbody _body;
+        private bool _savedUseGravity;
+        private bool _holding;
 
         public WASDFly()
         {
             Name = "WASD Fly";
             isToggle = true;
 
-            AddSetting(ModSetting.Slider(
-                "speed",
-                "Speed multiplier",
-                "Scales free-flight speed without changing the shift/alt modifiers",
-                0.25f,
-                4f,
-                () => _speedScale,
-                value => _speedScale = value,
-                value => value.ToString("0.00") + "x"));
+            AddSetting(ModSetting.Slider("speed", "Speed multiplier",
+                "Scales flight speed (Shift doubles it, Alt halves it)",
+                0.25f, 4f, () => _speedScale, v => _speedScale = v, v => v.ToString("0.00") + "x"));
+            AddSetting(ModSetting.Slider("accel", "Acceleration",
+                "How quickly you reach full speed and stop",
+                5f, 120f, () => _acceleration, v => _acceleration = v, v => v.ToString("0") + " m/s²"));
+            AddSetting(ModSetting.Slider("look", "Look sensitivity",
+                "Mouse (hold right button) and arrow-key look speed",
+                0.2f, 3f, () => _lookSensitivity, v => _lookSensitivity = v, v => v.ToString("0.0") + "x"));
+            AddSetting(ModSetting.Toggle("flat", "Level flight",
+                "W/S stay level instead of flying where you look; Space/Ctrl change height",
+                () => _flatMovement, v => _flatMovement = v));
+            AddSetting(ModSetting.Toggle("ghost", "Pass through walls",
+                "Move straight through geometry instead of bumping into it",
+                () => _passThroughWalls, v => _passThroughWalls = v));
         }
 
         public override void OnEnable()
         {
             _move = Vector3.zero;
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " enabled.");
+            _velocity = Vector3.zero;
+            DesktopControls.Acquire();
+
+            GTPlayer player = GTPlayer.Instance;
+            _body = player != null ? player.playerRigidBody : null;
+            if (_body != null)
+            {
+                _savedUseGravity = _body.useGravity;
+                _body.useGravity = false;
+                _body.linearVelocity = Vector3.zero;
+            }
+            GravityHold.Acquire();
+            _holding = true;
         }
 
         public override void OnDisable()
         {
+            if (_holding)
+            {
+                GravityHold.Release();
+                _holding = false;
+            }
+            if (_body != null)
+            {
+                _body.useGravity = _savedUseGravity;
+                _body.linearVelocity = Vector3.zero;
+            }
+            _body = null;
             _move = Vector3.zero;
-            Stop();
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " disabled.");
+            _velocity = Vector3.zero;
+            DesktopControls.Release();
         }
 
         public override void Update()
         {
-            _move = Vector3.zero;
-            _multiplier = 1f;
+            DesktopControls.Look(_lookSensitivity);
 
-            Keyboard kb = Keyboard.current;
-            if (kb == null) return;
-            if (GorillaTagger.Instance == null || GorillaTagger.Instance.rigidbody == null) return;
+            DesktopControls.MoveInput input = DesktopControls.ReadMove();
+            _multiplier = (input.Sprint ? 2f : 1f) * (input.Slow ? 0.5f : 1f);
 
-            if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) _multiplier *= 2f;
-            if (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed) _multiplier *= 0.5f;
+            Vector3 flatForward, right;
+            DesktopControls.FlatBasis(out flatForward, out right);
+            Vector3 forward = _flatMovement ? flatForward : DesktopControls.ViewForward();
 
-            Transform view = GetView();
-            Vector3 forward = view != null ? Vector3.ProjectOnPlane(view.forward, Vector3.up) : Vector3.forward;
-            Vector3 right = view != null ? Vector3.ProjectOnPlane(view.right, Vector3.up) : Vector3.right;
-            forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward;
-            right = right.sqrMagnitude > 0.001f ? right.normalized : Vector3.right;
-
-            Vector3 move = Vector3.zero;
-            if (kb.wKey.isPressed) move += forward;
-            if (kb.sKey.isPressed) move -= forward;
-            if (kb.dKey.isPressed) move += right;
-            if (kb.aKey.isPressed) move -= right;
-            if (kb.spaceKey.isPressed) move += Vector3.up;
-            if (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed) move -= Vector3.up;
-            _move = move;
-
-            if (view != null && kb.rightArrowKey.isPressed)
-                view.Rotate(Vector3.up, 250f * Time.deltaTime, Space.World);
-            if (view != null && kb.leftArrowKey.isPressed)
-                view.Rotate(Vector3.up, -250f * Time.deltaTime, Space.World);
-
-            // Hold the right mouse button to look around.
-            Mouse mouse = Mouse.current;
-            if (view != null && (kb.upArrowKey.isPressed || kb.downArrowKey.isPressed))
-            {
-                float pitch = (kb.upArrowKey.isPressed ? -1f : 0f) + (kb.downArrowKey.isPressed ? 1f : 0f);
-                view.Rotate(Vector3.right, pitch * 120f * Time.deltaTime, Space.World);
-            }
-            else if (view != null && mouse != null && mouse.rightButton.isPressed)
-            {
-                Vector2 delta = mouse.delta.ReadValue();
-                view.Rotate(Vector3.up, delta.x * 0.2f, Space.World);
-                view.Rotate(Vector3.right, -delta.y * 0.2f, Space.World);
-            }
+            Vector3 move = forward * input.Plane.y + right * input.Plane.x + Vector3.up * input.Vertical;
+            _move = move.sqrMagnitude > 1f ? move.normalized : move;
         }
 
         public override void LateUpdate()
         {
-            if (_move.sqrMagnitude < 0.0001f) return;
-            if (GorillaTagger.Instance == null || GorillaTagger.Instance.rigidbody == null) return;
+            GTPlayer player = GTPlayer.Instance;
+            if (player == null || player.playerRigidBody == null) return;
+            Rigidbody body = player.playerRigidBody;
 
-            Rigidbody body = GorillaTagger.Instance.rigidbody;
+            // Re-grab after a respawn / scene change and keep gravity off.
+            if (body != _body)
+            {
+                _body = body;
+                _savedUseGravity = body.useGravity;
+            }
+            if (body.useGravity) body.useGravity = false;
 
-            // Cancel gravity/momentum so flight is steady, then move the
-            // transform directly. LateUpdate runs after the game has had its
-            // physics step, so our move sticks.
-            body.linearVelocity = Vector3.zero;
-            body.transform.position += _move.normalized * (BaseSpeed * _speedScale * _multiplier * Time.deltaTime);
-        }
+            float speed = BaseSpeed * _speedScale * _multiplier * player.scale;
+            Vector3 target = _move * speed;
+            _velocity = Vector3.MoveTowards(_velocity, target, _acceleration * player.scale * Time.deltaTime);
 
-        private void Stop()
-        {
-            if (GorillaTagger.Instance != null && GorillaTagger.Instance.rigidbody != null)
-                GorillaTagger.Instance.rigidbody.linearVelocity = Vector3.zero;
-        }
-
-        private static Transform GetView()
-        {
-            if (GorillaTagger.Instance == null) return null;
-            GameObject cam = GorillaTagger.Instance.mainCamera;
-            if (cam == null) return null;
-            return cam.transform.parent != null ? cam.transform.parent : cam.transform;
+            if (_passThroughWalls)
+            {
+                body.linearVelocity = Vector3.zero;
+                if (_velocity.sqrMagnitude > 0.0001f) body.transform.position += _velocity * Time.deltaTime;
+            }
+            else
+            {
+                // Zero velocity with no input = hover in place.
+                body.linearVelocity = _velocity;
+            }
         }
     }
 }

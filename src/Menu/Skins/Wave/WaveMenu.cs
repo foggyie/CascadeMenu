@@ -1,0 +1,857 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Fun;
+using CascadeMenu.Mods.Player;
+
+namespace CascadeMenu.Menu.Skins
+{
+    /// <summary>
+    /// Wave UI (Menu style 3): a retro pixel menu drawn into its own texture.
+    ///
+    ///   WAVE V1.3.0                                         X
+    ///   MOVEMENT   [MOVEMENT]  FLIGHT
+    ///   VISUAL     DOUBLE JUMP [ON]
+    ///   FUN        WALL WALK [OFF]
+    ///   CLIENT     ...
+    ///   ROOM                         &lt; PREV   1/3   NEXT &gt;
+    ///   PLAYER
+    ///   SETTINGS
+    ///
+    /// Point with your hand's laser and pull the trigger to click any line.
+    /// Grip it to move it. It rides along with you (walking, turning,
+    /// teleporting) at the spot you left it.
+    /// </summary>
+    internal sealed class WaveMenu : MonoBehaviour
+    {
+        private const int TexW = 1120;
+        private const int TexH = 640;
+        private const int Margin = 40;
+        private const int TabScale = 5;
+        private const int RowScale = 4;
+        private const int RowStep = 40;
+
+        private static readonly string[] TabNames = { "MOVEMENT", "VISUAL", "FUN", "CLIENT", "ROOM", "PLAYER", "SETTINGS" };
+        private const int RoomTab = 4;
+        private const int SettingsTab = 6;
+
+        private static readonly Color32 White = new Color32(240, 240, 240, 255);
+        private static readonly Color32 Grey = new Color32(176, 176, 180, 255);
+        private static readonly Color32 Blue = new Color32(30, 96, 255, 255);
+        private static readonly Color32 Cyan = new Color32(88, 214, 255, 255);
+        private static readonly Color32 Red = new Color32(236, 54, 54, 255);
+        private static readonly Color32 Ice = new Color32(196, 236, 255, 255);
+
+        private sealed class Entry
+        {
+            public string Label;
+            public string Tag;
+            public int TagKind; // 0 none, 1 on (blue), 2 off (red), 3 info (cyan)
+            public Action Click;
+        }
+
+        private sealed class Hit
+        {
+            public RectInt Box;
+            public int Id;
+            public Action Click;
+        }
+
+        private CascadeMenuBehaviour _menu;
+        private MenuConfig _config;
+        private bool _open;
+
+        // Picture
+        private WavePixels _pixels;
+        private GameObject _panel;
+        private Material _material;
+        private Mesh _mesh;
+        private readonly List<Hit> _hits = new List<Hit>();
+        private readonly List<Entry> _entries = new List<Entry>();
+        private bool _dirty = true;
+        private string _signature = string.Empty;
+        private float _nextCheck;
+
+        // Navigation
+        private int _tab;
+        private int _sub;
+        private int _page;
+        private int _hover = -1;
+        private int _flash = -1;
+        private float _flashUntil;
+        private bool _muteAll;
+
+        // Pointer
+        private LineRenderer _laser;
+        private bool _hasSmooth;
+        private Vector3 _origin;
+        private Vector3 _direction;
+        private bool _down;
+        private float _stickLatch;
+
+        // Placement: kept relative to the player so it travels with you.
+        private bool _placed;
+        private Vector3 _localPosition;
+        private Quaternion _localRotation = Quaternion.identity;
+        private bool _grabbing;
+        private Transform _grabHand;
+        private Vector3 _grabPosition;
+        private Quaternion _grabRotation;
+
+        internal bool IsOpen
+        {
+            get { return _open; }
+        }
+
+        internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
+        {
+            _menu = menu;
+            _config = config;
+        }
+
+        internal void Toggle()
+        {
+            SetOpen(!_open);
+        }
+
+        internal void SetOpen(bool open)
+        {
+            if (_open == open) return;
+            _open = open;
+            if (open)
+            {
+                EnsureBuilt();
+                _placed = false;
+                _dirty = true;
+                _screen = !CascadeMenuBehaviour.IsVrActive();
+                if (_screen) FreeCursor();
+                else
+                {
+                    _panel.SetActive(true);
+                    Place();
+                }
+            }
+            else
+            {
+                if (_panel != null) _panel.SetActive(false);
+                if (_laser != null) _laser.enabled = false;
+                _grabbing = false;
+                _dragging = false;
+                RestoreCursor();
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // Frame
+        // -----------------------------------------------------------------
+        private void LateUpdate()
+        {
+            if (!_open) return;
+            if (_config == null || _config.MenuStyle.Value != 3)
+            {
+                SetOpen(false);
+                return;
+            }
+            try
+            {
+                bool screen = !CascadeMenuBehaviour.IsVrActive();
+                if (screen != _screen)
+                {
+                    // Headset put on / taken off: switch between screen and world.
+                    _screen = screen;
+                    _placed = false;
+                    _panel.SetActive(!screen);
+                    if (_laser != null) _laser.enabled = false;
+                    if (screen) FreeCursor();
+                    else RestoreCursor();
+                }
+                if (screen)
+                {
+                    ScreenPointer();
+                }
+                else
+                {
+                    Follow();
+                    Pointer();
+                }
+                Refresh();
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogError("Wave menu: " + exception);
+            }
+        }
+
+        private static float PlayerScale
+        {
+            get { return GorillaLocomotion.GTPlayer.Instance != null ? GorillaLocomotion.GTPlayer.Instance.scale : 1f; }
+        }
+
+        private static Transform Anchor
+        {
+            get { return GorillaLocomotion.GTPlayer.Instance != null ? GorillaLocomotion.GTPlayer.Instance.transform : null; }
+        }
+
+        private void Place()
+        {
+            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            if (camera == null) return;
+            Vector3 position;
+            Quaternion rotation;
+            MenuAnchor.GetPose(_config, camera, out position, out rotation);
+            _panel.transform.SetPositionAndRotation(position, rotation);
+            Resize();
+            StorePose();
+        }
+
+        private void Resize()
+        {
+            float width = Mathf.Clamp(_config.WaveSize.Value, 0.4f, 1.8f) * PlayerScale;
+            _panel.transform.localScale = new Vector3(width, width * TexH / TexW, 1f);
+        }
+
+        private void StorePose()
+        {
+            Transform anchor = Anchor;
+            if (anchor == null) return;
+            _localPosition = anchor.InverseTransformPoint(_panel.transform.position);
+            _localRotation = Quaternion.Inverse(anchor.rotation) * _panel.transform.rotation;
+            _placed = true;
+        }
+
+        /// <summary>Keeps its spot next to you; a teleport snaps it along at once.</summary>
+        private void Follow()
+        {
+            Resize();
+            if (_grabbing) return;
+            Transform anchor = Anchor;
+            if (anchor == null) return;
+            if (!_placed)
+            {
+                Place();
+                return;
+            }
+            Vector3 target = anchor.TransformPoint(_localPosition);
+            Quaternion rotation = anchor.rotation * _localRotation;
+            Transform t = _panel.transform;
+            if ((t.position - target).sqrMagnitude > 4f)
+            {
+                t.SetPositionAndRotation(target, rotation);
+                return;
+            }
+            float k = 1f - Mathf.Exp(-28f * Time.unscaledDeltaTime);
+            t.SetPositionAndRotation(Vector3.Lerp(t.position, target, k), Quaternion.Slerp(t.rotation, rotation, k));
+        }
+
+        // -----------------------------------------------------------------
+        // Pointer: laser + trigger (VR), mouse ray (PC)
+        // -----------------------------------------------------------------
+        private void Pointer()
+        {
+            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool click, grip = false;
+            Transform hand = null;
+            bool left = _config.WavePointer.Value == 0;
+            Vector3 origin, direction;
+            if (GorillaTagger.Instance != null)
+            {
+                hand = left ? GorillaTagger.Instance.leftHandTransform : GorillaTagger.Instance.rightHandTransform;
+                if (hand == null) return;
+                Vector3 rawOrigin = hand.position + hand.forward * 0.04f;
+                float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
+                if (!_hasSmooth)
+                {
+                    _origin = rawOrigin;
+                    _direction = hand.forward;
+                    _hasSmooth = true;
+                }
+                _origin = Vector3.Lerp(_origin, rawOrigin, k);
+                _direction = Vector3.Slerp(_direction, hand.forward, k).normalized;
+                origin = _origin;
+                direction = _direction;
+
+                ControllerInputPoller poller = ControllerInputPoller.instance;
+                float trigger = poller != null ? (left ? poller.leftControllerIndexFloat : poller.rightControllerIndexFloat) : 0f;
+                click = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger) || trigger > (_down ? 0.35f : 0.6f);
+                grip = VrInput.Held(left ? VrButton.LeftGrip : VrButton.RightGrip) ||
+                       (poller != null && (left ? poller.leftControllerGripFloat : poller.rightControllerGripFloat) > 0.5f);
+
+                // Stick left/right flips pages.
+                Vector2 stick = left ? VrInput.LeftStick() : VrInput.RightStick();
+                if (Mathf.Abs(stick.x) > 0.7f && Time.unscaledTime > _stickLatch)
+                {
+                    _stickLatch = Time.unscaledTime + 0.35f;
+                    _page += stick.x > 0f ? 1 : -1;
+                    _dirty = true;
+                }
+            }
+            else return;
+
+            Vector3 hitWorld;
+            Vector2 pixel;
+            bool onPanel = RayToPanel(_panel.transform, origin, direction, out hitWorld, out pixel);
+
+            // Grip to move it: the pointing hand aiming at it, or the other hand close to it.
+            Transform other = vr && GorillaTagger.Instance != null
+                ? (left ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform)
+                : null;
+            bool otherGrip = other != null && (VrInput.Held(left ? VrButton.RightGrip : VrButton.LeftGrip));
+            if (!_grabbing)
+            {
+                Transform grab = null;
+                if (grip && onPanel && hand != null) grab = hand;
+                else if (otherGrip && NearPanel(other)) grab = other;
+                if (grab != null)
+                {
+                    _grabbing = true;
+                    _grabHand = grab;
+                    _grabPosition = grab.InverseTransformPoint(_panel.transform.position);
+                    _grabRotation = Quaternion.Inverse(grab.rotation) * _panel.transform.rotation;
+                    Buzz(grab == GorillaTagger.Instance.leftHandTransform, 0.25f);
+                }
+            }
+            else
+            {
+                bool still = _grabHand == hand ? grip : otherGrip;
+                if (!still || _grabHand == null)
+                {
+                    _grabbing = false;
+                    StorePose();
+                }
+                else
+                {
+                    _panel.transform.SetPositionAndRotation(_grabHand.TransformPoint(_grabPosition), _grabHand.rotation * _grabRotation);
+                    onPanel = RayToPanel(_panel.transform, origin, direction, out hitWorld, out pixel);
+                }
+            }
+
+            // Hover + click (on the press, so it lands where you aimed).
+            bool pressed = click && !_down;
+            _down = click;
+            if (HoverAndClick(onPanel && !_grabbing, pixel, pressed)) Buzz(left, 0.3f);
+
+            if (vr) DrawLaser(origin, onPanel ? hitWorld : origin + direction * 0.6f, onPanel, click || _grabbing);
+            else if (_laser != null) _laser.enabled = false;
+        }
+
+        /// <summary>Updates the hovered line; on a press, runs it. True when something was clicked.</summary>
+        private bool HoverAndClick(bool inside, Vector2 pixel, bool pressed)
+        {
+            int hover = -1;
+            Action action = null;
+            if (inside)
+            {
+                var p = new Vector2Int((int)pixel.x, (int)pixel.y);
+                for (int i = 0; i < _hits.Count; i++)
+                {
+                    if (_hits[i].Box.Contains(p))
+                    {
+                        hover = _hits[i].Id;
+                        action = _hits[i].Click;
+                        break;
+                    }
+                }
+            }
+            if (hover != _hover)
+            {
+                _hover = hover;
+                _dirty = true;
+            }
+            if (!pressed || action == null) return false;
+            _flash = hover;
+            _flashUntil = Time.unscaledTime + 0.15f;
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogWarning("Wave menu click: " + exception.Message);
+            }
+            _dirty = true;
+            return true;
+        }
+
+        // -----------------------------------------------------------------
+        // PC: drawn on the screen, clicked with the mouse, dragged to move
+        // -----------------------------------------------------------------
+        private bool _screen;
+        private bool _dragging;
+        private Vector2 _screenPos = new Vector2(-1f, -1f);
+        private Vector2 _dragOffset;
+        private bool _cursorSaved;
+        private CursorLockMode _savedLock;
+        private bool _savedVisible;
+
+        /// <summary>Where the menu sits on the screen (GUI pixels, top-left origin).</summary>
+        private Rect ScreenRect()
+        {
+            float h = Mathf.Clamp(Screen.height * 0.62f * (_config.WaveSize.Value / 0.9f), 200f, Screen.height - 20f);
+            float w = h * TexW / TexH;
+            if (w > Screen.width - 20f)
+            {
+                w = Screen.width - 20f;
+                h = w * TexH / TexW;
+            }
+            if (_screenPos.x < 0f) _screenPos = new Vector2(Screen.width * 0.04f, (Screen.height - h) * 0.4f);
+            _screenPos.x = Mathf.Clamp(_screenPos.x, -w + 80f, Screen.width - 80f);
+            _screenPos.y = Mathf.Clamp(_screenPos.y, 0f, Screen.height - 60f);
+            return new Rect(_screenPos.x, _screenPos.y, w, h);
+        }
+
+        private void ScreenPointer()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+            KeepCursorFree();
+            Vector2 raw = mouse.position.ReadValue();
+            var at = new Vector2(raw.x, Screen.height - raw.y);
+            Rect rect = ScreenRect();
+            bool inside = rect.Contains(at);
+            var pixel = new Vector2((at.x - rect.x) / rect.width * TexW, (at.y - rect.y) / rect.height * TexH);
+
+            bool click = mouse.leftButton.isPressed;
+            bool pressed = click && !_down;
+            _down = click;
+
+            if (_dragging)
+            {
+                if (!click) _dragging = false;
+                else _screenPos = at - _dragOffset;
+                HoverAndClick(false, pixel, false);
+                return;
+            }
+            bool clicked = HoverAndClick(inside, pixel, pressed);
+            if (pressed && inside && !clicked && _hover < 0)
+            {
+                // Grab empty space (title, gaps) and drag the menu around.
+                _dragging = true;
+                _dragOffset = at - _screenPos;
+            }
+            float wheel = mouse.scroll.ReadValue().y;
+            if (inside && Mathf.Abs(wheel) > 0.01f)
+            {
+                _page += wheel < 0f ? 1 : -1;
+                _dirty = true;
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!_open || !_screen || _pixels == null) return;
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            GUI.depth = -9000;
+            GUI.DrawTexture(ScreenRect(), _pixels.Texture, ScaleMode.StretchToFill, true);
+        }
+
+        private void FreeCursor()
+        {
+            if (!_cursorSaved)
+            {
+                _savedLock = Cursor.lockState;
+                _savedVisible = Cursor.visible;
+                _cursorSaved = true;
+            }
+            KeepCursorFree();
+        }
+
+        private static void KeepCursorFree()
+        {
+            if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
+        }
+
+        private void RestoreCursor()
+        {
+            if (!_cursorSaved) return;
+            Cursor.lockState = _savedLock;
+            Cursor.visible = _savedVisible;
+            _cursorSaved = false;
+        }
+
+        private bool NearPanel(Transform hand)
+        {
+            Vector3 local = _panel.transform.InverseTransformPoint(hand.position);
+            float depth = Mathf.Abs(local.z * _panel.transform.lossyScale.z);
+            return Mathf.Abs(local.x) < 0.6f && Mathf.Abs(local.y) < 0.6f && depth < 0.2f * PlayerScale;
+        }
+
+        private static void Buzz(bool left, float strength)
+        {
+            if (GorillaTagger.Instance != null) GorillaTagger.Instance.StartVibration(left, strength, 0.03f);
+        }
+
+        private static bool RayToPanel(Transform panel, Vector3 origin, Vector3 direction, out Vector3 hitWorld, out Vector2 pixel)
+        {
+            hitWorld = origin + direction;
+            pixel = Vector2.zero;
+            Vector3 lo = panel.InverseTransformPoint(origin);
+            Vector3 ld = panel.InverseTransformVector(direction);
+            if (Mathf.Abs(ld.z) < 1e-6f) return false;
+            float t = -lo.z / ld.z;
+            if (t <= 0f) return false;
+            Vector3 p = lo + ld * t;
+            if (Mathf.Abs(p.x) > 0.5f || Mathf.Abs(p.y) > 0.5f) return false;
+            hitWorld = panel.TransformPoint(p);
+            pixel = new Vector2((p.x + 0.5f) * TexW, (0.5f - p.y) * TexH);
+            return true;
+        }
+
+        private void DrawLaser(Vector3 from, Vector3 to, bool hit, bool pressed)
+        {
+            if (_laser == null)
+            {
+                var go = new GameObject("CascadeWaveLaser");
+                if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
+                _laser = go.AddComponent<LineRenderer>();
+                _laser.positionCount = 2;
+                _laser.useWorldSpace = true;
+                _laser.numCapVertices = 2;
+                _laser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _laser.receiveShadows = false;
+                Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default");
+                _laser.sharedMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+            Color start = pressed && hit ? Color.white : hit ? (Color)Cyan : new Color(1f, 1f, 1f, 0.35f);
+            _laser.enabled = true;
+            _laser.SetPosition(0, from);
+            _laser.SetPosition(1, to);
+            _laser.startColor = start;
+            _laser.endColor = new Color(start.r, start.g, start.b, hit ? 0.9f : 0f);
+            float width = 0.004f * PlayerScale;
+            _laser.startWidth = width;
+            _laser.endWidth = width * (hit ? 1.5f : 0.5f);
+        }
+
+        // -----------------------------------------------------------------
+        // Content
+        // -----------------------------------------------------------------
+        private List<string> SubTabs()
+        {
+            var list = new List<string>();
+            if (_tab == RoomTab || _tab == SettingsTab) return list;
+            // Same tab map as every other menu style (SimpleTabs).
+            foreach (string category in SimpleTabs.Tabs[_tab].Categories)
+            {
+                if (ModRegistry.CountIn(category) > 0) list.Add(category);
+            }
+            foreach (string category in ModRegistry.Categories())
+            {
+                if (list.Contains(category) || SimpleTabs.TabOfCategory(category) != _tab) continue;
+                if (ModRegistry.CountIn(category) > 0) list.Add(category);
+            }
+            return list;
+        }
+
+        private void BuildEntries(List<string> subTabs)
+        {
+            _entries.Clear();
+            if (_tab == SettingsTab) BuildSettings();
+            else if (_tab == RoomTab) BuildRoom();
+            else if (subTabs.Count > 0)
+            {
+                string category = subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)];
+                foreach (KeyValuePair<string, List<Mod>> group in ModRegistry.OrderedIn(category))
+                {
+                    foreach (Mod mod in group.Value) AddMod(mod);
+                }
+            }
+        }
+
+        private void AddMod(Mod mod)
+        {
+            if (mod == null) return;
+            Mod captured = mod;
+            if (mod.isToggle)
+            {
+                bool on = mod.Enabled;
+                _entries.Add(new Entry
+                {
+                    Label = mod.Name,
+                    Tag = on ? "[ON]" : "[OFF]",
+                    TagKind = on ? 1 : 2,
+                    Click = () => ModRegistry.SetEffect(captured, !captured.Enabled)
+                });
+            }
+            else
+            {
+                _entries.Add(new Entry
+                {
+                    Label = mod.Name,
+                    Click = () => captured.Execute()
+                });
+            }
+        }
+
+        private void BuildRoom()
+        {
+            NetworkSystem net = NetworkSystem.Instance;
+            bool inRoom = net != null && net.InRoom;
+            _entries.Add(new Entry { Label = "ROOM:", Tag = inRoom ? FunActions.RoomName() : "NOT IN A ROOM", TagKind = 3 });
+            if (inRoom)
+            {
+                _entries.Add(new Entry { Label = "DISCONNECT", Click = () => net.ReturnToSinglePlayer() });
+                _entries.Add(new Entry
+                {
+                    Label = "TOGGLE MUTE",
+                    Tag = _muteAll ? "[ON]" : "[OFF]",
+                    TagKind = _muteAll ? 1 : 2,
+                    Click = () =>
+                    {
+                        _muteAll = !_muteAll;
+                        FunActions.MuteAll(_muteAll);
+                    }
+                });
+            }
+            NetPlayer me = PlayerActions.LocalPlayer();
+            foreach (NetPlayer player in PlayerActions.GetPlayers())
+            {
+                if (player == null || (me != null && player.UserId == me.UserId)) continue;
+                NetPlayer captured = player;
+                bool muted = PlayerActions.IsMuted(player.UserId);
+                _entries.Add(new Entry
+                {
+                    Label = PlayerActions.SafeName(player),
+                    Tag = muted ? "[MUTED]" : "[MUTE]",
+                    TagKind = muted ? 2 : 3,
+                    Click = () => PlayerActions.ToggleMute(captured)
+                });
+            }
+        }
+
+        private void BuildSettings()
+        {
+            _entries.Add(new Entry { Label = "SWITCH TO MACOS WINDOW", Click = () => _menu.SetMenuStyle(0) });
+            _entries.Add(new Entry { Label = "SWITCH TO DEAR IMGUI", Click = () => _menu.SetMenuStyle(2) });
+            _entries.Add(new Entry { Label = "SWITCH TO HANDHELD", Click = () => _menu.SetMenuStyle(1) });
+            _entries.Add(new Entry
+            {
+                Label = "POINTER HAND",
+                Tag = _config.WavePointer.Value == 0 ? "[LEFT]" : "[RIGHT]",
+                TagKind = 3,
+                Click = () =>
+                {
+                    _config.WavePointer.Value = _config.WavePointer.Value == 0 ? 1 : 0;
+                    _hasSmooth = false;
+                }
+            });
+            _entries.Add(new Entry
+            {
+                Label = "BACKDROP",
+                Tag = _config.WaveBackdrop.Value ? "[ON]" : "[OFF]",
+                TagKind = _config.WaveBackdrop.Value ? 1 : 2,
+                Click = () => _config.WaveBackdrop.Value = !_config.WaveBackdrop.Value
+            });
+            string size = "[" + _config.WaveSize.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "M]";
+            _entries.Add(new Entry { Label = "BIGGER", Tag = size, TagKind = 3, Click = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f) });
+            _entries.Add(new Entry { Label = "SMALLER", Tag = size, TagKind = 3, Click = () => _config.WaveSize.Value = Mathf.Max(0.4f, _config.WaveSize.Value - 0.1f) });
+            _entries.Add(new Entry { Label = "RECENTER", Click = Place });
+            bool joins = _config.NotifyJoins.Value;
+            _entries.Add(new Entry
+            {
+                Label = "NOTIFICATIONS",
+                Tag = joins ? "[ON]" : "[OFF]",
+                TagKind = joins ? 1 : 2,
+                Click = () =>
+                {
+                    bool next = !_config.NotifyJoins.Value;
+                    _config.NotifyJoins.Value = next;
+                    _config.NotifyLeaves.Value = next;
+                }
+            });
+            _entries.Add(new Entry { Label = "SAVE SETTINGS", Click = () => _menu.SaveAllSettings() });
+            _entries.Add(new Entry { Label = "TURN ALL MODS OFF", Click = ModRegistry.DisableAll });
+        }
+
+        /// <summary>Redraws when something on screen changed (checked a few times a second).</summary>
+        private void Refresh()
+        {
+            if (_flash >= 0 && Time.unscaledTime > _flashUntil)
+            {
+                _flash = -1;
+                _dirty = true;
+            }
+            if (!_dirty && Time.unscaledTime < _nextCheck) return;
+            _nextCheck = Time.unscaledTime + 0.25f;
+
+            List<string> subTabs = SubTabs();
+            if (_sub >= subTabs.Count) _sub = 0;
+            BuildEntries(subTabs);
+            var sig = new StringBuilder(256);
+            sig.Append(_tab).Append('|').Append(_sub).Append('|').Append(_page).Append('|').Append(_hover).Append('|').Append(_flash)
+               .Append('|').Append(_config.WaveBackdrop.Value);
+            for (int i = 0; i < _entries.Count; i++) sig.Append('|').Append(_entries[i].Label).Append(_entries[i].Tag);
+            string signature = sig.ToString();
+            if (!_dirty && signature == _signature) return;
+            _signature = signature;
+            _dirty = false;
+            Draw(subTabs);
+        }
+
+        // -----------------------------------------------------------------
+        // Drawing
+        // -----------------------------------------------------------------
+        private void Draw(List<string> subTabs)
+        {
+            WavePixels px = _pixels;
+            px.Clear();
+            _hits.Clear();
+            if (_config.WaveBackdrop.Value)
+            {
+                px.Fill(0, 0, TexW, TexH, new Color32(4, 6, 14, 150));
+                px.Outline(0, 0, TexW, TexH, 3, new Color32(Blue.r, Blue.g, Blue.b, 150));
+            }
+
+            // Title.
+            px.Text("Wave " + PluginInfo.DisplayVersion, Margin, 26, 7, Blue, Cyan);
+
+            // Close.
+            const int closeId = 9000;
+            int cx = TexW - Margin - 30;
+            px.Text("X", cx, 30, 5, _hover == closeId ? Red : Grey);
+            _hits.Add(new Hit { Box = new RectInt(cx - 14, 16, 58, 64), Id = closeId, Click = () => SetOpen(false) });
+
+            // Tabs down the left.
+            int y = 118;
+            int tabStep = 7 * TabScale + 14;
+            int tabW = WavePixels.TextWidth("SETTINGS", TabScale) + 10;
+            for (int i = 0; i < TabNames.Length; i++)
+            {
+                int id = 100 + i;
+                int tab = i;
+                bool selected = _tab == i;
+                int x = Margin + (_hover == id && !selected ? 8 : 0);
+                if (selected) px.TextGlow(TabNames[i], x, y, TabScale, White, Ice, Blue);
+                else px.Text(TabNames[i], x, y, TabScale, _hover == id ? Cyan : Grey);
+                _hits.Add(new Hit
+                {
+                    Box = new RectInt(Margin - 10, y - 7, tabW + 20, tabStep),
+                    Id = id,
+                    Click = () =>
+                    {
+                        if (_tab != tab)
+                        {
+                            _tab = tab;
+                            _sub = 0;
+                            _page = 0;
+                        }
+                    }
+                });
+                y += tabStep;
+            }
+
+            // Right side: sub-tabs, then the lines.
+            int rx = Margin + tabW + 34;
+            int right = TexW - Margin;
+            int top = 118;
+            if (subTabs.Count > 1)
+            {
+                int sx = rx;
+                for (int i = 0; i < subTabs.Count; i++)
+                {
+                    int id = 200 + i;
+                    int sub = i;
+                    string name = ModRegistry.DisplayName(subTabs[i]).ToUpperInvariant();
+                    string text = i == _sub ? "[" + name + "]" : name;
+                    int w = WavePixels.TextWidth(text, 3);
+                    if (sx + w > right) break;
+                    if (i == _sub) px.TextGlow(text, sx, top, 3, White, Ice, Blue);
+                    else px.Text(text, sx, top, 3, _hover == id ? White : Grey);
+                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, w + 16, 21 + 20), Id = id, Click = () => { _sub = sub; _page = 0; } });
+                    sx += w + 30;
+                }
+                top += 44;
+            }
+
+            int footer = TexH - 58;
+            int perPage = Mathf.Max(1, (footer - top) / RowStep);
+            int pages = Mathf.Max(1, (_entries.Count + perPage - 1) / perPage);
+            _page = ((_page % pages) + pages) % pages;
+            int first = _page * perPage;
+            if (_entries.Count == 0) px.Text("NOTHING HERE", rx, top, RowScale, Grey);
+            for (int i = 0; i < perPage && first + i < _entries.Count; i++)
+            {
+                Entry entry = _entries[first + i];
+                int id = 1000 + first + i;
+                int ry = top + i * RowStep;
+                bool hovered = _hover == id && entry.Click != null;
+                if (hovered || _flash == id)
+                    px.Fill(rx - 12, ry - 6, right - rx + 24, 7 * RowScale + 12, new Color32(Cyan.r, Cyan.g, Cyan.b, (byte)(_flash == id ? 90 : 40)));
+                int x = rx + (hovered ? 10 : 0);
+                int tagW = string.IsNullOrEmpty(entry.Tag) ? 0 : WavePixels.TextWidth(" " + entry.Tag, RowScale);
+                string label = WavePixels.Fit((entry.Label ?? string.Empty).ToUpperInvariant(), RowScale, right - x - tagW);
+                int w = px.Text(label, x, ry, RowScale, entry.Click != null ? White : Grey);
+                if (!string.IsNullOrEmpty(entry.Tag))
+                {
+                    int tx = x + w + 6 * RowScale;
+                    string tag = WavePixels.Fit(entry.Tag.ToUpperInvariant(), RowScale, right - tx);
+                    if (entry.TagKind == 1) px.Text(tag, tx, ry, RowScale, Blue, Cyan);
+                    else px.Text(tag, tx, ry, RowScale, entry.TagKind == 2 ? Red : Cyan);
+                }
+                if (entry.Click != null)
+                    _hits.Add(new Hit { Box = new RectInt(rx - 12, ry - 6, right - rx + 24, RowStep), Id = id, Click = entry.Click });
+            }
+
+            // Pages.
+            if (pages > 1)
+            {
+                const int prevId = 300, nextId = 301;
+                string count = (_page + 1) + "/" + pages;
+                int countW = WavePixels.TextWidth(count, 3);
+                int prevW = WavePixels.TextWidth("< PREV", 3);
+                px.Text("< PREV", rx, footer + 14, 3, _hover == prevId ? Cyan : White);
+                _hits.Add(new Hit { Box = new RectInt(rx - 10, footer, prevW + 20, 50), Id = prevId, Click = () => _page-- });
+                int cxp = rx + prevW + 40;
+                px.Text(count, cxp, footer + 14, 3, Grey);
+                int nx = cxp + countW + 40;
+                int nextW = WavePixels.TextWidth("NEXT >", 3);
+                px.Text("NEXT >", nx, footer + 14, 3, _hover == nextId ? Cyan : White);
+                _hits.Add(new Hit { Box = new RectInt(nx - 10, footer, nextW + 20, 50), Id = nextId, Click = () => _page++ });
+            }
+
+            px.Upload();
+        }
+
+        // -----------------------------------------------------------------
+        // Setup
+        // -----------------------------------------------------------------
+        private void EnsureBuilt()
+        {
+            if (_panel != null) return;
+            _pixels = new WavePixels(TexW, TexH);
+            _panel = new GameObject("CascadeWaveMenu");
+            if (Plugin.Root != null) _panel.transform.SetParent(Plugin.Root.transform, false);
+            _panel.AddComponent<MeshFilter>();
+            var renderer = _panel.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            _material = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3100 };
+            _material.mainTexture = _pixels.Texture;
+            renderer.sharedMaterial = _material;
+            _mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Cascade Wave" };
+            _mesh.vertices = new[]
+            {
+                new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
+                new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f)
+            };
+            _mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            _mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+            _mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            _mesh.RecalculateBounds();
+            _panel.GetComponent<MeshFilter>().sharedMesh = _mesh;
+            _panel.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_panel != null) Destroy(_panel);
+            if (_material != null) Destroy(_material);
+            if (_mesh != null) Destroy(_mesh);
+            if (_pixels != null) Destroy(_pixels.Texture);
+            if (_laser != null) Destroy(_laser.gameObject);
+        }
+    }
+}

@@ -1,7 +1,15 @@
 using GorillaLocomotion;
 using UnityEngine;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Movement
 {
     /// <summary>
     /// Body-rotation ("acrobatics") mode, ported from GorillaAcrobatics.
@@ -66,7 +74,7 @@ namespace CascadeMenu.Mods
         {
             if (_config == null) return;
 
-            if (!_config.Acrobatics.Value)
+            if (!_config.Acrobatics.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 // Kill switch. This also stops a mode that was left pending
                 // because the head transform was not ready yet.

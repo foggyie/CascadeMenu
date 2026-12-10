@@ -2,8 +2,16 @@ using CascadeMenu.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Movement
 {
     // -------------------------------------------------------------------------
     // 1. Grappling Hook & Swing Rope (Movement)
@@ -394,10 +402,10 @@ namespace CascadeMenu.Mods
                 lGrip = ControllerInputPoller.instance.leftControllerGripFloat > 0.55f;
                 rGrip = ControllerInputPoller.instance.rightControllerGripFloat > 0.55f;
             }
-            else if (Keyboard.current != null)
+            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
             {
-                lGrip = Keyboard.current.qKey.isPressed;
-                rGrip = Keyboard.current.eKey.isPressed;
+                lGrip = CascadeMenu.Mods.Core.ModKit.Keys.qKey.isPressed;
+                rGrip = CascadeMenu.Mods.Core.ModKit.Keys.eKey.isPressed;
             }
 
             GorillaTagger tagger = GorillaTagger.Instance;

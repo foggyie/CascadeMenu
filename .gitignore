@@ -13,3 +13,13 @@ obj/
 *.dmp
 # Game DLLs (users provide these locally)
 libs/
+
+# Local DLL backups
+backup/
+
+# Unity shader project: generated/cache folders
+shaders/CascadePost/Library/
+shaders/CascadePost/Temp/
+shaders/CascadePost/Logs/
+shaders/CascadePost/UserSettings/
+shaders/CascadePost/obj/

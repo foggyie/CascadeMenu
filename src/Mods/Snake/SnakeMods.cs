@@ -1,8 +1,17 @@
 using System.Collections.Generic;
 using GorillaNetworking;
 using UnityEngine;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Overlays;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Snake
 {
     // -------------------------------------------------------------------------
     // Automation
@@ -87,17 +96,35 @@ namespace CascadeMenu.Mods
     [ModCategory("Snake")]
     public sealed class SnakeAutoRestartMod : Mod
     {
+        private int _difficulty; // 0 = same as last run, 1 = Normal, 2 = Hard
+        private bool _lastHard;
+
         public SnakeAutoRestartMod()
         {
             Name = "Snake Auto Restart";
             isToggle = true;
+            AddSetting(ModSetting.Dropdown("difficulty", "Next run",
+                "Which mode to start after the title screen (Hard adds walls)",
+                new[] { "Same as last", "Normal", "Hard (walls)" },
+                () => _difficulty, v => _difficulty = v));
         }
 
         public override void Update()
         {
             if (!SnakeGame.Ready || !SnakeGame.InSnake) return;
-            if (!SnakeGame.IsGameOver) return;
             if (SnakeGame.RestartSuppressed) return;
+
+            if (SnakeGame.IsPlaying) _lastHard = SnakeGame.HardMode;
+
+            // New game flow: Game over → Enter → title screen → pick a mode.
+            if (SnakeGame.IsTitle)
+            {
+                SnakeGame.SuppressRestart(0.6f);
+                SnakeGame.StartGame(_difficulty == 2 || (_difficulty == 0 && _lastHard));
+                return;
+            }
+
+            if (!SnakeGame.IsGameOver) return;
 
             // A short guard keeps the same lost game from being re-pressed
             // every frame if the state only changes on the next game step.
@@ -240,6 +267,7 @@ namespace CascadeMenu.Mods
 
             return "<b>SNAKE</b>\n" +
                    "State      " + SnakeGame.StateName + "\n" +
+                   "Mode       " + (SnakeGame.HardMode ? "Hard (" + (SnakeGame.ReadWalls()?.Count ?? 0) + " walls)" : "Normal") + "\n" +
                    "Score      " + score + " / " + maxScore + "\n" +
                    "Progress   " + completion.ToString("0.0") + "%\n" +
                    "Best       " + SnakeGame.ReadBest() + "\n" +

@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.2.0",
+    "com.unity.scriptablebuildpipeline": "2.6.2"
+  }
+}

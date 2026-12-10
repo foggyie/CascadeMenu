@@ -2,8 +2,16 @@ using CascadeMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Core
 {
     /// <summary>
     /// HUD frame designs. Every one reuses the Cascade window / keyboard look:
@@ -296,16 +304,25 @@ namespace CascadeMenu.Mods
             return true;
         }
 
+        /// <summary>Height of this HUD in metres at the given size (for stacking).</summary>
+        internal float WorldHeight(float size)
+        {
+            if (Rect == null) return 0f;
+            float pixels = Mathf.Max(Rect.rect.height, Rect.sizeDelta.y);
+            return pixels * CanvasScale * Mathf.Max(0.1f, size);
+        }
+
         /// <summary>
-        /// Places the HUD at one of eight spots around the view. Slots 1+ step
-        /// inward from the edge so HUDs sharing a spot do not overlap.
+        /// Places the HUD at one of eight spots around the view, pushed
+        /// <paramref name="stackOffset"/> metres inward from the edge (the
+        /// combined height of the HUDs stacked before it at that spot).
         /// </summary>
-        internal void SetAnchor(HudAnchor anchor, int slot, float size, float distance)
+        internal void SetAnchor(HudAnchor anchor, float stackOffset, float size, float distance)
         {
             float x = 0f;
             float y = 0f;
             Vector2 pivot = new Vector2(0.5f, 0.5f);
-            float step = 0.08f * Mathf.Max(0.1f, size) * slot;
+            float step = Mathf.Max(0f, stackOffset);
 
             switch (anchor)
             {
@@ -383,8 +400,16 @@ namespace CascadeMenu.Mods
         /// <summary>This HUD's own spot in the view, so HUDs do not all sit in one corner.</summary>
         protected HudAnchor DefaultAnchor = HudAnchor.TopLeft;
 
-        /// <summary>Steps inward from the edge when several HUDs share a spot.</summary>
+        /// <summary>Stacking order when several HUDs share a spot (lower = nearer the edge).</summary>
         protected int DefaultSlot;
+
+        // Every running overlay, so HUDs that share a spot can stack without overlapping.
+        private static readonly System.Collections.Generic.List<OverlayMod> Running =
+            new System.Collections.Generic.List<OverlayMod>();
+        private static readonly System.Collections.Generic.List<OverlayMod> Scratch =
+            new System.Collections.Generic.List<OverlayMod>();
+        private static int _layoutFrame = -1;
+        private const float StackGap = 0.006f;
 
         protected HudDesign Design = HudDesign.WindowCard;
         protected Color AccentColor = new Color(0.35f, 0.88f, 1f, 1f);
@@ -456,7 +481,7 @@ namespace CascadeMenu.Mods
                 Hud.Destroy();
                 Hud = null;
             }
-            if (Enabled && IsActive)
+            if (Enabled && IsActive && !ImGuiMode)
             {
                 CreateHudInstance();
                 if (Hud != null)
@@ -495,17 +520,20 @@ namespace CascadeMenu.Mods
 
         public sealed override void OnEnable()
         {
-            if (Hud == null || Hud.Root == null)
+            if (!ImGuiMode && (Hud == null || Hud.Root == null))
             {
                 CreateHudInstance();
             }
 
             OnOverlayStarted();
+            ImGuiText = Build() ?? string.Empty;
             if (Hud != null)
             {
                 Hud.Label.text = Build() ?? string.Empty;
                 if (GaugeValue >= 0f) Hud.SetGauge(GaugeValue);
             }
+            if (!Running.Contains(this)) Running.Add(this);
+            LayoutAll();
         }
 
         public sealed override void OnDisable()
@@ -515,18 +543,41 @@ namespace CascadeMenu.Mods
                 Hud.Destroy();
                 Hud = null;
             }
+            Running.Remove(this);
+            LayoutAll();
             OnOverlayStopped();
         }
 
         public sealed override void LateUpdate()
         {
+            if (ImGuiMode)
+            {
+                // Dear ImGui draws this HUD: drop the 3D card, keep the text fresh.
+                if (Hud != null)
+                {
+                    Hud.Destroy();
+                    Hud = null;
+                }
+                if (RefreshInterval > 0f && Time.unscaledTime < _nextRefresh) return;
+                _nextRefresh = Time.unscaledTime + RefreshInterval;
+                string fresh = Build();
+                if (fresh != null) ImGuiText = fresh;
+                return;
+            }
+
             if (Hud == null || Hud.Root == null)
             {
                 CreateHudInstance();
+                if (Hud == null) return;
             }
 
-            if (Hud.Follow()) ApplyLayout();
-            ApplyOpacity();
+            Hud.Follow();
+            // One stacking pass per frame for all HUDs (heights can change with their text).
+            if (_layoutFrame != Time.frameCount)
+            {
+                _layoutFrame = Time.frameCount;
+                LayoutAll();
+            }
 
             if (RefreshInterval > 0f && Time.unscaledTime < _nextRefresh) return;
             _nextRefresh = Time.unscaledTime + RefreshInterval;
@@ -540,12 +591,94 @@ namespace CascadeMenu.Mods
         protected virtual void OnOverlayStopped() { }
         protected abstract string Build();
 
+        // -----------------------------------------------------------------
+        // Dear ImGui HUD mode (Settings → Dear ImGui → ImGui HUDs)
+        // -----------------------------------------------------------------
+        /// <summary>When true, HUDs are drawn by the Dear ImGui overlay instead of 3D cards.</summary>
+        internal static bool ImGuiMode;
+
+        /// <summary>Latest Build() text, refreshed at the HUD's own rate.</summary>
+        internal string ImGuiText = string.Empty;
+
+        internal static System.Collections.Generic.IReadOnlyList<OverlayMod> RunningHuds
+        {
+            get { return Running; }
+        }
+
+        internal HudAnchor ImGuiAnchor
+        {
+            get { return EffectiveAnchor; }
+        }
+
+        internal int ImGuiSlot
+        {
+            get { return DefaultSlot; }
+        }
+
+        internal Color ImGuiAccent
+        {
+            get { return AccentColor; }
+        }
+
+        internal float ImGuiGauge
+        {
+            get { return GaugeValue; }
+        }
+
+        internal float ImGuiSize
+        {
+            get { return _size; }
+        }
+
+        internal float ImGuiOpacity
+        {
+            get { return _opacity; }
+        }
+
+        private HudAnchor EffectiveAnchor
+        {
+            get { return _anchorChoice.HasValue ? (HudAnchor)_anchorChoice.Value : DefaultAnchor; }
+        }
+
         private void ApplyLayout()
         {
-            if (Hud == null) return;
-            HudAnchor anchor = _anchorChoice.HasValue ? (HudAnchor)_anchorChoice.Value : DefaultAnchor;
-            int slot = _anchorChoice.HasValue ? 0 : DefaultSlot;
-            Hud.SetAnchor(anchor, slot, _size, ViewDistance);
+            LayoutAll();
+        }
+
+        /// <summary>
+        /// Stacks every running HUD: at each of the eight spots, HUDs are
+        /// ordered by their default slot (then name, so the order is stable)
+        /// and each one starts where the previous one ends, using real
+        /// heights. No overlaps when you move a HUD, and no empty gaps when
+        /// only some HUDs at a spot are on.
+        /// </summary>
+        private static void LayoutAll()
+        {
+            for (int a = 0; a <= (int)HudAnchor.BottomRight; a++)
+            {
+                HudAnchor anchor = (HudAnchor)a;
+                Scratch.Clear();
+                for (int i = 0; i < Running.Count; i++)
+                {
+                    OverlayMod mod = Running[i];
+                    if (mod != null && mod.Hud != null && mod.Hud.Root != null && mod.EffectiveAnchor == anchor) Scratch.Add(mod);
+                }
+                if (Scratch.Count == 0) continue;
+
+                Scratch.Sort((x, y) =>
+                {
+                    int bySlot = x.DefaultSlot.CompareTo(y.DefaultSlot);
+                    return bySlot != 0 ? bySlot : string.CompareOrdinal(x.Name, y.Name);
+                });
+
+                float offset = 0f;
+                for (int i = 0; i < Scratch.Count; i++)
+                {
+                    OverlayMod mod = Scratch[i];
+                    mod.Hud.SetAnchor(anchor, offset, mod._size, mod.ViewDistance);
+                    offset += mod.Hud.WorldHeight(mod._size) + StackGap * Mathf.Max(0.1f, mod._size);
+                }
+            }
         }
 
         private void ApplyOpacity()

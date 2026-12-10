@@ -1,21 +1,38 @@
 # Cascade Menu
 
-A macOS Sequoia-inspired, world-space UI kit for **Gorilla Tag** on **BepInEx 5**. The look and feel are based on the Cascade Luau UI: dark glass, traffic lights, a collapsible 200px sidebar, rounded cards, native-feeling controls, search, dropdowns and toasts.
+A macOS Sequoia-inspired, world-space UI kit for **Gorilla Tag** on **BepInEx 5**. The look and feel are based on the Cascade Luau UI: dark glass, traffic lights, a collapsible 200px sidebar, rounded cards, native-feeling controls, search, dropdowns and toasts. A classic **Dear ImGui** menu style is built into the same DLL.
+
+Everything ships as one file, `CascadeMenu.dll`, built for `netstandard2.1`.
 
 The module tabs now contain real gameplay features: a toggleable hand-link block, a head-relative joystick fly mode, overlay tools and a construction kit. The remaining pages show how to build and wire reusable UI rows.
 
 ## Features
 
 - True world-space Canvas for both desktop and VR; no EventSystem required.
-- Custom pointer hit-testing for desktop mouse and VR hand rays.
-- High-contrast pointer: a laser line plus ring/dot cursor in VR, and a custom screen cursor on desktop.
-- Dark glass theme by default, plus a light theme and a live seasonal theme system.
-- Theme presets for Default, Halloween, Thanksgiving, Christmas, New Year, Valentine's, St. Patrick's, Easter, 4th of July, Summer, Fall, Winter, Dark and Light.
-- Optional date-based Auto theme that picks a holiday or season at startup and whenever the menu opens.
-- Custom color editor with RGB sliders, a hex field, quick-pick swatches and a live preview. Changes repaint every open window without rebuilding it.
+- Custom pointer hit-testing for desktop mouse and VR hand rays, with an authentic system arrow cursor in VR and fast-drag VR ray tracking plus scroll/stick forward-and-backward depth control while holding the titlebar.
+- **Three switchable menu styles**: the resizable **Cascade Window (macOS)** UI (with automatic 2-column responsive layout when resized wide or with the sidebar collapsed), the **Glass Handheld (Wrist & Dot)** vertical wrist/fingertip menu, and **Dear ImGui** (see [Dear ImGui menu](#dear-imgui-menu)).
+- **Overlays follow the menu style**: with Dear ImGui picked, HUDs and notifications switch to ImGui automatically (Settings → Dear ImGui → Overlays → Follow menu style).
+- **Color line**: a thin color strip on the top, bottom, left or right of the menu, in both the macOS window and Dear ImGui. Pick a swatch, a hex color or Rainbow, set the thickness, and choose whether it touches the edges of the window or stops short with rounded ends (Settings → Color line).
+- **Crash protection** (on by default): drops oversized incoming Photon RPCs (too many parameters, giant strings or arrays) before the game reads them, with a live "Crashes blocked" counter in Settings → Safety.
+- **Controller binds for every mod**: any face button, trigger, grip, stick click or stick push (up/down/left/right on either stick), with a live binding checker that shows which button is pressed and warns about buttons the menu or game already use.
+- **Shader-like Multi-Orb Window Aura**: animated dual-tone Gaussian radial orb halo behind the menu with customizable **Orb size**, **Orb intensity**, theme-accent matching, quick swatches, and a **Circular RGB Color Wheel**.
+- **Custom Background Images & Clear / Frosted / Solid Glass**:
+  - Upload any `.png`, `.jpg`, or `.jpeg` wallpaper directly from **Settings → Background**.
+  - Clicking **Browse...** launches an asynchronous **Windows PowerShell (`powershell.exe -STA`)** `OpenFileDialog` (Windows File Explorer picker) on a background thread so Gorilla Tag / VR never freezes.
+  - Clicking **Open Folder** opens `BepInEx\config\CascadeMenu\Backgrounds\` directly in **Windows File Explorer (`explorer.exe`)** so you can drop images in manually and hit **Refresh**.
+  - Images are read straight into memory (`File.ReadAllBytes` → `Texture2D`, never locking files on disk), stretched smoothly to fit the full window with zero cutoff and baked 12px rounded corners, and automatically generate a frosted-glass blurred variant in memory.
+  - Choose **Frosted Glass**, **Clear Transparent**, **Solid Opaque**, or slide continuously along **Clear ↔ Solid** (`0% – 100%`) — both the window panels and your uploaded background picture follow the same Clear / Frosted / Solid rule.
+- **Sleek Sub-Tab Bar**: responsive **Icon + Name + Glowing Colored Underline Bar** (or **Classic Pills**), customizable under **Settings → Sub-Tabs** with swatches, hex input, and a circular color wheel.
+- **Circular HSV/RGB Color Wheel & Live RGB Rainbow Mode**: interactive drag-to-pick circular color wheel + brightness ramp, right-side live target inspector explaining exactly what each of the 17 color roles changes, plus animated **RGB Rainbow Mode** with speed and target selectors.
+- **Big Easy-Grab Sliders**: full-width chunky sliders enabled by default for effortless dragging in VR and PC (toggleable under **Settings → Appearance**).
+- **Auto-Save & Fast Deferred Startup**: automatically saves menu, theme, and mod states on changes, close, and quit, with batched startup config binding and staggered post-world mod restoration so saved mods activate cleanly without startup lag.
+- **Body Estimation**, **Chams (through-wall + opacity slider)**, **NameBadges (All-in-One Nametags)**, **PropForge (All-in-One Construction & Sandbox with solid locomotion colliders)**, **LyricWave**, **Personal Space**, **Safe Quit Box**, and organized Harmony patches under `src/Patches/`.
+- Dark glass theme by default, plus a light theme and a live seasonal theme system (Default, Halloween, Thanksgiving, Christmas, New Year, Valentine's, St. Patrick's, Easter, 4th of July, Summer, Fall, Winter, Dark and Light).
 - Mods are one switch: turning one on starts its effect immediately; turning it off stops it and runs cleanup.
 - **Module tabs**: every mod category has its own sidebar page - **Overlays**, **Movement**, **Visual**, **Fun**, **Snake**, **Tools**, **Flight**, **Desktop**, **Performance**, **Super**, **Game** and **Player** - so mods are grouped by purpose instead of sharing one long list.
 - **Over a hundred extra one-switch mods** fill the new pages. Overlays: coordinates, altitude, attitude, velocity, hand speed, distance walked, jump counter, room info, session clock, frame time, memory, active mods, keybinds, target info, room props, water state, ground state, input monitor, time scale and build stamp. Movement: gravity scale, weightless, heavy gravity, moon/super jump, jump speed, no slide, ice skates, long arms, tiny/giant body, slow motion, bullet time, bouncy feet, air dash, rocket jump, auto walk and speed cap. Visual: FOV boost/narrow, extended view, vignette, letterbox, scanlines, film grain, alignment grid, safe zone, night vision, fullbright, fog off/density, long shadows, plus chams, tracers, boxes, markers and cosmetic tags. Fun: motion/hand/rainbow trails, laser sight, orbiting orbs, party lights, fireflies, snowfall, rainfall, confetti, fireworks, ground ring, beacon light and breadcrumbs. Snake: auto play with a risky fallback, auto restart, instant win, open/exit, a live status card, speed control, invincibility, path visualizer, set best score, pellet control, a stats tracker and a best-score notifier. Tools: ruler, look distance, object info, beacon, clipboard helpers for room code/player list/local id/position/room props, mod search, free cursor and fullscreen. Flight: jump jet, feather fall, rocket boots and glide. Desktop: lock/show cursor, big/compact menu and menu near. Performance: shadow off, short shadows, 60/72/90 FPS caps, player culling, LOD bias, texture quality, AA off and pixel lights. Game: size changer max/min, force player giant, size changer info, teleport to size changer and list size changers. Player: change name, join room code, set custom property, quick chat, teleport gun, teleport to nearest/random player, cycle players and follow nearest. Every one of them is a single row with an immediate start/stop and a gear only when it has options.
+- **Newer mods**: **Snowball Color** (presets, rainbow or hex; the game sends your color with each throw, and an optional "recolor everyone's" mode only you see), **Speed Lines**, **Starfield**, **Tap Ripples**, **Bubble Blower**, **Buddy** (a little pet over your shoulder), a **Nearby Players** HUD with direction arrows, **Pulse Radar**, **Ghost** and **Invisible** modes, **Checkpoint**, **Walk Sim**, **Speedrun Ghost**, **Air Time**, **G-Force** and **World FX** (time of day, weather, lightning and color grading).
+- **Player list**: each row shows platform (Steam / Quest), FPS, short player ID and zone; your own section shows ping, region and room properties. Rows of players who leave disappear without refreshing the list, and quick join/leave churn never rebuilds it.
 - **Crosshair**, **Clock**, **Session Stats** and **Screenshot**: camera-anchored overlays for a centre dot/cross/ring, a corner clock, live FPS/room/players/uptime, and a one-shot PNG capture saved to `CascadeScreenshots`.
 - **Compass**, **Speedometer**, **FPS Graph** and **Screen Tint**: more visual overlays - a sliding heading strip, local movement speed with a fill bar, sixty scrolling frame-rate bars, and a full-view colour filter.
 - **Joystick Fly**, **Noclip** and **Acrobatics** are one-switch mod rows backed by the existing movement controllers; **Unlimited FPS** removes VSync and raises the frame cap, restoring the previous values when switched off.
@@ -39,7 +56,9 @@ The module tabs now contain real gameplay features: a toggleable hand-link block
 - .NET SDK 8.0 or newer to build. The project was built with .NET SDK 10.
 - Game and BepInEx assemblies, supplied either by `GORILLA_TAG_DIR` or by a local `libs/` folder. No Unity editor is required.
 
-The project targets `netstandard2.1`.
+The project targets `netstandard2.1` (C# 9), which BepInEx 5 on the game's Unity 6 Mono runtime loads directly. Warnings are treated as errors.
+
+Dear ImGui uses **ImGui.NET 1.91.6.1**. The NuGet build references `System.Numerics.Vectors`, so `tools\patch-imgui.ps1` makes `libs\ImGui.NET.dll` retargeted to `netstandard2.1`. Both that DLL and the native `cimgui.dll` are embedded in `CascadeMenu.dll` and extracted to the BepInEx cache on first use, so there is nothing extra to install.
 
 ## Build
 
@@ -79,7 +98,7 @@ Game DLLs are not committed. The project finds them in one of two ways:
 
 After a game update, refresh the references from the current install (or point `GORILLA_TAG_DIR` at it) and rebuild. Do not copy game DLLs into `bin\Release`; they are marked `Private=false` and must be supplied by the game.
 
-The current references were refreshed from the 13 November 2026 game build. The older references predated the computer Snake game, so the Snake page needs these refreshed files.
+The current references were refreshed from the November 2026 game update (Unity 6000.2). Older references predate both the computer Snake game and that update, so refresh them before building.
 
 ## Install
 
@@ -106,9 +125,11 @@ The menu starts hidden and its config is reloaded on the next launch.
 
 | Action | Desktop | VR |
 |---|---|---|
-| Open / close | F1, Insert, Tab | B or Y |
-| Point | Mouse | Right-hand ray + pointer line |
+| Open / close | F1, Insert, Tab | B / Y, Joystick Press (Stick Click), or A / X (configurable in Controls) |
+| Point | Mouse | Right-hand ray + VR system arrow cursor |
 | Select | Left click | Right trigger or A |
+| Move menu & depth | Drag titlebar + mouse wheel (scale / forward-back) | Hold titlebar + move hand freely; right stick up/down pushes forward/back |
+| Resize window | Drag bottom-right corner grip (auto 2-column layout when wide) | Drag bottom-right corner grip |
 | Scroll | Mouse wheel | Right stick up/down |
 | Toggle joystick fly | Movement toggle or Mods page | One switch; F5 also toggles it |
 | Fly | - | Left stick, head-relative |
@@ -118,6 +139,20 @@ The menu starts hidden and its config is reloaded on the next launch.
 | Delete search text | Backspace or the clear button | Clear button |
 
 Traffic lights follow macOS conventions: green re-centers the window, yellow closes it, and red closes it.
+
+## Dear ImGui menu
+
+Pick **Dear ImGui** under Settings → Menu style. It shows the same pages as the macOS window, drawn as a classic ImGui window: title bar, an info line (player name, room, player count, time, FPS, ping and more), native tabs and the ImGui pixel font.
+
+- **Display**: on PC it is an on-screen window you click with the mouse. In VR it is a world panel you point at with the right-hand laser, or it can ride on your left wrist. Trigger clicks, grip grabs and moves the panel, and the right stick scrolls.
+- **Tabs**: top (scrolling row), left sidebar (grouped Main / Mods / System), bottom, or top in wrapped rows.
+- **Look**: theme, custom accent or classic grey colors; Pixel, Segoe UI or Consolas font; text size; sharp or rounded corners; opacity; spacing; borders; tooltips.
+- **Background**: Solid (default), Clear, Frosted glass, or Image. Image uses your own PNG/JPG (the same Backgrounds folder as the macOS window), cropped to fill the window, with optional frosted blur and a dim slider so text stays readable.
+- **Window**: size presets, and the size and position are remembered between sessions.
+- **Scrolling**: smooth scrolling with the wheel, stick or click-and-drag on empty space.
+- **Overlays**: ImGui notifications (top, middle, lower or bottom of the screen) and ImGui HUDs. HUDs have Small / Medium / Large size, their own font, and a spread setting that keeps them close to the middle of your view in VR.
+
+All of these live under **Settings → Dear ImGui**.
 
 ## Gameplay mods
 
@@ -130,6 +165,8 @@ Traffic lights follow macOS conventions: green re-centers the window, yellow clo
 - **Name Tags** and **Player HUD** both live on the **Visual** page as simple toggle rows, with a gear for their options. Toggling one on starts the overlay immediately. Name Tags draws only a themed name plate, optionally with the player's platform; Player HUD draws the full card. Their gear pages include appearance presets (**Classic**, **VRChat**, **Fortnite**, **Minimal**, **Glass**) and a name-color mode (style default, theme, white or rig color). Off-screen and distant objects fade out, while labels and cards keep a fixed size set by their Size slider.
 - **Talking Players** also sits on the **Visual** page as one toggle. Its gear page sets which screen edge the compact list hangs from (right center is the default), size, opacity, sensitivity, linger time, maximum rows, showing your own mic and the speaker icon. The row color is always the speaker's gorilla color; the text can be automatic (dark on light, white on dark), plain white, dark, or the rig color itself on a dark chip.
 - **Disconnect** is in the titlebar. It asks for confirmation unless either VR grip is held while pressing the button.
+
+**Snowball Color** is the one cosmetic exception: the game already sends a snowball's color with every throw, so other players see the color you pick. The "recolor everyone's" option is local only.
 
 The menu itself, the Harmony patches and the visual overlays run only on your client: ESP, chams, name tags, Player HUD, Talking Players, overlay cards, Construction, trails, lasers, particles, the movement/flight mods, performance switches, desktop helpers and the Snake tools never send anything to other players. Normal game replication still shows other players your gorilla moving, flying or teleporting while those mods are active.
 
@@ -159,8 +196,20 @@ The BepInEx log prints `Cascade gameplay patches installed` when the Harmony pat
 - **GunLib** - state, grip gating, beam/ring appearance and the gun's settings links.
 - **Profiler** - live Name Tags, Player HUD, Talking Players, GunLib and Construction frame cost.
 - **Controls** - input, pointer and notification demonstrations.
-- **Settings** - live UI scale, distance, theme, accent and behavior settings.
+- **Settings** - organized into clean sub-tabs (**General**, **Appearance**, **Background**, **Orb Glow**, **Sub-Tabs**, **Modules**, and **HUD Mods**) covering Auto-Save, placement, UI scale, Big Sliders, RGB Rainbow Mode, PowerShell/Explorer PNG/JPG background uploads with Clear/Frosted/Solid blending, multi-orb glow size/intensity/color, and sub-tab bar customization.
 - **About** - credits, links and a restore-defaults action.
+
+### Custom Menu Backgrounds (PowerShell & File Explorer)
+
+Cascade Menu supports custom `.png`, `.jpg`, and `.jpeg` menu backgrounds stored under:
+
+```text
+<Gorilla Tag>\BepInEx\config\CascadeMenu\Backgrounds\
+```
+
+- **Browse... (PowerShell Picker)**: Opens a native Windows `OpenFileDialog` via `powershell.exe -NoProfile -NonInteractive -STA -WindowStyle Hidden` on a background thread so Gorilla Tag and VR never stall while choosing an image. Picked files are copied into `BepInEx\config\CascadeMenu\Backgrounds\` and loaded straight into memory (`File.ReadAllBytes` → `Texture2D`) without locking the file on disk.
+- **Open Folder (Windows Explorer)**: Launches `explorer.exe` directly to `BepInEx\config\CascadeMenu\Backgrounds\` so you can drag-and-drop images manually and click **Refresh**.
+- **Stretch-to-Fit & Surface Matching**: Images smoothly stretch to fit the full window with zero cutoff and baked 12px rounded corners, and automatically follow your **Surface preset** (`Frosted Glass`, `Clear Transparent`, `Solid Opaque`) and **Clear ↔ Solid** slider (including an in-memory frosted-glass blurred texture).
 
 Use the sidebar search field to filter rows by their title, subtitle or search text. Search filtering is applied live and content scrolls back to the top when the results change.
 
@@ -174,15 +223,33 @@ CascadeMenu/
     Plugin.cs                 BepInEx entry point
     PluginInfo.cs
     Menu/
-      CascadeMenuBehaviour.cs Canvas, pointer, input, lifecycle, theme ownership, config rebuilds
-      MenuApp.cs              Declarative pages and callbacks
+      CascadeMenuBehaviour.cs Canvas, pointer, fast VR drag, input, lifecycle, RGB & auto-save
+      CascadeBackgroundManager.cs PowerShell OpenFileDialog picker, Explorer folder & in-memory PNG/JPG loader
+      MenuApp.cs              Declarative pages and organized Settings sub-tabs
       MenuState.cs            Session-only menu value store
-      MenuConfig.cs           BepInEx config entries
-      ThemesPage.cs           Preset list, Auto toggle and the custom color editor
+      MenuConfig.cs           BepInEx config entries (batched startup bind)
+      ThemesPage.cs           Preset list, Auto toggle, Circular Color Wheel, RGB & target preview
       GunLibPage.cs           State, grip, beam/ring and settings links for the gun
       ProfilerPage.cs         Live per-frame cost view for the heavy features
       ProfilerStats.cs        Shared allocation-free frame-cost registry
       ModuleSettings.cs       Settings pages for the built-in modules
+    Patches/
+      PatchManager.cs         Central Harmony patch installer/uninstaller
+      GameplayPatches.cs      Hand-link and fly-gravity patches
+      LocalRigGuardPatches.cs Local rig safety guards
+      PlatformDeployerPatch.cs Platform deployer hook
+      QuitBoxSafetyPatch.cs   Safe Quit Box protection
+      GTPlayerStatsSpoofPatch.cs Optional client-side stat overrides
+      SetupVoicePatch.cs      Voice setup hook
+      CrashGuardPatch.cs      Drops oversized incoming RPCs (crash protection)
+    ImGuiMenu/
+      ImGuiBridge.cs          Starts/stops ImGui and routes menu calls to it
+      ImGuiRuntime.cs         Loads the embedded ImGui.NET and native cimgui
+      ImGuiHost.cs            Input, fonts, PC screen / VR world panel / wrist, overlay layer
+      ImGuiRenderer.cs        Renders ImGui draw data into a RenderTexture
+      ImGuiCascadeView.cs     Menu pages, tabs, rows, background and color line
+      ImGuiOverlayView.cs     ImGui notifications and HUDs
+      ImGuiStyleBuilder.cs    Colors, rounding and spacing
     Mods/
       Core/
         Mod.cs                One-switch lifecycle and settings declarations
@@ -206,6 +273,8 @@ CascadeMenu/
         VisualMods.cs         FOV, full-view filters, lighting and ESP wrapper mods
       Fun/
         FunMods.cs            Trails, particles, weather and ground markers
+        PlayfulMods.cs        Speed Lines, Starfield, Tap Ripples, Bubble Blower, Buddy, Nearby Players
+        SnowballColorMod.cs   Snowball color and its Harmony patches
       Snake/
         SnakeGame.cs          Cached reflection bridge and the BFS/survival AI
         SnakeMods.cs          Auto play/restart, instant win, controls and status card

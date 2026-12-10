@@ -1,12 +1,20 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using CascadeMenu.UI;
 using GorillaNetworking;
 using UnityEngine;
 using UnityEngine.UI;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Cosmetics
 {
     /// <summary>
     /// In-menu cosmetic catalog, modelled on GorillaShop but integrated into the
@@ -34,6 +42,22 @@ namespace CascadeMenu.Mods
         internal static int CategoryIndex;
 
         internal static bool IncludeOwned = true;
+
+        /// <summary>Shared by the Shop and the cosmetic sections: 0 oldest → latest, 1 latest → oldest, 2 A → Z, 3 Z → A.</summary>
+        internal static int SortMode;
+        internal static readonly string[] SortNames = { "Oldest → latest", "Latest → oldest", "A → Z", "Z → A" };
+
+        /// <summary>Sorts items in place. Age is the game's own list order (new items are added at the end).</summary>
+        internal static void SortItems<T>(List<T> items, Func<T, int> order, Func<T, string> name)
+        {
+            switch (SortMode)
+            {
+                case 1: items.Sort((a, b) => order(b).CompareTo(order(a))); break;
+                case 2: items.Sort((a, b) => string.Compare(name(a), name(b), StringComparison.OrdinalIgnoreCase)); break;
+                case 3: items.Sort((a, b) => string.Compare(name(b), name(a), StringComparison.OrdinalIgnoreCase)); break;
+                default: items.Sort((a, b) => order(a).CompareTo(order(b))); break;
+            }
+        }
 
         internal static readonly string[] CategoryNames = BuildCategoryNames();
 
@@ -74,6 +98,15 @@ namespace CascadeMenu.Mods
                     index =>
                     {
                         CategoryIndex = index;
+                        CatalogPage = 0;
+                        menu.QueueRebuild();
+                    })
+                .Dropdown("Sort", "Oldest to latest, latest to oldest, or alphabetical",
+                    SortNames,
+                    () => SortMode,
+                    index =>
+                    {
+                        SortMode = index;
                         CatalogPage = 0;
                         menu.QueueRebuild();
                     })
@@ -129,12 +162,16 @@ namespace CascadeMenu.Mods
                 CosmeticCatalogItem entry = items[i];
                 CosmeticCatalogItem captured = entry;
                 bool inCart = InCart(controller, captured.Item);
+                bool owned = CosmeticBrowser.IsOwned(controller, captured.Item);
 
-                section.AddDual(
+                // Picture row: the cosmetic's own image, Try on and Cart.
+                section.Cosmetic(
                     captured.Name,
                     captured.Subtitle,
-                    "Try on",
-                    inCart ? "Remove" : "Cart",
+                    captured.Item.itemPicture,
+                    owned,
+                    inCart,
+                    captured.Item.canTryOn,
                     () =>
                     {
                         bool ok = TryOn(captured.Item);
@@ -203,8 +240,22 @@ namespace CascadeMenu.Mods
                 for (int i = 0; i < cart.Count; i++)
                 {
                     CosmeticsController.CosmeticItem item = cart[i];
-                    section.Label(DisplayName(item), CosmeticChecker.CategoryName(item.itemCategory),
-                        item.cost <= 0 ? "free" : item.cost + " rocks");
+                    CosmeticsController.CosmeticItem captured = item;
+                    string name = DisplayName(item);
+                    section.Cosmetic(name,
+                        CosmeticChecker.CategoryName(item.itemCategory) + " - " + (item.cost <= 0 ? "free" : item.cost + " rocks"),
+                        item.itemPicture, CosmeticBrowser.IsOwned(controller, item), true, item.canTryOn,
+                        () =>
+                        {
+                            bool ok = TryOn(captured);
+                            menu.ShowToast(ok ? "Try on" : "Try on unavailable", ok ? name : "Cosmetics service is not ready.");
+                        },
+                        () =>
+                        {
+                            ToggleCart(controller, captured);
+                            menu.ShowToast("Removed from cart", name);
+                            menu.QueueRebuild();
+                        });
                 }
             }
 
@@ -250,6 +301,7 @@ namespace CascadeMenu.Mods
             public CosmeticsController.CosmeticItem Item;
             public string Name;
             public string Subtitle;
+            public int Order; // position in the game's list (age)
         }
 
         private static List<CosmeticCatalogItem> CollectItems(CosmeticsController controller)
@@ -280,11 +332,12 @@ namespace CascadeMenu.Mods
                 {
                     Item = item,
                     Name = name,
-                    Subtitle = BuildSubtitle(controller, item)
+                    Subtitle = BuildSubtitle(controller, item),
+                    Order = i
                 });
             }
 
-            result.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            SortItems(result, x => x.Order, x => x.Name);
             return result;
         }
 

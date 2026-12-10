@@ -5,8 +5,16 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.XR;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Overlays;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Tools
 {
     /// <summary>
     /// Local-only physics construction kit.
@@ -602,7 +610,7 @@ namespace CascadeMenu.Mods
                     return Mouse.current != null && Mouse.current.middleButton.isPressed;
                 case 3:
                     Key key = Keybinds.Parse(_pcGripKey, Key.LeftAlt);
-                    Keyboard keyboard = Keyboard.current;
+                    Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
                     if (keyboard == null || key == Key.None) return false;
                     return keyboard[key] != null && keyboard[key].isPressed;
                 default:

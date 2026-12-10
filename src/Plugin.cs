@@ -1,6 +1,7 @@
 using BepInEx;
 using BepInEx.Logging;
 using UnityEngine;
+using CascadeMenu.Menu;
 
 namespace CascadeMenu
 {
@@ -58,6 +59,9 @@ namespace CascadeMenu
         internal static Plugin Instance { get; private set; }
         internal static CascadeLogger Log { get; private set; }
 
+        /// <summary>Always-on log for problems the user has to see, even with Debug log off.</summary>
+        internal static BepInEx.Logging.ManualLogSource Always { get; private set; }
+
         /// <summary>Convenient static reference to the root GameObject so other systems can hook in.</summary>
         public static GameObject Root;
 
@@ -65,6 +69,10 @@ namespace CascadeMenu
         {
             Instance = this;
             Log = new CascadeLogger(Logger);
+            Always = Logger;
+
+            // Lets the embedded Dear ImGui binding resolve (menu style "Dear ImGui").
+            CascadeMenu.ImGuiMenu.ImGuiRuntime.Register();
 
             CascadeMenu.Mods.Tools.DebugLogListener.Attach();
 

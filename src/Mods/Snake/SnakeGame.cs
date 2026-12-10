@@ -3,8 +3,17 @@ using System.Collections.Generic;
 using System.Reflection;
 using GorillaNetworking;
 using UnityEngine;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Overlays;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Snake
 {
     /// <summary>
     /// Reflection bridge to the computer's Snake minigame. Everything in
@@ -28,6 +37,8 @@ namespace CascadeMenu.Mods
         private static FieldInfo _score;
         private static FieldInfo _best;
         private static FieldInfo _columnsField;
+        private static FieldInfo _hard;
+        private static FieldInfo _walls;
 
         private static MethodInfo _switchState;
         private static MethodInfo _reset;
@@ -133,7 +144,66 @@ namespace CascadeMenu.Mods
 
         internal static int ReadBest()
         {
-            return ReadInt(_best);
+            GorillaComputer computer = Computer;
+            if (computer == null || _best == null) return 0;
+            try
+            {
+                object value = _best.GetValue(computer);
+                int[] perDifficulty = value as int[];
+                if (perDifficulty != null)
+                {
+                    int i = Difficulty;
+                    return i >= 0 && i < perDifficulty.Length ? perDifficulty[i] : 0;
+                }
+                return value is int single ? single : 0;
+            }
+            catch { return 0; }
+        }
+
+        /// <summary>True when the game's new Hard mode (walls) is running.</summary>
+        internal static bool HardMode
+        {
+            get
+            {
+                GorillaComputer computer = Computer;
+                if (computer == null || _hard == null) return false;
+                try { return (bool)_hard.GetValue(computer); }
+                catch { return false; }
+            }
+        }
+
+        /// <summary>0 = normal, 1 = hard (index into the game's best-score arrays).</summary>
+        internal static int Difficulty
+        {
+            get { return HardMode ? 1 : 0; }
+        }
+
+        /// <summary>Hard-mode wall cells, or null on builds without walls.</summary>
+        internal static HashSet<Vector2Int> ReadWalls()
+        {
+            GorillaComputer computer = Computer;
+            if (computer == null || _walls == null) return null;
+            try { return _walls.GetValue(computer) as HashSet<Vector2Int>; }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// Builds an argument list for a game method whose signature changed
+        /// between updates: known values first, then defaults for the rest
+        /// (e.g. EndSnakeGame(bool) became EndSnakeGame(bool crashed, bool won)).
+        /// </summary>
+        private static object[] Args(MethodInfo method, params object[] given)
+        {
+            ParameterInfo[] parameters = method.GetParameters();
+            if (parameters.Length == 0) return null;
+            var args = new object[parameters.Length];
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (given != null && i < given.Length) args[i] = given[i];
+                else if (parameters[i].HasDefaultValue) args[i] = parameters[i].DefaultValue;
+                else if (parameters[i].ParameterType.IsValueType) args[i] = Activator.CreateInstance(parameters[i].ParameterType);
+            }
+            return args;
         }
 
         internal static void Turn(Vector2Int direction)
@@ -153,10 +223,32 @@ namespace CascadeMenu.Mods
 
             try
             {
-                _reset.Invoke(computer, null);
+                _reset.Invoke(computer, Args(_reset, HardMode));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
             catch (Exception exception) { Plugin.Log?.LogError("Cascade snake reset failed: " + exception.Message); }
+        }
+
+        /// <summary>The game's new title screen (pick 1 = Normal, 2 = Hard).</summary>
+        internal static bool IsTitle
+        {
+            get { return StateName == "Title"; }
+        }
+
+        /// <summary>
+        /// Starts a fresh run from the title screen, like pressing 1 (Normal)
+        /// or 2 (Hard) on the computer. The run waits for the first turn.
+        /// </summary>
+        internal static void StartGame(bool hard)
+        {
+            GorillaComputer computer = Computer;
+            if (computer == null || _reset == null) return;
+            try
+            {
+                _reset.Invoke(computer, Args(_reset, hard));
+                if (_updateScreen != null) _updateScreen.Invoke(computer, null);
+            }
+            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake start failed: " + exception.Message); }
         }
 
         internal static void Open()
@@ -170,7 +262,7 @@ namespace CascadeMenu.Mods
                 {
                     GorillaComputer.ComputerState.Snake, true
                 });
-                if (_reset != null) _reset.Invoke(computer, null);
+                if (_reset != null) _reset.Invoke(computer, Args(_reset, HardMode));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
             catch (Exception exception) { Plugin.Log?.LogError("Cascade snake open failed: " + exception.Message); }
@@ -205,7 +297,10 @@ namespace CascadeMenu.Mods
 
             try
             {
-                _end.Invoke(computer, new object[] { newBest });
+                // Old builds: EndSnakeGame(bool newBest). New: EndSnakeGame(bool crashed, bool won).
+                _end.Invoke(computer, _end.GetParameters().Length >= 2
+                    ? Args(_end, false, newBest)
+                    : Args(_end, newBest));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
             catch (Exception exception) { Plugin.Log?.LogError("Cascade snake end failed: " + exception.Message); }
@@ -222,7 +317,18 @@ namespace CascadeMenu.Mods
 
             try
             {
-                _best.SetValue(computer, Mathf.Max(0, score));
+                int value = Mathf.Max(0, score);
+                int[] perDifficulty = _best.GetValue(computer) as int[];
+                if (perDifficulty != null)
+                {
+                    int i = Difficulty;
+                    if (i < 0 || i >= perDifficulty.Length) return false;
+                    perDifficulty[i] = value;
+                }
+                else
+                {
+                    _best.SetValue(computer, value);
+                }
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
                 return true;
             }
@@ -311,11 +417,20 @@ namespace CascadeMenu.Mods
             get { return Time.time < _suppressRestartUntil; }
         }
 
-        private static FieldInfo FindField(Type type, string name)
+        /// <summary>
+        /// Looks a field up by any of its names. The game renames these
+        /// between updates (snakeBody → _snakeBody, snakeBestScore →
+        /// _snakeBestScores), so each lookup lists old and new spellings.
+        /// </summary>
+        private static FieldInfo FindField(Type type, params string[] names)
         {
-            return type.GetField(
-                name,
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance);
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+            for (int i = 0; i < names.Length; i++)
+            {
+                FieldInfo field = type.GetField(names[i], flags);
+                if (field != null) return field;
+            }
+            return null;
         }
 
         private static MethodInfo FindMethod(Type type, string name)
@@ -349,15 +464,17 @@ namespace CascadeMenu.Mods
             try
             {
                 Type type = typeof(GorillaComputer);
-                _body = FindField(type, "snakeBody");
-                _pellet = FindField(type, "snakePellet");
-                _direction = FindField(type, "snakeDirection");
-                _lastDirection = FindField(type, "snakeLastStepDirection");
-                _state = FindField(type, "snakeGameState");
-                _rows = FindField(type, "snakeRows");
-                _score = FindField(type, "snakeScore");
-                _best = FindField(type, "snakeBestScore");
-                _columnsField = FindField(type, "SnakeColumns");
+                _body = FindField(type, "_snakeBody", "snakeBody");
+                _pellet = FindField(type, "_snakePellet", "snakePellet");
+                _direction = FindField(type, "_snakeDirection", "snakeDirection");
+                _lastDirection = FindField(type, "_snakeLastStepDirection", "snakeLastStepDirection");
+                _state = FindField(type, "_snakeGameState", "snakeGameState");
+                _rows = FindField(type, "_snakeRows", "snakeRows");
+                _score = FindField(type, "_snakeScore", "snakeScore");
+                _best = FindField(type, "_snakeBestScores", "snakeBestScore");
+                _columnsField = FindField(type, "SnakeColumns", "snakeColumns");
+                _hard = FindField(type, "_snakeHardMode");
+                _walls = FindField(type, "_snakeWalls");
 
                 _switchState = FindMethod(type, "SwitchState");
                 _reset = FindMethod(type, "ResetSnakeGame");
@@ -416,6 +533,7 @@ namespace CascadeMenu.Mods
 
         // Reusable collections to reduce GC
         private readonly HashSet<Vector2Int> _blockedCache = new HashSet<Vector2Int>();
+        private int _lastWallCount = -1;
         private readonly HashSet<Vector2Int> _seenCache = new HashSet<Vector2Int>();
         private readonly Queue<Vector2Int> _queueCache = new Queue<Vector2Int>();
         private readonly Dictionary<Vector2Int, Vector2Int> _previousCache = new Dictionary<Vector2Int, Vector2Int>();
@@ -462,10 +580,14 @@ namespace CascadeMenu.Mods
             Vector2Int pellet = SnakeGame.ReadPellet();
             Vector2Int currentDir = SnakeGame.ReadDirection();
             Vector2Int lastDir = SnakeGame.ReadLastDirection();
+            HashSet<Vector2Int> walls = SnakeGame.ReadWalls();
+            int wallCount = walls != null ? walls.Count : 0;
+            _walls = walls;
 
-            // Only recalculate if head moved
-            if (head != _lastHead)
+            // Only recalculate if head moved (or a new wall appeared)
+            if (head != _lastHead || wallCount != _lastWallCount)
             {
+                _lastWallCount = wallCount;
                 _lastHead = head;
                 _planned = Choose(body, pellet, lastDir, rows);
             }
@@ -495,6 +617,16 @@ namespace CascadeMenu.Mods
             }
 
             return Survival(body, pellet, lastDir, rows);
+        }
+
+        // Hard mode walls (new in the game update), refreshed each Steer.
+        private HashSet<Vector2Int> _walls;
+
+        /// <summary>Outside the board or inside a hard-mode wall.</summary>
+        private bool Off(Vector2Int cell, int rows)
+        {
+            if (cell.x < 0 || cell.x >= _columns || cell.y < 0 || cell.y >= rows) return true;
+            return _walls != null && _walls.Count > 0 && _walls.Contains(cell);
         }
 
         private static Vector2Int FirstStep(Vector2Int head, Vector2Int first, Vector2Int lastDir)
@@ -548,7 +680,7 @@ namespace CascadeMenu.Mods
                     Vector2Int next = current + direction;
                     
                     // Bounds check
-                    if (next.x < 0 || next.x >= _columns || next.y < 0 || next.y >= rows) 
+                    if (Off(next, rows)) 
                         continue;
                     
                     // Skip if already seen or blocked
@@ -603,7 +735,7 @@ namespace CascadeMenu.Mods
         private bool IsCollision(List<Vector2Int> body, int rows)
         {
             Vector2Int head = body[0];
-            if (head.x < 0 || head.x >= _columns || head.y < 0 || head.y >= rows) return true;
+            if (Off(head, rows)) return true;
             for (int i = 1; i < body.Count; i++)
             {
                 if (body[i] == head) return true;
@@ -625,7 +757,7 @@ namespace CascadeMenu.Mods
                 if (lastDir != Vector2Int.zero && direction == reverse) continue;
 
                 Vector2Int next = head + direction;
-                if (next.x < 0 || next.x >= _columns || next.y < 0 || next.y >= rows) continue;
+                if (Off(next, rows)) continue;
 
                 List<Vector2Int> post = StepBody(body, direction, pellet);
                 if (IsCollision(post, rows)) continue;
@@ -654,7 +786,7 @@ namespace CascadeMenu.Mods
 
         private int FloodFill(Vector2Int start, HashSet<Vector2Int> obstacles, int rows)
         {
-            if (start.x < 0 || start.x >= _columns || start.y < 0 || start.y >= rows) return 0;
+            if (Off(start, rows)) return 0;
             if (obstacles.Contains(start)) return 0;
 
             // Reuse stack cache
@@ -670,7 +802,7 @@ namespace CascadeMenu.Mods
                 for (int i = 0; i < Dirs.Length; i++)
                 {
                     Vector2Int next = current + Dirs[i];
-                    if (next.x < 0 || next.x >= _columns || next.y < 0 || next.y >= rows) continue;
+                    if (Off(next, rows)) continue;
                     if (obstacles.Contains(next)) continue;
                     if (!_seenCache.Add(next)) continue;
                     _stackCache.Push(next);
@@ -697,7 +829,7 @@ namespace CascadeMenu.Mods
                 for (int i = 0; i < Dirs.Length; i++)
                 {
                     Vector2Int next = current + Dirs[i];
-                    if (next.x < 0 || next.x >= _columns || next.y < 0 || next.y >= rows) continue;
+                    if (Off(next, rows)) continue;
                     if (obstacles.Contains(next)) continue;
                     if (!_seenCache.Add(next)) continue;
                     if (next == goal) return true;

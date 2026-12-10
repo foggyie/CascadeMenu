@@ -3,8 +3,16 @@ using System.Collections.Generic;
 using GorillaNetworking;
 using CascadeMenu.UI;
 using UnityEngine;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Cosmetics
 {
     /// <summary>
     /// A cosmetics browser built from the game's real cosmetic data.
@@ -27,6 +35,10 @@ namespace CascadeMenu.Mods
 
         /// <summary>Remembered page per category, so Prev/Next keeps position.</summary>
         private static readonly Dictionary<string, int> PageIndex = new Dictionary<string, int>();
+
+        /// <summary>Owned filter shared across the browser: 0 all, 1 owned, 2 not owned.</summary>
+        internal static int OwnedFilter;
+        internal static readonly string[] OwnedFilterNames = { "All", "Owned", "Not owned" };
 
         private static readonly CosmeticsController.CosmeticCategory[] Categories = BuildCategories();
 
@@ -58,6 +70,17 @@ namespace CascadeMenu.Mods
             page.Tag = CosmeticsTag;
 
             CosmeticsController controller = GetController();
+
+            page.Section("Order", "How every cosmetic list is sorted (shared with the Shop)")
+                .Dropdown("Sort", "Oldest to latest, latest to oldest, or alphabetical",
+                    CosmeticShop.SortNames,
+                    () => CosmeticShop.SortMode,
+                    index =>
+                    {
+                        CosmeticShop.SortMode = index;
+                        PageIndex.Clear();
+                        menu.QueueRebuild();
+                    });
 
             var section = page.Section("Sections", "Built from the game's own cosmetic categories");
 
@@ -117,7 +140,21 @@ namespace CascadeMenu.Mods
             int end = Mathf.Min(start + PageSize, items.Count);
 
             string description = items.Count + (items.Count == 1 ? " item" : " items") +
+                                 (OwnedFilter == 1 ? " owned" : OwnedFilter == 2 ? " not owned" : string.Empty) +
                                  " - page " + (pageNum + 1) + " / " + pageCount;
+
+            // Filter chips: All / Owned / Not owned (like the wardrobe's Owned tab).
+            page.Section("Filter", "Show all cosmetics, only the ones you own, or only the ones you do not")
+                .Dropdown("Show", "Owned filter (shared across the cosmetics browser)",
+                    OwnedFilterNames,
+                    () => OwnedFilter,
+                    index =>
+                    {
+                        OwnedFilter = index;
+                        PageIndex.Clear();
+                        menu.OpenCosmeticsCategory(key);
+                    });
+
             var section = page.Section(title, description);
 
             if (items.Count == 0)
@@ -230,6 +267,12 @@ namespace CascadeMenu.Mods
                 if (item.isNullItem) continue;
                 if (string.IsNullOrEmpty(item.itemName)) continue;
                 if (!all && item.itemCategory != category) continue;
+                if (OwnedFilter != 0)
+                {
+                    bool owned = IsOwned(controller, item);
+                    if (OwnedFilter == 1 && !owned) continue;
+                    if (OwnedFilter == 2 && owned) continue;
+                }
 
                 bool seen = false;
                 for (int r = 0; r < result.Count; r++)
@@ -243,8 +286,10 @@ namespace CascadeMenu.Mods
                 if (!seen) result.Add(item);
             }
 
-            // Deliberately not sorted: the list stays in the game's own order,
-            // so the first cosmetic is first and the newest is last.
+            // Sorted by Shop → Sort (shared): the game's own order is oldest → latest.
+            var order = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < result.Count; i++) order[result[i].itemName] = i;
+            CosmeticShop.SortItems(result, x => order[x.itemName], x => DisplayName(x));
             return result;
         }
 
@@ -342,7 +387,7 @@ namespace CascadeMenu.Mods
             return false;
         }
 
-        private static bool InCart(CosmeticsController controller, CosmeticsController.CosmeticItem item)
+        internal static bool InCart(CosmeticsController controller, CosmeticsController.CosmeticItem item)
         {
             if (controller == null || controller.currentCart == null) return false;
 

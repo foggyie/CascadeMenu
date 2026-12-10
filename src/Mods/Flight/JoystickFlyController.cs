@@ -3,8 +3,19 @@ using GorillaLocomotion;
 using GorillaTag.Gravity;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using CascadeMenu.Menu;
+using CascadeMenu.Patches;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
+using CascadeMenu.Mods.Game;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Flight
 {
     /// <summary>
     /// Runs the real gameplay features:
@@ -71,7 +82,7 @@ namespace CascadeMenu.Mods
             HandleDirectionHotkeys();
             HandleHandLinkSetting();
 
-            if (!_config.JoystickFly.Value)
+            if (!_config.JoystickFly.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 // Always restore gravity/physics when the switch is off, even
                 // if a previous state left a gravity multiplier at zero.
@@ -92,7 +103,7 @@ namespace CascadeMenu.Mods
 
         private void FixedUpdate()
         {
-            if (_config == null || !_config.JoystickFly.Value)
+            if (_config == null || !_config.JoystickFly.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 StopFlying();
                 return;
@@ -106,7 +117,7 @@ namespace CascadeMenu.Mods
         /// </summary>
         private void HandleDirectionHotkeys()
         {
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
             if (keyboard == null) return;
 
             if (keyboard.f5Key.wasPressedThisFrame)

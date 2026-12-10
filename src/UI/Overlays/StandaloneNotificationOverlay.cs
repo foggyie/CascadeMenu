@@ -1,0 +1,300 @@
+using System.Collections.Generic;
+using CascadeMenu.Menu;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CascadeMenu.UI
+{
+    /// <summary>
+    /// Cascade notifications while the menu is closed: a small canvas held in
+    /// front of your view. Its look follows Settings → Notifications (shared
+    /// with Dear ImGui and the macOS window): any of 9 spots, Card / Compact /
+    /// Minimal / Glass, your colors, size, duration, icon, timer bar and
+    /// slide / fade / pop animation.
+    /// </summary>
+    internal sealed class StandaloneNotificationOverlay : MonoBehaviour
+    {
+        private static StandaloneNotificationOverlay _instance;
+        private readonly List<StandaloneNotificationCard> _cards = new List<StandaloneNotificationCard>();
+        private RectTransform _canvasRect;
+        private MenuConfig _config;
+        private CascadeTheme _theme;
+        private int _lastPlace = -1;
+
+        private const float CanvasWidth = 900f;
+        private const float CanvasHeight = 520f;
+        private const float Margin = 14f;
+        private const float Gap = 6f;
+
+        internal void Initialize(MenuConfig config)
+        {
+            _instance = this;
+            _config = config;
+            if (NotifyStyle.Config == null) NotifyStyle.Config = config;
+
+            // The menu owns the live theme instance. Sharing it means a toast
+            // created after a live theme switch already has the new colors.
+            _theme = CascadeTheme.Active ?? CascadeTheme.FromConfig(config);
+
+            var canvasObject = new GameObject("CascadeNotifications", typeof(RectTransform), typeof(Canvas));
+            DontDestroyOnLoad(canvasObject);
+            _canvasRect = (RectTransform)canvasObject.transform;
+            _canvasRect.sizeDelta = new Vector2(CanvasWidth, CanvasHeight);
+            _canvasRect.localScale = Vector3.one * 0.00072f;
+
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 160;
+        }
+
+        internal static void Notify(string title, string message)
+        {
+            // Wave style: [TAG] TEXT pixel lines.
+            if (CascadeMenu.Menu.Skins.WaveNotify.Show(title, message)) return;
+            // Settings → Dear ImGui → ImGui Notifications.
+            if (CascadeMenu.ImGuiMenu.ImGuiBridge.Notify(title, message)) return;
+            if (_instance != null) _instance.Show(title, message);
+        }
+
+        private void LateUpdate()
+        {
+            if (_canvasRect == null) return;
+            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            if (camera == null) return;
+            Canvas canvas = _canvasRect.GetComponent<Canvas>();
+            if (canvas != null) canvas.worldCamera = camera;
+
+            // The whole canvas sits centered in your view; cards anchor to a spot on it.
+            _canvasRect.position = camera.transform.position + camera.transform.forward * 0.8f;
+            _canvasRect.rotation = Quaternion.LookRotation(camera.transform.forward, camera.transform.up);
+
+            if (NotifyStyle.Place != _lastPlace)
+            {
+                _lastPlace = NotifyStyle.Place;
+                RefreshPositions();
+            }
+            if (CascadeTheme.Active != null) _theme = CascadeTheme.Active;
+        }
+
+        private void Show(string title, string message)
+        {
+            if (_canvasRect == null) return;
+            while (_cards.Count >= NotifyStyle.Max && _cards.Count > 0)
+            {
+                StandaloneNotificationCard oldest = _cards[0];
+                _cards.RemoveAt(0);
+                if (oldest != null) oldest.Dismiss();
+            }
+
+            int look = NotifyStyle.Look;
+            float scale = NotifyStyle.Scale;
+            bool compact = look == NotifyStyle.Compact;
+            float width = (compact ? 380f : 440f) * scale;
+            float height = (compact ? 38f : 64f) * scale;
+
+            Color accent = NotifyStyle.Accent((Color)_theme.Accent);
+            Color bg = NotifyStyle.Background((Color)_theme.ToastBg, accent);
+            Color text = NotifyStyle.TextOn(bg, (Color)_theme.TextPrimary);
+            Color dim = new Color(text.r, text.g, text.b, 0.72f);
+            int radius = compact ? Mathf.RoundToInt(height * 0.5f) : 10;
+
+            RectTransform card = CascadeUI.Rect("Notification", _canvasRect);
+            card.sizeDelta = new Vector2(width, height);
+            CanvasGroup group = card.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+
+            Image background = CascadeUI.Panel(card, bg, radius);
+            background.raycastTarget = false;
+            if (look != NotifyStyle.Minimal)
+            {
+                RectTransform border = CascadeUI.Rect("Border", card);
+                CascadeUI.Stretch(border);
+                Color borderColor = look == NotifyStyle.Glass ? new Color(1f, 1f, 1f, 0.25f) : new Color(accent.r, accent.g, accent.b, 0.35f);
+                CascadeUI.Outline(border, borderColor, radius).raycastTarget = false;
+            }
+            else
+            {
+                RectTransform bar = CascadeUI.Rect("AccentBar", card);
+                bar.anchorMin = new Vector2(0f, 0f);
+                bar.anchorMax = new Vector2(0f, 1f);
+                bar.pivot = new Vector2(0f, 0.5f);
+                bar.offsetMin = new Vector2(0f, 4f);
+                bar.offsetMax = new Vector2(4f, -4f);
+                CascadeUI.Panel(bar, accent, 2).raycastTarget = false;
+            }
+
+            float textLeft = 14f * scale;
+            if (NotifyStyle.Icon && look != NotifyStyle.Minimal)
+            {
+                float size = (compact ? 16f : 26f) * scale;
+                RectTransform iconRect = CascadeUI.Rect("Icon", card);
+                iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.anchoredPosition = new Vector2(12f * scale, 0f);
+                iconRect.sizeDelta = new Vector2(size, size);
+                CascadeUI.Image(iconRect, CascadeSprites.Circle(), accent, Image.Type.Simple);
+                if (!compact)
+                {
+                    RectTransform glyph = CascadeUI.Center("Glyph", iconRect, 0f, 0f, 13f * scale, 13f * scale);
+                    CascadeUI.Image(glyph, CascadeIcons.Get(CascadeIcon.Check), Color.white, Image.Type.Simple);
+                }
+                textLeft = 12f * scale + size + 10f * scale;
+            }
+
+            if (compact)
+            {
+                RectTransform lineRect = CascadeUI.Rect("Line", card);
+                CascadeUI.Stretch(lineRect, textLeft, 14f * scale, 0f, 0f);
+                string line = "<b>" + title + "</b>" + (string.IsNullOrEmpty(message) ? string.Empty : "  <alpha=#B8>" + CascadeUI.Truncate(message.Replace('\n', ' '), 60));
+                CascadeUI.Text(lineRect, line, 11.5f * scale, text, TextAlignmentOptions.Left);
+            }
+            else
+            {
+                RectTransform titleRect = LineRect("Title", card, textLeft, 16f, 8f * scale, 21f * scale);
+                CascadeUI.Text(titleRect, title, 12f * scale, text, TextAlignmentOptions.Left, true);
+                RectTransform messageRect = LineRect("Message", card, textLeft, 16f, 28f * scale, 20f * scale);
+                CascadeUI.Text(messageRect, CascadeUI.Truncate(message, 60), 10.5f * scale, dim, TextAlignmentOptions.Left);
+            }
+
+            RectTransform timer = null;
+            if (NotifyStyle.Timer)
+            {
+                timer = CascadeUI.Rect("Timer", card);
+                timer.anchorMin = new Vector2(0f, 0f);
+                timer.anchorMax = new Vector2(1f, 0f);
+                timer.pivot = new Vector2(0f, 0f);
+                float inset = compact ? height * 0.5f : 10f;
+                timer.offsetMin = new Vector2(inset, 2f);
+                timer.offsetMax = new Vector2(-inset, 4f);
+                CascadeUI.Panel(timer, new Color(accent.r, accent.g, accent.b, 0.9f), 1).raycastTarget = false;
+            }
+
+            StandaloneNotificationCard view = card.gameObject.AddComponent<StandaloneNotificationCard>();
+            view.Initialize(this, group, timer, NotifyStyle.Duration, NotifyStyle.Animation, NotifyStyle.SlideFrom);
+            _cards.Add(view);
+            RefreshPositions();
+        }
+
+        private static RectTransform LineRect(string name, Transform parent, float left, float right, float top, float height)
+        {
+            RectTransform rect = CascadeUI.Rect(name, parent);
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(left, -(top + height));
+            rect.offsetMax = new Vector2(-right, -top);
+            return rect;
+        }
+
+        internal void Remove(StandaloneNotificationCard card)
+        {
+            _cards.Remove(card);
+            RefreshPositions();
+        }
+
+        /// <summary>Newest card at the chosen spot, older ones stacked away from the edge.</summary>
+        private void RefreshPositions()
+        {
+            int column = NotifyStyle.Column;
+            int row = NotifyStyle.Row;
+            Vector2 anchor = NotifyStyle.Anchor;
+            var pivot = new Vector2(column * 0.5f, row == 2 ? 0f : 1f);
+            float x = column == 0 ? Margin : column == 2 ? -Margin : 0f;
+            float y = row == 0 ? -Margin : row == 2 ? Margin : 0f;
+            for (int i = _cards.Count - 1; i >= 0; i--)
+            {
+                StandaloneNotificationCard card = _cards[i];
+                if (card == null) continue;
+                card.SetAnchor(anchor, pivot);
+                card.SetPosition(new Vector2(x, y));
+                float h = ((RectTransform)card.transform).sizeDelta.y;
+                y += row == 2 ? h + Gap : -(h + Gap);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
+        }
+    }
+
+    internal sealed class StandaloneNotificationCard : MonoBehaviour
+    {
+        private StandaloneNotificationOverlay _owner;
+        private CanvasGroup _group;
+        private RectTransform _rect;
+        private RectTransform _timer;
+        private Vector2 _target;
+        private Vector2 _slideFrom;
+        private float _life = 4.5f;
+        private int _animation;
+        private float _age;
+        private bool _closing;
+
+        internal void Initialize(StandaloneNotificationOverlay owner, CanvasGroup group, RectTransform timer,
+            float life, int animation, Vector2 slideFrom)
+        {
+            _owner = owner;
+            _group = group;
+            _rect = (RectTransform)transform;
+            _timer = timer;
+            _life = life;
+            _animation = animation;
+            _slideFrom = slideFrom;
+        }
+
+        internal void SetAnchor(Vector2 anchor, Vector2 pivot)
+        {
+            if (_rect == null) return;
+            _rect.anchorMin = anchor;
+            _rect.anchorMax = anchor;
+            _rect.pivot = pivot;
+        }
+
+        internal void SetPosition(Vector2 position)
+        {
+            _target = position;
+            if (_rect != null && _age > 0.25f) _rect.anchoredPosition = position;
+        }
+
+        internal void Dismiss()
+        {
+            _closing = true;
+        }
+
+        private void Update()
+        {
+            if (_group == null) return;
+            _age += Time.unscaledDeltaTime;
+            if (!_closing && _age > _life) _closing = true;
+
+            if (_timer != null)
+            {
+                Vector2 max = _timer.anchorMax;
+                max.x = Mathf.Clamp01(1f - _age / Mathf.Max(0.1f, _life));
+                _timer.anchorMax = max;
+            }
+
+            if (!_closing)
+            {
+                float t = Mathf.Clamp01(_age / 0.22f);
+                float ease = 1f - (1f - t) * (1f - t);
+                _group.alpha = t;
+                Vector2 offset = Vector2.zero;
+                float scale = 1f;
+                if (_animation == 0) offset = new Vector2(_slideFrom.x * 60f, _slideFrom.y * 40f) * (1f - ease);
+                else if (_animation == 2) scale = Mathf.Lerp(0.85f, 1f, ease);
+                else scale = Mathf.Lerp(0.97f, 1f, ease);
+                _rect.anchoredPosition = _target + offset;
+                transform.localScale = Vector3.one * scale;
+                return;
+            }
+
+            _group.alpha = Mathf.MoveTowards(_group.alpha, 0f, Time.unscaledDeltaTime * 3.4f);
+            if (_group.alpha > 0f) return;
+            _owner?.Remove(this);
+            Destroy(gameObject);
+        }
+    }
+}

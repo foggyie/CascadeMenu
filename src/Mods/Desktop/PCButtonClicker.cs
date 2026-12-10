@@ -3,8 +3,17 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using CascadeMenu.Menu;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Util;
+using CascadeMenu.Mods.Player;
+using CascadeMenu.Mods.Tools;
+using CascadeMenu.Mods.Cosmetics;
+using CascadeMenu.Mods.Visual;
+using CascadeMenu.Mods.Movement;
+using CascadeMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods
+namespace CascadeMenu.Mods.Desktop
 {
     /// <summary>
     /// PC button clicker: a left-mouse click in first or third person presses
@@ -106,7 +115,7 @@ namespace CascadeMenu.Mods
             }
         }
 
-        private static void Press(RaycastHit hit, MonoBehaviour[] scripts)
+        internal static void Press(RaycastHit hit, MonoBehaviour[] scripts)
         {
             GameObject probe = new GameObject("CascadeClickProbe");
             probe.transform.position = hit.point;
@@ -144,7 +153,7 @@ namespace CascadeMenu.Mods
             }
         }
 
-        private static void AddHandIndicator(GameObject probe)
+        internal static void AddHandIndicator(GameObject probe)
         {
             try
             {
