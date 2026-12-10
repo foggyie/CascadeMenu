@@ -935,7 +935,6 @@ namespace CascadeMenu.ImGuiMenu
         // -----------------------------------------------------------------
         // Window background: Solid / Clear / Frosted / Image
         // -----------------------------------------------------------------
-        private static Texture2D _frost;
         private bool _childClear;
         private Texture _glass;     // the blurred game behind the window (Frosted glass, PC)
 
@@ -995,7 +994,8 @@ namespace CascadeMenu.ImGuiMenu
                     NVec2 display = ImGui.GetIO().DisplaySize;
                     float u0 = min.X / Mathf.Max(1f, display.X), u1 = max.X / Mathf.Max(1f, display.X);
                     float top = min.Y / Mathf.Max(1f, display.Y), bottom = max.Y / Mathf.Max(1f, display.Y);
-                    bool flip = _config != null && _config.ImGuiGlassFlip.Value;
+                    // The grabbed game picture comes in upside down here; Glass Flip turns it back if a setup differs.
+                    bool flip = !(_config != null && _config.ImGuiGlassFlip.Value);
                     NVec2 uvA = flip ? new NVec2(u0, top) : new NVec2(u0, 1f - top);
                     NVec2 uvB = flip ? new NVec2(u1, bottom) : new NVec2(u1, 1f - bottom);
                     draw.AddImageRounded(_host.TextureId(_glass), min, max, uvA, uvB, 0xFFFFFFFF, rounding, corners);
@@ -1009,10 +1009,7 @@ namespace CascadeMenu.ImGuiMenu
                         Mathf.Lerp(tintColor.X, 0.85f, 0.15f), Mathf.Lerp(tintColor.Y, 0.88f, 0.15f), Mathf.Lerp(tintColor.Z, 0.95f, 0.15f), 0.55f)),
                         rounding, corners);
                 }
-                // A faint grain and a soft top light, like real acrylic (barely visible).
-                IntPtr frost = _host.TextureId(FrostTexture());
-                draw.AddImageRounded(frost, min, max, NVec2.Zero, new NVec2(size.X / 128f, size.Y / 128f),
-                    ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.035f)), rounding, corners);
+                // A soft top light, like real acrylic (no grain: it read as snow).
                 uint light = ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.06f));
                 uint none = ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0f));
                 draw.AddRectFilledMultiColor(min, new NVec2(max.X, min.Y + Mathf.Min(120f, size.Y * 0.3f)), light, light, none, none);
@@ -1092,30 +1089,6 @@ namespace CascadeMenu.ImGuiMenu
             ImGui.PushClipRect(min, max, false);
             draw.AddRectFilled(a, b, col, round);
             ImGui.PopClipRect();
-        }
-
-        /// <summary>A fine, tileable grain (acrylic texture), made once.</summary>
-        private static Texture2D FrostTexture()
-        {
-            if (_frost != null) return _frost;
-            const int size = 128;
-            var rng = new System.Random(1234);
-            var pixels = new Color32[size * size];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                byte n = (byte)(rng.NextDouble() * 255.0);
-                pixels[i] = new Color32(255, 255, 255, n);
-            }
-            _frost = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                hideFlags = HideFlags.HideAndDontSave,
-                wrapMode = TextureWrapMode.Repeat,
-                filterMode = FilterMode.Point,
-                name = "Cascade ImGui Grain"
-            };
-            _frost.SetPixels32(pixels);
-            _frost.Apply(false, false);
-            return _frost;
         }
 
         private float _scrollTarget = -1f;
@@ -1466,13 +1439,13 @@ namespace CascadeMenu.ImGuiMenu
                     selected = true;
                 }
                 if (hovered && !selected)
-                    draw.AddRectFilled(p, new NVec2(p.X + w, p.Y + h), ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.05f)), h * 0.3f);
+                    draw.AddRectFilled(p, new NVec2(p.X + w, p.Y + h), ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.05f)), Mathf.Min(h * 0.3f, ImGui.GetStyle().FrameRounding));
                 NVec4 c = selected ? text : hovered ? NVec4.Lerp(dim, text, 0.6f) : dim;
                 float fy = p.Y + (h - ImGui.GetFontSize()) * 0.5f;
                 draw.AddText(new NVec2(p.X + pad, fy), ImGuiStyleBuilder.U32(new Color(c.X, c.Y, c.Z, c.W)), labels[i]);
                 if (selected)
                     draw.AddRectFilled(new NVec2(p.X + pad * 0.6f, p.Y + h + 1f), new NVec2(p.X + w - pad * 0.6f, p.Y + h + 3.5f),
-                        ImGuiStyleBuilder.U32(accent), 2f);
+                        ImGuiStyleBuilder.U32(accent), Mathf.Min(2f, ImGui.GetStyle().FrameRounding));
                 x += w + 2f;
             }
             // A faint line under the tab rows.

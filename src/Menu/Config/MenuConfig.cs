@@ -125,11 +125,6 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<int> ImGuiFlip;
         public readonly ConfigEntry<int> HandheldAttach;
         public readonly ConfigEntry<bool> HandheldAura;
-        public readonly ConfigEntry<bool> WindowGlow;
-        public readonly ConfigEntry<float> WindowGlowIntensity;
-        public readonly ConfigEntry<float> WindowGlowSize;
-        public readonly ConfigEntry<bool> WindowGlowUseAccent;
-        public readonly ConfigEntry<string> WindowGlowColor;
         public readonly ConfigEntry<bool> BigSliders;
         public readonly ConfigEntry<int> SubTabStyle;
         public readonly ConfigEntry<bool> SubTabShowIcons;
@@ -556,38 +551,6 @@ namespace CascadeMenu.Menu
                 "Handheld Aura Glow",
                 true,
                 "Show the soft glowing halo behind the Glass Handheld wrist menu.");
-
-            WindowGlow = config.Bind(
-                "Window",
-                "Window Outer Glow",
-                true,
-                "Show a soft shader-like multi-orb glow aura behind the main Cascade window.");
-
-            WindowGlowIntensity = config.Bind(
-                "Window",
-                "Window Glow Intensity",
-                1f,
-                new ConfigDescription("Brightness of the orb glow aura around the Cascade window",
-                    new AcceptableValueRange<float>(0f, 2.5f)));
-
-            WindowGlowSize = config.Bind(
-                "Window",
-                "Window Glow Size",
-                1f,
-                new ConfigDescription("Size and spread of the glowing orbs behind the Cascade window",
-                    new AcceptableValueRange<float>(0.35f, 2.5f)));
-
-            WindowGlowUseAccent = config.Bind(
-                "Window",
-                "Window Glow Follow Accent",
-                true,
-                "Match the orb aura color to your active theme accent (off = use custom orb color).");
-
-            WindowGlowColor = config.Bind(
-                "Window",
-                "Window Glow Color",
-                "#6366F1",
-                "Custom #RRGGBB hex color for the glowing orb aura.");
 
             BigSliders = config.Bind(
                 "Appearance",
@@ -1275,11 +1238,6 @@ namespace CascadeMenu.Menu
             MenuStyle.Value = 0;
             HandheldAttach.Value = 0;
             HandheldAura.Value = true;
-            WindowGlow.Value = true;
-            WindowGlowIntensity.Value = 1f;
-            WindowGlowSize.Value = 1f;
-            WindowGlowUseAccent.Value = true;
-            WindowGlowColor.Value = "#6366F1";
             BigSliders.Value = true;
             SubTabStyle.Value = 0;
             SubTabShowIcons.Value = true;

@@ -70,20 +70,6 @@ namespace CascadeMenu.UI
         private RectTransform _contentFlatLeft;
         private RectTransform _titlebarFlatLeft;
         private RectTransform _windowBorder;
-        private Image _windowGlowCore;
-        private Image _windowGlowOrbA;
-        private Image _windowGlowOrbB;
-        private RectTransform _windowGlowCoreRect;
-        private RectTransform _windowGlowOrbARect;
-        private RectTransform _windowGlowOrbBRect;
-        private int _lastGlowThemeVersion = int.MinValue;
-        private bool _lastGlowEnabled;
-        private float _lastGlowIntensity = -1f;
-        private float _lastGlowSize = -1f;
-        private bool _lastGlowUseAccent = true;
-        private string _lastGlowColorHex;
-        private Color _glowColorPrimary = new Color(0.25f, 0.65f, 1f, 1f);
-        private Color _glowColorSecondary = new Color(0.60f, 0.35f, 1f, 1f);
         private Image _activeSubTabLine;
         private Image _activeSubTabGlow;
         private int _lastSubTabLineThemeVer = int.MinValue;
@@ -918,7 +904,6 @@ namespace CascadeMenu.UI
                 RefreshTopTelemetry();
             }
 
-            UpdateWindowGlow(false);
             UpdateWindowSurface(false);
             UpdateSubTabLineColor(false);
             UpdateScrollbar();
@@ -1058,117 +1043,6 @@ namespace CascadeMenu.UI
                     continue;
                 }
                 img.color = viewCol;
-            }
-        }
-
-        private void UpdateWindowGlow(bool force)
-        {
-            if (_windowGlowCore == null && _windowGlowOrbA == null && _windowGlowOrbB == null) return;
-
-            bool enabled = _config == null || _config.WindowGlow.Value;
-            float intensity = _config != null ? Mathf.Clamp(_config.WindowGlowIntensity.Value, 0f, 2.5f) : 1f;
-            float orbSize = _config != null ? Mathf.Clamp(_config.WindowGlowSize.Value, 0.35f, 2.5f) : 1f;
-            bool useAccent = _config == null || _config.WindowGlowUseAccent.Value;
-            string customHex = _config != null ? (_config.WindowGlowColor.Value ?? string.Empty) : string.Empty;
-            int themeVer = Theme != null ? Theme.Version : -1;
-
-            bool paramsChanged = force ||
-                enabled != _lastGlowEnabled ||
-                !Mathf.Approximately(intensity, _lastGlowIntensity) ||
-                !Mathf.Approximately(orbSize, _lastGlowSize) ||
-                useAccent != _lastGlowUseAccent ||
-                !string.Equals(customHex, _lastGlowColorHex, StringComparison.Ordinal) ||
-                themeVer != _lastGlowThemeVersion;
-
-            if (paramsChanged)
-            {
-                _lastGlowEnabled = enabled;
-                _lastGlowIntensity = intensity;
-                _lastGlowSize = orbSize;
-                _lastGlowUseAccent = useAccent;
-                _lastGlowColorHex = customHex;
-                _lastGlowThemeVersion = themeVer;
-
-                if (_windowGlowCore != null) _windowGlowCore.gameObject.SetActive(enabled);
-                if (_windowGlowOrbA != null) _windowGlowOrbA.gameObject.SetActive(enabled);
-                if (_windowGlowOrbB != null) _windowGlowOrbB.gameObject.SetActive(enabled);
-
-                if (_windowGlowCoreRect != null)
-                {
-                    float baseW = _root != null && _root.sizeDelta.x > 100f ? _root.sizeDelta.x : CascadeTheme.WindowWidth;
-                    float baseH = _root != null && _root.sizeDelta.y > 100f ? _root.sizeDelta.y : CascadeTheme.WindowHeight;
-                    _windowGlowCoreRect.sizeDelta = new Vector2(
-                        baseW * (0.95f + 0.55f * orbSize),
-                        baseH * (1.02f + 0.65f * orbSize));
-                }
-                if (_windowGlowOrbARect != null)
-                {
-                    float sA = 680f * orbSize;
-                    _windowGlowOrbARect.sizeDelta = new Vector2(sA, sA);
-                }
-                if (_windowGlowOrbBRect != null)
-                {
-                    float sB = 640f * orbSize;
-                    _windowGlowOrbBRect.sizeDelta = new Vector2(sB, sB);
-                }
-
-                Color baseColor = Theme != null ? (Color)Theme.Accent : new Color(0.20f, 0.60f, 1f, 1f);
-                if (!useAccent && !string.IsNullOrEmpty(customHex))
-                {
-                    string hex = customHex.StartsWith("#") ? customHex : "#" + customHex;
-                    if (ColorUtility.TryParseHtmlString(hex, out Color parsed))
-                    {
-                        baseColor = parsed;
-                    }
-                }
-
-                float h, s, v;
-                Color.RGBToHSV(baseColor, out h, out s, out v);
-
-                // Primary orb: chosen orb color (or theme accent)
-                _glowColorPrimary = Color.HSVToRGB(h, Mathf.Clamp(s, 0.50f, 0.96f), Mathf.Max(v, 0.92f));
-                // Companion shader orb: analogous hue shift (+50 deg for silky dual-tone aurora)
-                float h2 = (h + 0.14f) % 1f;
-                _glowColorSecondary = Color.HSVToRGB(h2, Mathf.Clamp(s, 0.54f, 0.96f), Mathf.Max(v, 0.90f));
-            }
-
-            if (!enabled) return;
-
-            bool animate = _config == null || _config.Animations.Value;
-            float t = animate ? Time.unscaledTime : 0f;
-            float spread = Mathf.Lerp(0.65f, 1.35f, Mathf.InverseLerp(0.35f, 2.5f, orbSize));
-
-            // Gentle shader-like breathing & slow Lissajous orb drift
-            float pulseA = animate ? (0.88f + 0.12f * Mathf.Sin(t * 1.15f)) : 1f;
-            float pulseB = animate ? (0.88f + 0.12f * Mathf.Cos(t * 0.92f + 1.1f)) : 1f;
-            float corePulse = animate ? (0.92f + 0.08f * Mathf.Sin(t * 0.7f)) : 1f;
-
-            if (_windowGlowCore != null)
-            {
-                Color c = Color.Lerp(_glowColorPrimary, _glowColorSecondary, 0.35f + 0.2f * Mathf.Sin(t * 0.5f));
-                _windowGlowCore.color = new Color(c.r, c.g, c.b, Mathf.Clamp01(0.34f * intensity * corePulse));
-            }
-
-            if (_windowGlowOrbA != null && _windowGlowOrbARect != null)
-            {
-                float ox = (animate ? (-210f + Mathf.Sin(t * 0.52f) * 145f) : -210f) * spread;
-                float oy = (animate ? (110f + Mathf.Cos(t * 0.41f) * 75f) : 110f) * spread;
-                _windowGlowOrbARect.anchoredPosition = new Vector2(ox, oy);
-                float scaleA = animate ? (1f + 0.08f * Mathf.Sin(t * 0.78f)) : 1f;
-                _windowGlowOrbARect.localScale = new Vector3(scaleA, scaleA, 1f);
-                _windowGlowOrbA.color = new Color(_glowColorPrimary.r, _glowColorPrimary.g, _glowColorPrimary.b,
-                    Mathf.Clamp01(0.40f * intensity * pulseA));
-            }
-
-            if (_windowGlowOrbB != null && _windowGlowOrbBRect != null)
-            {
-                float ox = (animate ? (215f + Mathf.Cos(t * 0.46f) * 150f) : 215f) * spread;
-                float oy = (animate ? (-115f + Mathf.Sin(t * 0.38f) * 80f) : -115f) * spread;
-                _windowGlowOrbBRect.anchoredPosition = new Vector2(ox, oy);
-                float scaleB = animate ? (1f + 0.09f * Mathf.Cos(t * 0.66f)) : 1f;
-                _windowGlowOrbBRect.localScale = new Vector3(scaleB, scaleB, 1f);
-                _windowGlowOrbB.color = new Color(_glowColorSecondary.r, _glowColorSecondary.g, _glowColorSecondary.b,
-                    Mathf.Clamp01(0.38f * intensity * pulseB));
             }
         }
 

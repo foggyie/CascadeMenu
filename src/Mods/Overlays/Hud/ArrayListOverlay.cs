@@ -186,7 +186,7 @@ namespace CascadeMenu.Mods.Overlays
             ArrayListData.TickFps();
 
             // Dear ImGui HUDs draw their own array list.
-            bool want = _config.ArrayListOn.Value && !_config.UseImGuiHuds;
+            bool want = (_config.ArrayListOn.Value || _config.WatermarkOn.Value) && !_config.UseImGuiHuds;
             if (!want)
             {
                 if (_canvas != null && _canvas.gameObject.activeSelf) _canvas.gameObject.SetActive(false);
@@ -205,7 +205,8 @@ namespace CascadeMenu.Mods.Overlays
             if (vr) FollowCamera();
 
             IReadOnlyList<ArrayListData.Entry> entries = ArrayListData.Active;
-            string key = Style + "|" + _config.ArrayListSide.Value + "|" + _config.ArrayListSize.Value + "|" +
+            if (!_config.ArrayListOn.Value) entries = System.Array.Empty<ArrayListData.Entry>();
+            string key = Style + "|" + _config.ArrayListOn.Value + "|" + _config.ArrayListSide.Value + "|" + _config.ArrayListSize.Value + "|" +
                          _config.WatermarkOn.Value + "|" + _config.ArrayListCategory.Value + "|" + Screen.width + "x" + Screen.height;
             if (_builtVersion != ArrayListData.Version || _builtKey != key)
             {
