@@ -114,6 +114,11 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> ImGuiScale;
         public readonly ConfigEntry<int> ImGuiDisplay;
         public readonly ConfigEntry<float> ImGuiPanelDistance;
+        public readonly ConfigEntry<int> ImGuiOpenSpot;
+        public readonly ConfigEntry<int> ImGuiOpenAnim;
+        public readonly ConfigEntry<float> ImGuiOpenTime;
+        public readonly ConfigEntry<float> ImGuiPanelHeight;
+        public readonly ConfigEntry<float> ImGuiPanelSide;
         public readonly ConfigEntry<float> ImGuiPanelSize;
         public readonly ConfigEntry<bool> ImGuiNotifications;
         public readonly ConfigEntry<bool> ImGuiHuds;
@@ -507,6 +512,21 @@ namespace CascadeMenu.Menu
             ImGuiPanelDistance = config.Bind("Dear ImGui", "Panel Distance", 0.5f,
                 new ConfigDescription("How far in front of you the VR panel opens (meters)",
                     new AcceptableValueRange<float>(0.3f, 1.5f)));
+            ImGuiOpenSpot = config.Bind("Dear ImGui", "Open Position", 0,
+                new ConfigDescription("Where the PC window opens: 0 = Where you left it, 1 = Center, 2 = Left, 3 = Right, 4 = Top, 5 = Bottom, 6 = Under the mouse",
+                    new AcceptableValueRange<int>(0, 6)));
+            ImGuiOpenAnim = config.Bind("Dear ImGui", "Open Animation", 2,
+                new ConfigDescription("How the menu opens: 0 = Instant, 1 = Fade, 2 = Slide up, 3 = Slide down, 4 = Pop",
+                    new AcceptableValueRange<int>(0, 4)));
+            ImGuiOpenTime = config.Bind("Dear ImGui", "Open Animation Time", 0.22f,
+                new ConfigDescription("How long the open animation takes (seconds)",
+                    new AcceptableValueRange<float>(0.05f, 1f)));
+            ImGuiPanelHeight = config.Bind("Dear ImGui", "Panel Height", -0.1f,
+                new ConfigDescription("Height of the VR panel compared to your eyes (meters, minus = lower)",
+                    new AcceptableValueRange<float>(-0.5f, 0.4f)));
+            ImGuiPanelSide = config.Bind("Dear ImGui", "Panel Side", 0f,
+                new ConfigDescription("Moves the VR panel left (minus) or right (plus) of straight ahead (meters)",
+                    new AcceptableValueRange<float>(-0.6f, 0.6f)));
             ImGuiPanelSize = config.Bind("Dear ImGui", "Panel Size", 0.85f,
                 new ConfigDescription("Width of the VR panel (meters); the wrist panel is smaller",
                     new AcceptableValueRange<float>(0.4f, 1.6f)));

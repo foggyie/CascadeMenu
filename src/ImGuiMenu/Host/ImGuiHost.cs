@@ -216,6 +216,7 @@ namespace CascadeMenu.ImGuiMenu
             _pressLocked = false;
             if (open)
             {
+                _view.OnOpened();
                 _view.RebuildNow();
                 _worldMode = WantWorld();
                 if (_worldMode)
@@ -1435,7 +1436,10 @@ namespace CascadeMenu.ImGuiMenu
             forward.Normalize();
             float scale = PlayerScale;
             float distance = Mathf.Clamp(_config.ImGuiPanelDistance.Value, 0.3f, 1.5f);
-            Vector3 position = head.position + forward * (distance * scale) - Vector3.up * (0.1f * scale);
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+            float height = Mathf.Clamp(_config.ImGuiPanelHeight.Value, -0.5f, 0.4f);
+            float side = Mathf.Clamp(_config.ImGuiPanelSide.Value, -0.6f, 0.6f);
+            Vector3 position = head.position + forward * (distance * scale) + Vector3.up * (height * scale) + right * (side * scale);
             _panel.transform.position = position;
             _panel.transform.rotation = Quaternion.LookRotation(position - head.position, Vector3.up);
             SizePanel(Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * scale);
@@ -1448,7 +1452,7 @@ namespace CascadeMenu.ImGuiMenu
             else if (!_grabbing && _liveSize < 0f)
             {
                 // Settings → Menu size / Panel size apply right away, not only on reopen.
-                float want = Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * PlayerScale;
+                float want = Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * PlayerScale * _view.OpenScale;
                 if (Mathf.Abs(_panel.transform.localScale.x - want) > 0.002f) SizePanel(want);
             }
             if (!_panel.activeSelf) _panel.SetActive(true);

@@ -83,7 +83,7 @@ namespace CascadeMenu.ImGuiMenu
         /// <summary>Draws the chosen effect into one rectangle of the current window.</summary>
         private void DrawBackgroundFxIn(NVec2 min, NVec2 size)
         {
-            if (!BackgroundFxOn || Simple) return;
+            if (!BackgroundFxOn) return;
             int effect = _config.ImGuiBgEffect.Value;
             ImDrawListPtr draw = ImGui.GetWindowDrawList();
             if (size.X < 20f || size.Y < 20f) return;

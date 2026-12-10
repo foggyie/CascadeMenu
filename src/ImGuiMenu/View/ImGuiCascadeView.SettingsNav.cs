@@ -9,12 +9,12 @@ using NVec4 = System.Numerics.Vector4;
 namespace CascadeMenu.ImGuiMenu
 {
     /// <summary>
-    /// Settings navigation without arrows. The sections of the chosen sub-tab
-    /// are listed down the left, joined by a guide line with a tick to each one
-    /// (the open one is highlighted with an accent bar). The right side shows
-    /// only that section, under a "Settings / Tab / Section" path so you always
-    /// know where you are. On a narrow window (the VR wrist panel) the list
-    /// turns into a row of buttons above the section instead.
+    /// Settings navigation: the sections of the chosen sub-tab in a bordered
+    /// list on the left (the open one marked with an accent bar), and that
+    /// section in a bordered panel on the right under a "Settings / Tab /
+    /// Section" path. Both scroll on their own (wheel, stick or drag). On a
+    /// narrow window (the VR wrist panel) the list turns into a row of
+    /// buttons above the section instead.
     /// </summary>
     internal sealed partial class ImGuiCascadeView
     {
@@ -35,7 +35,6 @@ namespace CascadeMenu.ImGuiMenu
 
             float avail = ImGui.GetContentRegionAvail().X;
             bool wide = avail >= 520f;
-            float railWidth = Mathf.Clamp(avail * 0.27f, 150f, 230f);
 
             if (!wide)
             {
@@ -58,94 +57,89 @@ namespace CascadeMenu.ImGuiMenu
                 return;
             }
 
-            if (!ImGui.BeginTable("##setnav", 2, ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.SizingFixedFit)) return;
-            ImGui.TableSetupColumn("nav", ImGuiTableColumnFlags.WidthFixed, railWidth);
-            ImGui.TableSetupColumn("body", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableNextRow();
+            // Wide: a bordered list of sections on the left, the chosen
+            // section in a bordered panel on the right. Each scrolls on its own.
+            float longest = 0f;
+            for (int i = 0; i < parts.Count; i++) longest = Mathf.Max(longest, ImGui.CalcTextSize(parts[i].Title).X);
+            float listWidth = Mathf.Clamp(longest * 1.08f + 40f, 150f, Mathf.Max(150f, avail * 0.38f));
+            float spacing = ImGui.GetStyle().ItemSpacing.X;
+            float h = Mathf.Max(ImGui.GetFrameHeight() * 8f, ImGui.GetContentRegionAvail().Y - 2f);
+            _normalPanelsNow = true;
 
-            ImGui.TableSetColumnIndex(0);
-            DrawNavRail(key, parts, chosen, railWidth);
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new NVec2(6f, 6f));
+            ImGui.BeginChild("##setlist", new NVec2(listWidth, h), ImGuiChildFlags.Borders | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.None);
+            ImGui.PopStyleVar();
+            float oldTop = _viewTop, oldHeight = _viewHeight;
+            PointerScroll(false);
+            DrawNavList(key, parts, chosen);
+            DragScroll(ref _dragNavList);
+            ImGui.EndChild();
 
-            ImGui.TableSetColumnIndex(1);
-            // A thin line between the list and the settings.
-            NVec2 top = ImGui.GetCursorScreenPos();
+            ImGui.SameLine(0f, spacing);
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new NVec2(10f, 8f));
+            ImGui.BeginChild("##setbody", new NVec2(0f, h), ImGuiChildFlags.Borders | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.None);
+            ImGui.PopStyleVar();
+            if (_navScrollTop)
+            {
+                _navScrollTop = false;
+                ImGui.SetScrollY(0f);
+            }
+            _viewTop = ImGui.GetWindowPos().Y;
+            _viewHeight = ImGui.GetWindowHeight();
+            PointerScroll(false);
             DrawNavBody(page, group, parts, chosen);
-            float bottom = ImGui.GetCursorScreenPos().Y;
-            NVec4 sep = ImGui.GetStyle().Colors[(int)ImGuiCol.Separator];
-            ImGui.GetWindowDrawList().AddLine(new NVec2(top.X - 8f, top.Y), new NVec2(top.X - 8f, Mathf.Max(top.Y + 40f, bottom)),
-                ImGuiStyleBuilder.U32(new Color(sep.X, sep.Y, sep.Z, sep.W * 0.7f)), 1f);
-            ImGui.EndTable();
+            DragScroll(ref _dragNavBody);
+            _viewTop = oldTop;
+            _viewHeight = oldHeight;
+            ImGui.EndChild();
         }
 
-        /// <summary>The section list: a guide line with a tick to each section.</summary>
-        private void DrawNavRail(string key, List<Part> parts, string chosen, float width)
+        private bool _dragNavList;
+        private bool _dragNavBody;
+        private bool _navScrollTop;
+
+        /// <summary>The section list: one row per section, the open one marked with an accent bar.</summary>
+        private void DrawNavList(string key, List<Part> parts, string chosen)
         {
             ImDrawListPtr draw = ImGui.GetWindowDrawList();
             Color accent = ImGuiStyleBuilder.Accent(_config);
-            NVec4 sep = ImGui.GetStyle().Colors[(int)ImGuiCol.Separator];
-            uint guide = ImGuiStyleBuilder.U32(new Color(sep.X, sep.Y, sep.Z, Mathf.Max(0.35f, sep.W)));
-            float rowH = Mathf.Round(ImGui.GetFrameHeight() * 1.15f);
-            float guideX = ImGui.GetCursorScreenPos().X + 7f;
+            uint bar = ImGuiStyleBuilder.U32(new Color(accent.r, accent.g, accent.b, 1f));
+            float rowH = Mathf.Round(ImGui.GetFrameHeight() * 1.1f);
 
             ImGui.TextDisabled("SECTIONS");
-            ImGui.Dummy(new NVec2(1f, 2f));
-            float firstMid = -1f, lastMid = -1f;
-
+            ImGui.Separator();
             for (int i = 0; i <= parts.Count; i++)
             {
                 bool isAll = i == parts.Count;
                 string id = isAll ? NavAll : parts[i].Id;
                 string label = isAll ? "Show all" : parts[i].Title;
-                if (isAll) ImGui.Dummy(new NVec2(1f, 6f));
-
+                if (isAll)
+                {
+                    ImGui.Spacing();
+                    ImGui.Separator();
+                }
+                bool selected = id == chosen;
                 NVec2 p = ImGui.GetCursorScreenPos();
                 ImGui.PushID(i);
-                bool clicked = ImGui.InvisibleButton("##nav", new NVec2(width - 4f, rowH));
+                if (selected) ImGui.PushFont(_host.FontBold);
+                ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 8f);
+                ImGui.PushStyleVar(ImGuiStyleVar.SelectableTextAlign, new NVec2(0f, 0.5f));
+                bool clicked = ImGui.Selectable(Esc(label) + "##nav", selected, ImGuiSelectableFlags.None, new NVec2(0f, rowH));
+                ImGui.PopStyleVar();
+                if (selected) ImGui.PopFont();
                 ImGui.PopID();
-                bool hovered = ImGui.IsItemHovered();
-                bool selected = id == chosen;
-                if (hovered) Tip(label, isAll ? "Every section of this tab, one after another" : PartTip(parts[i]));
+                if (ImGui.IsItemHovered()) Tip(label, isAll ? "Every section of this tab, one after another" : PartTip(parts[i]));
+                if (selected)
+                {
+                    draw.AddRectFilled(new NVec2(p.X, p.Y + 3f), new NVec2(p.X + 3f, p.Y + rowH - 3f), bar, 1.5f);
+                }
                 if (clicked && !selected)
                 {
                     _tabChoice[key] = id;
                     _scrollTop = true;
+                    _navScrollTop = true;
                 }
-
-                float mid = p.Y + rowH * 0.5f;
-                float textX = guideX + 14f;
-                if (selected || hovered)
-                {
-                    Color fill = selected ? new Color(accent.r, accent.g, accent.b, 0.18f) : new Color(1f, 1f, 1f, 0.05f);
-                    draw.AddRectFilled(new NVec2(textX - 6f, p.Y + 1f), new NVec2(p.X + width - 4f, p.Y + rowH - 1f),
-                        ImGuiStyleBuilder.U32(fill), 6f);
-                }
-                if (selected)
-                {
-                    draw.AddRectFilled(new NVec2(textX - 6f, p.Y + 4f), new NVec2(textX - 3f, p.Y + rowH - 4f),
-                        ImGuiStyleBuilder.U32(new Color(accent.r, accent.g, accent.b, 1f)), 2f);
-                }
-
-                if (!isAll)
-                {
-                    // Tick from the guide line to this section.
-                    uint tick = selected ? ImGuiStyleBuilder.U32(new Color(accent.r, accent.g, accent.b, 1f)) : guide;
-                    draw.AddLine(new NVec2(guideX, mid), new NVec2(textX - 8f, mid), tick, selected ? 2f : 1f);
-                    draw.AddCircleFilled(new NVec2(guideX, mid), selected ? 3.2f : 2.2f, tick, 12);
-                    if (firstMid < 0f) firstMid = mid;
-                    lastMid = mid;
-                }
-
-                ImFontPtr font = selected ? _host.FontBold : ImGui.GetFont();
-                float fontSize = ImGui.GetFontSize();
-                draw.PushClipRect(new NVec2(textX, p.Y), new NVec2(p.X + width - 8f, p.Y + rowH), true);
-                draw.AddText(font, fontSize, new NVec2(textX + 2f, p.Y + (rowH - fontSize) * 0.5f),
-                    TextColor(selected ? 1f : hovered ? 0.9f : 0.7f), label);
-                draw.PopClipRect();
             }
-
-            // The guide line joining every section.
-            if (firstMid >= 0f && lastMid > firstMid)
-                draw.AddLine(new NVec2(guideX, firstMid), new NVec2(guideX, lastMid), guide, 1f);
         }
 
         /// <summary>The path to where you are, then the chosen section (or all of them).</summary>
@@ -180,7 +174,13 @@ namespace CascadeMenu.ImGuiMenu
             {
                 _single.Clear();
                 _single.Add(one);
-                DrawParts(_single);
+                if (Simple) DrawRows(one.Section, one.From, one.To);
+                else DrawParts(_single);
+            }
+            else if (Simple)
+            {
+                // Every section under its own folding header (no nested panels).
+                for (int i = 0; i < parts.Count; i++) DrawNormalPart(parts[i]);
             }
             else
             {

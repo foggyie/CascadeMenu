@@ -235,6 +235,21 @@ namespace CascadeMenu.Menu
                         ImGuiMenu.ImGuiBridge.ResetWindow = true;
                     }, false);
 
+            s.Subheader("Opening")
+                .Dropdown("Open position", "Where the PC window appears when you open the menu",
+                    new[] { "Where I left it", "Center", "Left side", "Right side", "Top", "Bottom", "Under the mouse" },
+                    () => config.ImGuiOpenSpot.Value,
+                    index => config.ImGuiOpenSpot.Value = index)
+                .Dropdown("Open animation", "How the menu appears (PC and VR)",
+                    new[] { "Instant", "Fade", "Slide up", "Slide down", "Pop" },
+                    () => config.ImGuiOpenAnim.Value,
+                    index => config.ImGuiOpenAnim.Value = index)
+                .Slider("Animation time", "How long the open animation takes",
+                    0.05f, 1f,
+                    () => config.ImGuiOpenTime.Value,
+                    value => config.ImGuiOpenTime.Value = value,
+                    value => value.ToString("0.00") + " s");
+
             s.Subheader("Top bar")
                 .TextField("Title", "Text in the title bar", "Cascade", 32,
                     () => config.ImGuiTitle.Value,
@@ -283,6 +298,18 @@ namespace CascadeMenu.Menu
                     () => config.ImGuiPanelDistance.Value,
                     value => config.ImGuiPanelDistance.Value = value,
                     value => value.ToString("0.00") + " m")
+                .Slider("Panel height", "How high the VR panel opens compared to your eyes",
+                    -0.5f, 0.4f,
+                    () => config.ImGuiPanelHeight.Value,
+                    value => config.ImGuiPanelHeight.Value = value,
+                    value => (value >= 0f ? "+" : "") + value.ToString("0.00") + " m")
+                .Slider("Panel side", "Open the VR panel to your left or right instead of straight ahead",
+                    -0.6f, 0.6f,
+                    () => config.ImGuiPanelSide.Value,
+                    value => config.ImGuiPanelSide.Value = value,
+                    value => Mathf.Abs(value) < 0.01f ? "Center" : (value < 0f ? "Left " : "Right ") + Mathf.Abs(value).ToString("0.00") + " m")
+                .Button("Reopen panel here", "Move the VR panel to the spot set above, now", "Place",
+                    () => ImGuiMenu.ImGuiBridge.Recenter(), false)
                 .Slider("Panel size", "Width of the VR panel (saved; grip it and push the stick left/right to resize)",
                     0.4f, 1.6f,
                     () => config.ImGuiPanelSize.Value,

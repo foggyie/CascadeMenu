@@ -320,6 +320,7 @@ namespace CascadeMenu.ImGuiMenu
                     ImGui.SetNextWindowSize(size, ImGuiCond.Always);
                     ImGui.SetNextWindowPos(new NVec2(width * 0.5f, height * 0.5f), ImGuiCond.Always, new NVec2(0.5f, 0.5f));
                 }
+                ApplyOpenPlacement(width, height);
                 ImGui.SetNextWindowSizeConstraints(
                     new NVec2(Mathf.Min(420f, width), Mathf.Min(300f, height)), new NVec2(width, height));
             }
@@ -336,15 +337,18 @@ namespace CascadeMenu.ImGuiMenu
             // (menu, popups, confirm, keyboard, player card).
             bool primordialFrame = SkinOn;
             if (primordialFrame) PushPrimordialFrame();
-            int bgMode = _config != null && !Simple ? _config.ImGuiBackground.Value : 0;
+            int bgMode = _config != null ? _config.ImGuiBackground.Value : 0;
             _glass = bgMode == 2 && !world ? ImGuiGlass.Screen(_config != null ? _config.ImGuiGlassBlur.Value : 0.6f) : null;
             int bgColors = PushBackgroundColors(bgMode);
+            float openAlpha = OpenAlpha;
+            if (openAlpha < 0.999f) ImGui.PushStyleVar(ImGuiStyleVar.Alpha, openAlpha);
             bool shown = ImGui.Begin(TitleText() + "###cascade_main", ref open, flags);
+            if (shown && !world) RememberOpenPos();
             if (bgColors > 0) ImGui.PopStyleColor(1); // WindowBg; ChildBg stays until End
             if (shown)
             {
                 DrawBackdrop(bgMode);
-                if (!Simple) DrawBackgroundFx();
+                DrawBackgroundFx();
                 if (!world) RememberWindow();
                 if (SkinOn)
                 {
@@ -414,6 +418,7 @@ namespace CascadeMenu.ImGuiMenu
             }
             ImGui.End();
             if (bgColors > 1) ImGui.PopStyleColor(bgColors - 1);
+            if (openAlpha < 0.999f) ImGui.PopStyleVar();
 
             if (world) DrawVrDock(width, height);
             if (world && _kbOpen && !_host.SeparateKeyboard) DrawKeyboard(width, height);
@@ -940,7 +945,7 @@ namespace CascadeMenu.ImGuiMenu
             _childClear = mode != 0;
             if (mode == 0)
             {
-                if (!BackgroundFxOn || Simple) return 0;
+                if (!BackgroundFxOn) return 0;
                 // Solid + an effect: panels go part see-through so the effect
                 // shows behind them; the window itself stays solid.
                 NVec4 solidChild = ImGui.GetStyle().Colors[(int)ImGuiCol.ChildBg];
