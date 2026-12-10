@@ -1439,13 +1439,13 @@ namespace CascadeMenu.ImGuiMenu
                     selected = true;
                 }
                 if (hovered && !selected)
-                    draw.AddRectFilled(p, new NVec2(p.X + w, p.Y + h), ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.05f)), h * 0.3f);
+                    draw.AddRectFilled(p, new NVec2(p.X + w, p.Y + h), ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.05f)), Mathf.Min(h * 0.3f, ImGui.GetStyle().FrameRounding));
                 NVec4 c = selected ? text : hovered ? NVec4.Lerp(dim, text, 0.6f) : dim;
                 float fy = p.Y + (h - ImGui.GetFontSize()) * 0.5f;
                 draw.AddText(new NVec2(p.X + pad, fy), ImGuiStyleBuilder.U32(new Color(c.X, c.Y, c.Z, c.W)), labels[i]);
                 if (selected)
                     draw.AddRectFilled(new NVec2(p.X + pad * 0.6f, p.Y + h + 1f), new NVec2(p.X + w - pad * 0.6f, p.Y + h + 3.5f),
-                        ImGuiStyleBuilder.U32(accent), 2f);
+                        ImGuiStyleBuilder.U32(accent), Mathf.Min(2f, ImGui.GetStyle().FrameRounding));
                 x += w + 2f;
             }
             // A faint line under the tab rows.

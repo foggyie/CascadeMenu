@@ -19,38 +19,9 @@ namespace CascadeMenu.UI
     {
         private void BuildFrame()
         {
-            // Organic shader-like multi-orb luminous aura behind the window (zero boxy edges)
-            Sprite orbSprite = CascadeSprites.OrbAura(256);
-
-            _windowGlowCoreRect = CascadeUI.Rect("WindowAuraCore", _root);
-            _windowGlowCoreRect.anchorMin = _windowGlowCoreRect.anchorMax = new Vector2(0.5f, 0.5f);
-            _windowGlowCoreRect.pivot = new Vector2(0.5f, 0.5f);
-            _windowGlowCoreRect.anchoredPosition = Vector2.zero;
-            _windowGlowCoreRect.sizeDelta = new Vector2(CascadeTheme.WindowWidth * 1.48f, CascadeTheme.WindowHeight * 1.66f);
-            _windowGlowCore = CascadeUI.Image(_windowGlowCoreRect, orbSprite, Color.clear, Image.Type.Simple);
-            if (_windowGlowCore != null) _windowGlowCore.raycastTarget = false;
-
-            _windowGlowOrbARect = CascadeUI.Rect("WindowAuraOrbA", _root);
-            _windowGlowOrbARect.anchorMin = _windowGlowOrbARect.anchorMax = new Vector2(0.5f, 0.5f);
-            _windowGlowOrbARect.pivot = new Vector2(0.5f, 0.5f);
-            _windowGlowOrbARect.anchoredPosition = new Vector2(-210f, 120f);
-            _windowGlowOrbARect.sizeDelta = new Vector2(680f, 680f);
-            _windowGlowOrbA = CascadeUI.Image(_windowGlowOrbARect, orbSprite, Color.clear, Image.Type.Simple);
-            if (_windowGlowOrbA != null) _windowGlowOrbA.raycastTarget = false;
-
-            _windowGlowOrbBRect = CascadeUI.Rect("WindowAuraOrbB", _root);
-            _windowGlowOrbBRect.anchorMin = _windowGlowOrbBRect.anchorMax = new Vector2(0.5f, 0.5f);
-            _windowGlowOrbBRect.pivot = new Vector2(0.5f, 0.5f);
-            _windowGlowOrbBRect.anchoredPosition = new Vector2(215f, -120f);
-            _windowGlowOrbBRect.sizeDelta = new Vector2(640f, 640f);
-            _windowGlowOrbB = CascadeUI.Image(_windowGlowOrbBRect, orbSprite, Color.clear, Image.Type.Simple);
-            if (_windowGlowOrbB != null) _windowGlowOrbB.raycastTarget = false;
-
             RectTransform shadow = CascadeUI.Rect("Shadow", _root);
             CascadeUI.Stretch(shadow, -24f, -24f, -22f, -24f);
             CascadeUI.Image(shadow, CascadeSprites.Shadow(22, 28), Theme.ShadowColor, Image.Type.Sliced);
-
-            UpdateWindowGlow(true);
 
             _body = CascadeUI.Rect("Body", _root);
             CascadeUI.Stretch(_body);

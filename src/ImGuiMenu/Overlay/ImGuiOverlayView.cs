@@ -115,7 +115,7 @@ namespace CascadeMenu.ImGuiMenu
         // -----------------------------------------------------------------
         private void DrawArrayList(int width, int height)
         {
-            if (_config == null || !_config.ArrayListOn.Value) return;
+            if (_config == null || (!_config.ArrayListOn.Value && !_config.WatermarkOn.Value)) return;
             bool vr = CascadeMenuBehaviour.IsVrActive();
             // Same in-sight box as the HUDs, so nothing sits at the edge of a VR lens.
             float boxX = vr ? 0.62f : 1f, boxY = vr ? 0.8f : 1f;
@@ -157,6 +157,7 @@ namespace CascadeMenu.ImGuiMenu
                 draw.AddText(font, fontSize, new NVec2(x + padX + titleW, top + padY + 2f), dim, rest);
             }
 
+            if (!_config.ArrayListOn.Value) return; // watermark only
             IReadOnlyList<ArrayListData.Entry> entries = ArrayListData.Active;
             bool showCategory = _config.ArrayListCategory.Value;
             float smallSize = fontSize * 0.78f;

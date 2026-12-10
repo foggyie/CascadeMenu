@@ -1101,7 +1101,7 @@ namespace CascadeMenu.Menu
                     () => config.Scale.Value,
                     value => config.Scale.Value = value,
                     value => value.ToString("0.00") + "x")
-                .Toggle("Animations", "Sidebar transitions, page fades, orb drift and notifications",
+                .Toggle("Animations", "Sidebar transitions, page fades and notifications",
                     () => config.Animations.Value,
                     value => config.Animations.Value = value)
                 .Toggle("RGB Rainbow Mode", "Animate menu accent, outer glow, and sub-tab bar through the RGB spectrum",
@@ -1307,56 +1307,6 @@ namespace CascadeMenu.Menu
                 .Toggle("Dim sidebar", "Keep a soft backdrop behind the left sidebar over bright images",
                     () => config.DimSidebar.Value,
                     value => config.DimSidebar.Value = value);
-
-            // 4. Orb Glow (Shader-like Multi-Orb Aura Controls)
-            settings.Section("Orb Glow", "Shader-like animated multi-orb glow aura behind the Cascade window")
-                .Toggle("Orb aura glow", "Show the smooth multi-orb glow aura behind the main window",
-                    () => config.WindowGlow.Value,
-                    value => config.WindowGlow.Value = value)
-                .Slider("Orb size", "Size and spread of the glowing shader orbs behind the window",
-                    0.35f, 2.5f,
-                    () => config.WindowGlowSize.Value,
-                    value => config.WindowGlowSize.Value = value,
-                    value => Mathf.RoundToInt(value * 100f) + "%")
-                .Slider("Orb intensity", "Brightness of the glowing orb aura",
-                    0f, 2.5f,
-                    () => config.WindowGlowIntensity.Value,
-                    value => config.WindowGlowIntensity.Value = value,
-                    value => Mathf.RoundToInt(value * 100f) + "%")
-                .Toggle("Orb follows theme accent", "Match orb aura color to your theme accent (turn off for custom orb color)",
-                    () => config.WindowGlowUseAccent.Value,
-                    value => config.WindowGlowUseAccent.Value = value)
-                .Swatches("Orb aura color", "Pick a custom color for the glowing orb aura",
-                    new[]
-                    {
-                        new Color(0.39f, 0.40f, 0.95f, 1f),
-                        new Color(0.22f, 0.74f, 0.97f, 1f),
-                        new Color(1f, 0.42f, 0.42f, 1f),
-                        new Color(0.93f, 0.28f, 0.60f, 1f),
-                        new Color(0.06f, 0.73f, 0.51f, 1f),
-                        new Color(0.96f, 0.62f, 0.04f, 1f),
-                        new Color(0.23f, 0.51f, 0.96f, 1f),
-                        new Color(1f, 1f, 1f, 1f)
-                    },
-                    index =>
-                    {
-                        string[] hexes = { "#6366F1", "#38BDF8", "#FF6B6B", "#EC4899", "#10B981", "#F59E0B", "#3B82F6", "#FFFFFF" };
-                        config.WindowGlowUseAccent.Value = false;
-                        config.WindowGlowColor.Value = hexes[Mathf.Clamp(index, 0, hexes.Length - 1)];
-                    })
-                .ColorWheel("Orb color wheel", "Drag on the circle to pick any custom orb aura color",
-                    () =>
-                    {
-                        string hex = config.WindowGlowColor.Value ?? "#6366F1";
-                        if (!hex.StartsWith("#")) hex = "#" + hex;
-                        return ColorUtility.TryParseHtmlString(hex, out Color c) ? c : new Color(0.39f, 0.40f, 0.95f, 1f);
-                    },
-                    color =>
-                    {
-                        config.WindowGlowUseAccent.Value = false;
-                        config.WindowGlowColor.Value = CascadeThemePalette.ToHex(color);
-                    },
-                    () => "Orb Aura Color");
 
             // 5. Sub-Tabs (Icon + Color Underline Bar Customization)
             settings.Section("Sub-Tabs", "Customize the sub-tab bar style, icons, and underline color line")

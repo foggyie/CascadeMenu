@@ -1470,6 +1470,7 @@ namespace CascadeMenu.Menu
             CascadeThemePreset preset = CascadeThemePreset.Find(name) ?? CascadeThemePreset.Default;
 
             _config.ThemeAuto.Value = false;
+            _config.ImGuiColorMode.Value = 0; // Dear ImGui follows the picked theme
             _config.ThemePreset.Value = preset.Name;
             _customPalette = preset.Palette.Clone();
             _config.CustomPalette.Value = _customPalette.Serialize();

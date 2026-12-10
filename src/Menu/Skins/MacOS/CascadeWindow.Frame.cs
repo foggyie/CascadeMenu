@@ -136,7 +136,6 @@ namespace CascadeMenu.UI
             ClampToCanvas();
 
             _savedSize = _root.sizeDelta;
-            UpdateWindowGlow(true);
             if (_menu != null) _menu.SetWindowOffset(_root.anchoredPosition);
         }
 
@@ -146,7 +145,6 @@ namespace CascadeMenu.UI
             if (_menu != null) _menu.SetWindowOffset(_root.anchoredPosition);
 
             // Sub-tab bar, 2-column cards, and width-dependent content reflow for the new size.
-            UpdateWindowGlow(true);
             RebuildContent();
         }
     }
