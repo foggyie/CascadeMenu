@@ -606,6 +606,29 @@ namespace CascadeMenu.Menu.Skins
                     }
                 });
             }
+            _entries.Add(new Entry
+            {
+                Label = RoomScanner.Running ? "STOP SCAN" : "SCAN COMMON CODES",
+                Tag = RoomScanner.Running ? "[" + RoomScanner.Status + "]" : null,
+                TagKind = 3,
+                Click = () =>
+                {
+                    if (RoomScanner.Running) RoomScanner.Stop();
+                    else RoomScanner.ScanCommon();
+                }
+            });
+            for (int i = 0; i < RoomScanner.Results.Count && i < 8; i++)
+            {
+                RoomScanner.Result r = RoomScanner.Results[i];
+                string code = r.Code;
+                _entries.Add(new Entry
+                {
+                    Label = code,
+                    Tag = r.Joined ? (r.Players > 0 ? "[" + r.Players + "/" + r.Max + "]" : "[EMPTY]") : "[NO JOIN]",
+                    TagKind = r.Players > 0 ? 1 : 2,
+                    Click = () => RoomScanner.Scan(new[] { code })
+                });
+            }
             NetPlayer me = PlayerActions.LocalPlayer();
             foreach (NetPlayer player in PlayerActions.GetPlayers())
             {

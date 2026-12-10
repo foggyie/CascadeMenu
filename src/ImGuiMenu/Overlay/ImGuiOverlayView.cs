@@ -37,7 +37,7 @@ namespace CascadeMenu.ImGuiMenu
             {
                 if (_toasts.Count > 0) return true;
                 if (!OverlayMod.ImGuiMode) return false;
-                return OverlayMod.RunningHuds.Count > 0 || (_config != null && _config.ArrayListOn.Value);
+                return OverlayMod.RunningHuds.Count > 0 || (_config != null && (_config.ArrayListOn.Value || _config.WatermarkOn.Value));
             }
         }
 

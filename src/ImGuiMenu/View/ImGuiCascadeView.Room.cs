@@ -25,7 +25,7 @@ namespace CascadeMenu.ImGuiMenu
     /// </summary>
     internal sealed partial class ImGuiCascadeView
     {
-        private static readonly string[] CommonCodes = { "MOD", "MODS", "MODDERS", "PBBV", "JMAN", "DAISY09", "VEN1", "SREN17" };
+        private static readonly string[] CommonCodes = RoomScanner.CommonCodes;
         private static string _roomCode = string.Empty;
         private static int _commonCode;
         private CascadeTextFieldRow _roomField;
@@ -67,6 +67,16 @@ namespace CascadeMenu.ImGuiMenu
             bool inRoom = net != null && net.InRoom;
             if (ImGui.Button("Join")) JoinCode(_roomCode);
             ImGui.SameLine();
+            if (ImGui.Button(RoomScanner.Running ? "Stop scan" : "Scan"))
+            {
+                if (RoomScanner.Running) RoomScanner.Stop();
+                else Run(() => RoomScanner.Scan(RoomScanner.Split(_roomCode)));
+            }
+            Tip("Scan", "Join the typed code for a moment to see who is in it, then come back");
+            ImGui.SameLine();
+            if (ImGui.Button("Scan common") && !RoomScanner.Running) Run(RoomScanner.ScanCommon);
+            Tip("Scan common", string.Join(", ", RoomScanner.CommonCodes));
+            ImGui.SameLine();
             if (!inRoom) ImGui.BeginDisabled();
             if (ImGui.Button("Leave")) Run(() => net.ReturnToSinglePlayer());
             if (!inRoom) ImGui.EndDisabled();
@@ -92,6 +102,27 @@ namespace CascadeMenu.ImGuiMenu
                 ImGui.TextWrapped("Special cosmetics: " + room.VerifiedSpecials);
                 ImGui.TextWrapped("Modders flagged: " + room.FlaggedNames);
                 ImGui.TreePop();
+            }
+            // Scan results: code, players / max and who.
+            if (RoomScanner.Running || RoomScanner.Results.Count > 0)
+            {
+                bool scan = ImGui.TreeNodeEx("Scan results (" + RoomScanner.Results.Count + ")  -  " + RoomScanner.Status + "##scan",
+                    ImGuiTreeNodeFlags.DefaultOpen);
+                if (scan)
+                {
+                    for (int i = 0; i < RoomScanner.Results.Count; i++)
+                    {
+                        RoomScanner.Result r = RoomScanner.Results[i];
+                        ImGui.PushID(i);
+                        if (ImGui.SmallButton("Join")) JoinCode(r.Code);
+                        ImGui.SameLine();
+                        if (r.Players > 0) ImGui.TextWrapped(r.ToString());
+                        else ImGui.TextDisabled(r.ToString());
+                        ImGui.PopID();
+                    }
+                    if (!RoomScanner.Running && RoomScanner.Results.Count > 0 && ImGui.SmallButton("Clear results")) RoomScanner.Clear();
+                    ImGui.TreePop();
+                }
             }
             ImGui.PopID();
 

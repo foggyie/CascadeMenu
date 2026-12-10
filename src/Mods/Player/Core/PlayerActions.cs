@@ -1680,6 +1680,22 @@ namespace CascadeMenu.Mods.Player
                 }
             }
 
+            CascadeSection scanner = page.Section("Room scanner", "Joins each code for a moment to see how many players are in it and who (they will see you pop in), then brings you back");
+            scanner.TextField("Codes to scan", "One or more room codes, split by spaces or commas", "MOD PBBV JMAN", 80,
+                    () => RoomScanner.Typed,
+                    value => RoomScanner.Typed = (value ?? string.Empty).ToUpperInvariant())
+                .Button("Scan codes", "Scan the codes typed above", "Scan", RoomScanner.ScanTyped, true)
+                .Button("Scan common codes", string.Join(", ", RoomScanner.CommonCodes), "Scan", RoomScanner.ScanCommon, false)
+                .Button("Stop scanning", "Stop after the current code", "Stop", RoomScanner.Stop, false)
+                .LiveLabel("Status", "What the scanner is doing", () => RoomScanner.Status, () => RoomScanner.Running);
+            for (int r = 0; r < 8; r++)
+            {
+                int index = r;
+                scanner.LiveLabel("Result " + (r + 1), "Code · players / max · names",
+                    () => index < RoomScanner.Results.Count ? RoomScanner.Results[index].ToString() : "-",
+                    () => index < RoomScanner.Results.Count && RoomScanner.Results[index].Players > 0);
+            }
+
             page.Section("Tools", "Refresh the list or copy session data")
                 .Button("Refresh player list", "Re-scan the current room", "Refresh",
                     menu.RefreshPlayerList, false)

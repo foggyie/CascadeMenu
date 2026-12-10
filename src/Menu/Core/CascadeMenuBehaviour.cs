@@ -689,15 +689,16 @@ namespace CascadeMenu.Menu
                 _knownPlayers.Clear();
                 _knownPlayerNames.Clear();
                 RememberPlayers(players);
-                if (changed && _config != null && _config.NotifyRoom.Value)
+                if (changed && _config != null && _config.NotifyRoom.Value && !RoomScanner.Running)
                 {
                     ShowToast("Room changed", string.IsNullOrEmpty(room) ? "Joined a new room." : room);
                 }
                 return;
             }
 
-            bool joinsEnabled = _config != null && _config.NotifyJoins.Value;
-            bool leavesEnabled = _config != null && _config.NotifyLeaves.Value;
+            // A room scan hops between rooms: keep quiet meanwhile.
+            bool joinsEnabled = _config != null && _config.NotifyJoins.Value && !RoomScanner.Running;
+            bool leavesEnabled = _config != null && _config.NotifyLeaves.Value && !RoomScanner.Running;
             bool modderAlerts = _config != null && _config.NotifyModder.Value;
             var current = new HashSet<string>();
             var joinedNames = new List<string>();
