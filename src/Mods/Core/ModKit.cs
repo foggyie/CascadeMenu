@@ -104,6 +104,21 @@ namespace CascadeMenu.Mods.Core
         }
 
         /// <summary>Unlit material used by every line, mesh and particle helper.</summary>
+        /// <summary>
+        /// The keyboard for mods, or null while you type in a menu text box
+        /// (search, YouTube link, names...) or set a keybind. Mods read keys
+        /// through this so typing "wasd" never walks or flies your gorilla.
+        /// </summary>
+        internal static UnityEngine.InputSystem.Keyboard Keys
+        {
+            get
+            {
+                CascadeMenu.Menu.CascadeMenuBehaviour menu = CascadeMenu.Menu.CascadeMenuBehaviour.Instance;
+                if (menu != null && (menu.IsTyping || menu.IsRebinding)) return null;
+                return UnityEngine.InputSystem.Keyboard.current;
+            }
+        }
+
         internal static Material UnlitMaterial(Color color, Texture texture = null)
         {
             Shader shader = Shader.Find("Sprites/Default");

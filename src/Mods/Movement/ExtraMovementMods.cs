@@ -50,9 +50,9 @@ namespace CascadeMenu.Mods.Movement
             {
                 pressed = ControllerInputPoller.instance.rightControllerPrimaryButton;
             }
-            else if (Keyboard.current != null)
+            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
             {
-                pressed = Keyboard.current.spaceKey.isPressed;
+                pressed = CascadeMenu.Mods.Core.ModKit.Keys.spaceKey.isPressed;
             }
 
             bool justPressed = pressed && !_wasPressed;
@@ -154,8 +154,8 @@ namespace CascadeMenu.Mods.Movement
             {
                 if (XRSettings.isDeviceActive && ControllerInputPoller.instance != null)
                     active = ControllerInputPoller.instance.leftControllerGripFloat > 0.6f;
-                else if (Keyboard.current != null)
-                    active = Keyboard.current.leftAltKey.isPressed;
+                else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
+                    active = CascadeMenu.Mods.Core.ModKit.Keys.leftAltKey.isPressed;
             }
 
             if (!active)

@@ -1,0 +1,10 @@
+Inter font (Inter-Medium.otf, Inter-SemiBold.ttf, Inter-Bold.ttf)
+Copyright (c) 2020 The Inter Project Authors (https://github.com/rsms/inter)
+
+These fonts are licensed under the SIL Open Font License, Version 1.1.
+The full license text is available at: https://openfontlicense.org
+
+Cascade bundles the fonts unmodified (extracted byte-for-byte from the
+primordial ImGui sources) and uses them only to draw the menu text in the
+Primordial skin. Under the OFL the fonts may be used, bundled and
+redistributed with software, but may not be sold on their own.

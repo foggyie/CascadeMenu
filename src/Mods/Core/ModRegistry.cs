@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Configuration;
@@ -54,7 +54,7 @@ namespace CascadeMenu.Mods.Core
         // alphabetically, so a namespace-only mod still gets a stable page.
         private static readonly string[] PreferredCategories =
         {
-            "Overlays", "Movement", "Visual", "Fun", "Snake", "Tools", "Flight", "Desktop",
+            "Overlays", "Movement", "Visual", "Fun", "Snake", "Tools", "Desktop",
             "Performance", "Game", "Player"
         };
 
@@ -65,6 +65,12 @@ namespace CascadeMenu.Mods.Core
             new Dictionary<Mod, ConfigEntry<string>>();
         private static readonly Dictionary<Mod, ConfigEntry<bool>> EnabledEntries =
             new Dictionary<Mod, ConfigEntry<bool>>();
+
+        // Every mod's on/off controller bind (any button, stick click or stick push).
+        private static readonly Dictionary<Mod, VrBindSetting> ControllerBinds =
+            new Dictionary<Mod, VrBindSetting>();
+        private static readonly Dictionary<Mod, ConfigEntry<string>> ControllerEntries =
+            new Dictionary<Mod, ConfigEntry<string>>();
 
         // Mod option changes are coalesced so dragging a slider does not write
         // the config file every frame.
@@ -124,6 +130,9 @@ namespace CascadeMenu.Mods.Core
                 {
                     var mod = (Mod)Activator.CreateInstance(type);
                     if (mod == null) continue;
+                    SourceOrder[mod] = i;
+                    mod.ShowSettingsGear();
+                    ControllerBinds[mod] = new VrBindSetting(mod, VrButton.None, true);
                     All.Add(mod);
                 }
                 catch (Exception exception)
@@ -182,6 +191,33 @@ namespace CascadeMenu.Mods.Core
                     KeyEntries[mod] = keyEntry;
                     PressEntries[mod] = pressEntry;
 
+                    ConfigEntry<string> padEntry = _config.File.Bind(
+                        BindSection,
+                        id + " Controller",
+                        "None",
+                        "Controller button that turns \"" + mod.Name + "\" on and off " +
+                        "(e.g. RightStick, LeftStickUp, RightPrimary). None = unbound.");
+                    ControllerEntries[mod] = padEntry;
+                    VrBindSetting pad;
+                    if (ControllerBinds.TryGetValue(mod, out pad))
+                    {
+                        pad.Button = VrInput.Parse(padEntry.Value);
+                        ConfigEntry<string> capturedEntry = padEntry;
+                        VrBindSetting capturedPad = pad;
+                        pad.Changed = () =>
+                        {
+                            try
+                            {
+                                capturedEntry.Value = VrInput.Format(capturedPad.Button);
+                                if (_config != null) _config.File.Save();
+                            }
+                            catch (Exception exception)
+                            {
+                                Plugin.Log?.LogWarning("Cascade could not save the controller bind: " + exception.Message);
+                            }
+                        };
+                    }
+
                     ApplySettings(mod);
 
                     if (mod.isToggle)
@@ -208,6 +244,42 @@ namespace CascadeMenu.Mods.Core
 
             Plugin.Log?.LogInfo("Cascade binds ready for " + All.Count + " mod(s)" +
                 (queuedRestore > 0 ? " (" + queuedRestore + " saved mod(s) queued to restore once world loads)." : "."));
+        }
+
+        /// <summary>
+        /// After a config profile was loaded: re-read every mod's key, press type,
+        /// controller bind, settings and on/off state from the (reloaded) file.
+        /// </summary>
+        internal static void ReloadFromConfig()
+        {
+            if (_config == null) return;
+            for (int i = 0; i < All.Count; i++)
+            {
+                Mod mod = All[i];
+                try
+                {
+                    ConfigEntry<string> keyEntry;
+                    if (KeyEntries.TryGetValue(mod, out keyEntry)) mod.Key = Keybinds.Parse(keyEntry.Value, Key.None);
+                    ConfigEntry<string> pressEntry;
+                    if (PressEntries.TryGetValue(mod, out pressEntry)) mod.PressType = ParsePressType(pressEntry.Value);
+                    ConfigEntry<string> padEntry;
+                    VrBindSetting pad;
+                    if (ControllerEntries.TryGetValue(mod, out padEntry) && ControllerBinds.TryGetValue(mod, out pad))
+                        pad.Button = VrInput.Parse(padEntry.Value);
+                    ApplySettings(mod);
+                    ConfigEntry<bool> enabledEntry;
+                    if (mod.isToggle && EnabledEntries.TryGetValue(mod, out enabledEntry))
+                    {
+                        bool want = enabledEntry.Value;
+                        bool on = mod.Enabled && mod.IsActive;
+                        if (want != on) SetEffect(mod, want);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    Plugin.Log?.LogWarning("Cascade could not reload \"" + mod.Name + "\": " + exception.Message);
+                }
+            }
         }
 
         private static void ProcessPendingRestore()
@@ -275,7 +347,7 @@ namespace CascadeMenu.Mods.Core
             for (int i = 0; i < mod.Settings.Count; i++)
             {
                 ModSetting setting = mod.Settings[i];
-                if (setting == null) continue;
+                if (setting == null || !setting.Saved) continue;
 
                 try
                 {
@@ -304,7 +376,7 @@ namespace CascadeMenu.Mods.Core
             for (int i = 0; i < mod.Settings.Count; i++)
             {
                 ModSetting setting = mod.Settings[i];
-                if (setting == null) continue;
+                if (setting == null || !setting.Saved) continue;
 
                 try
                 {
@@ -405,7 +477,7 @@ namespace CascadeMenu.Mods.Core
             for (int i = 0; i < mod.Settings.Count; i++)
             {
                 ModSetting setting = mod.Settings[i];
-                if (setting == null) continue;
+                if (setting == null || !setting.Saved) continue;
                 try
                 {
                     ConfigEntry<string> entry = _config.File.Bind(
@@ -419,8 +491,208 @@ namespace CascadeMenu.Mods.Core
             }
         }
 
-        /// <summary>Page name for a mod, from its attribute or its namespace.</summary>
+        /// <summary>
+        /// Page name for a mod, from its attribute or its namespace. Flight
+        /// mods share the Movement page ("Movement &amp; Flight").
+        /// </summary>
         internal static string CategoryOf(Mod mod)
+        {
+            ModLayout.Place place;
+            if (ModLayout.TryGet(mod, out place) && !string.IsNullOrEmpty(place.Page)) return place.Page;
+            string raw = RawCategoryOf(mod);
+            switch (raw)
+            {
+                case "Flight": return "Movement";
+                case "Performance":
+                case "Desktop": return "Tools";   // fewer tabs: both live under Tools
+                case "Snake": return "World";
+                default: return raw;
+            }
+        }
+
+        /// <summary>Tab title for a category key.</summary>
+        internal static string DisplayName(string category)
+        {
+            return category == "Movement" ? "Movement & Flight" : category;
+        }
+
+        /// <summary>
+        /// Group heading inside a page: the mod's own category when it was
+        /// merged into another page (Flight), otherwise its source folder
+        /// (e.g. World under Visual), otherwise the page itself.
+        /// </summary>
+        private static string GroupOf(Mod mod, string page)
+        {
+            string raw = RawCategoryOf(mod);
+            if (raw != page) return raw;
+            string space = mod.GetType().Namespace ?? string.Empty;
+            int dot = space.LastIndexOf('.');
+            string folder = dot >= 0 ? space.Substring(dot + 1) : space;
+            if (string.IsNullOrEmpty(folder) || folder == "Mods" || folder == "Core") return page;
+            return folder == page ? page : folder;
+        }
+
+        // Where each mod sits in the source (file and class order), so the
+        // "Organized" order keeps related mods next to each other.
+        private static readonly Dictionary<Mod, int> SourceOrder = new Dictionary<Mod, int>();
+
+        /// <summary>
+        /// The mods of one page, grouped and ordered by Settings → Mod order:
+        /// 0 Organized (grouped, source order), 1 Alphabetical (flat A–Z),
+        /// 2 Organized A–Z (grouped, A–Z inside each group).
+        /// </summary>
+        internal static List<KeyValuePair<string, List<Mod>>> OrderedIn(string category)
+        {
+            EnsureLoaded();
+            int mode = _config != null ? _config.ModOrder.Value : 0;
+            var mods = new List<Mod>();
+            for (int i = 0; i < All.Count; i++)
+            {
+                if (CategoryOf(All[i]) == category) mods.Add(All[i]);
+            }
+
+            var result = new List<KeyValuePair<string, List<Mod>>>();
+            if (mode == 1)
+            {
+                // All is already A–Z.
+                result.Add(new KeyValuePair<string, List<Mod>>(string.Empty, mods));
+                return result;
+            }
+
+            mods.Sort((a, b) => Source(a).CompareTo(Source(b)));
+            var groups = new Dictionary<string, List<Mod>>();
+            var order = new List<string>();
+            for (int i = 0; i < mods.Count; i++)
+            {
+                string group = GroupOf(mods[i], category);
+                List<Mod> list;
+                if (!groups.TryGetValue(group, out list))
+                {
+                    list = new List<Mod>();
+                    groups[group] = list;
+                    order.Add(group);
+                }
+                list.Add(mods[i]);
+            }
+
+            // The page's own group first, then the others in source order.
+            order.Sort((a, b) => a == category ? -1 : b == category ? 1 : 0);
+            for (int i = 0; i < order.Count; i++)
+            {
+                List<Mod> list = groups[order[i]];
+                if (mode == 2) list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+                result.Add(new KeyValuePair<string, List<Mod>>(order[i], list));
+            }
+            return result;
+        }
+
+        private static int Source(Mod mod)
+        {
+            int index;
+            return SourceOrder.TryGetValue(mod, out index) ? index : int.MaxValue;
+        }
+
+        /// <summary>One group (sub-tab) of a page: its sub-groups, in menu order.</summary>
+        internal sealed class LayoutGroup
+        {
+            public string Name;
+            public int Order;
+            public readonly List<KeyValuePair<string, List<Mod>>> Subs = new List<KeyValuePair<string, List<Mod>>>();
+        }
+
+        /// <summary>
+        /// A page's mods organized by <see cref="ModLayout"/>: groups (sub-tabs)
+        /// and sub-groups (sub-sub-tabs). Mod order follows Settings → Mod order.
+        /// </summary>
+        internal static List<LayoutGroup> LayoutIn(string category)
+        {
+            EnsureLoaded();
+            int mode = _config != null ? _config.ModOrder.Value : 0;
+            var mods = new List<Mod>();
+            for (int i = 0; i < All.Count; i++)
+            {
+                if (CategoryOf(All[i]) == category) mods.Add(All[i]);
+            }
+            if (mode == 0) mods.Sort((a, b) => Order(a).CompareTo(Order(b)));
+            // (All is already A–Z for the other modes.)
+
+            var groups = new List<LayoutGroup>();
+            for (int i = 0; i < mods.Count; i++)
+            {
+                ModLayout.Place place;
+                bool known = ModLayout.TryGet(mods[i], out place);
+                string groupName = known && !string.IsNullOrEmpty(place.Group) ? place.Group : "More";
+                string subName = known ? place.Sub ?? string.Empty : string.Empty;
+                int order = known ? place.Order : int.MaxValue;
+
+                LayoutGroup group = groups.Find(g => g.Name == groupName);
+                if (group == null)
+                {
+                    group = new LayoutGroup { Name = groupName, Order = order };
+                    groups.Add(group);
+                }
+                group.Order = Math.Min(group.Order, order);
+                int s = group.Subs.FindIndex(p => p.Key == subName);
+                if (s < 0)
+                {
+                    group.Subs.Add(new KeyValuePair<string, List<Mod>>(subName, new List<Mod>()));
+                    s = group.Subs.Count - 1;
+                }
+                group.Subs[s].Value.Add(mods[i]);
+            }
+            groups.Sort((a, b) => a.Order.CompareTo(b.Order));
+            return groups;
+        }
+
+        private static int Order(Mod mod)
+        {
+            ModLayout.Place place;
+            return ModLayout.TryGet(mod, out place) ? place.Order : 100000 + Source(mod);
+        }
+
+        /// <summary>
+        /// Adds a page's mods as one section per group (each becomes a sub-tab);
+        /// sub-groups become headings inside it (sub-sub-tabs in Dear ImGui).
+        /// <paramref name="inTabs"/> puts every group under its own tab name
+        /// (for pages like World that group sections by tab).
+        /// </summary>
+        internal static void AppendLayout(CascadePage page, CascadeMenuBehaviour menu, string category, bool inTabs)
+        {
+            List<LayoutGroup> groups = LayoutIn(category);
+            for (int g = 0; g < groups.Count; g++)
+            {
+                LayoutGroup group = groups[g];
+                CascadeSection section = page.Section(group.Name, null);
+                if (inTabs) section.InTab(group.Name);
+                bool headers = group.Subs.Count > 1 || (group.Subs.Count == 1 && !string.IsNullOrEmpty(group.Subs[0].Key));
+                for (int s = 0; s < group.Subs.Count; s++)
+                {
+                    string sub = group.Subs[s].Key;
+                    if (headers) section.Subheader(string.IsNullOrEmpty(sub) ? "More" : sub);
+                    List<Mod> list = group.Subs[s].Value;
+                    for (int i = 0; i < list.Count; i++) AppendModRow(section, menu, list[i]);
+                }
+                if (section.Rows.Count == 0) page.Sections.Remove(section);
+            }
+        }
+
+        /// <summary>Adds a page's mods to a section, with group sub-headers when there is more than one group.</summary>
+        private static void AppendOrdered(CascadeSection section, CascadeMenuBehaviour menu, string category)
+        {
+            List<KeyValuePair<string, List<Mod>>> groups = OrderedIn(category);
+            bool headers = groups.Count > 1;
+            for (int g = 0; g < groups.Count; g++)
+            {
+                if (groups[g].Value.Count == 0) continue;
+                if (headers && !string.IsNullOrEmpty(groups[g].Key)) section.Subheader(groups[g].Key);
+                for (int i = 0; i < groups[g].Value.Count; i++)
+                {
+                    AppendModRow(section, menu, groups[g].Value[i]);
+                }
+            }
+        }
+
+        private static string RawCategoryOf(Mod mod)
         {
             if (mod == null) return "General";
 
@@ -541,28 +813,8 @@ namespace CascadeMenu.Mods.Core
             if (page == null) return;
             EnsureLoaded();
 
-            CascadeSection section = page.Section(
-                category + " Mods",
-                "Flip one switch to start or stop a mod");
-
-            for (int i = 0; i < All.Count; i++)
-            {
-                Mod mod = All[i];
-                if (CategoryOf(mod) != category) continue;
-                AppendModRow(section, menu, mod);
-            }
-
-            if (section.Rows.Count == 0)
-            {
-                page.Sections.Remove(section);
-                return;
-            }
-
-            page.Section("Module Status", "Applies to every mod in the registry")
-                .Button("Disable all mods", "Disarm every mod and stop its effect", "Disable",
-                    DisableAll, false)
-                .Label("Enabled", "Effect is on", EnabledCount + " / " + All.Count)
-                .Label("Active", "Effects currently running", ActiveCount + " / " + All.Count);
+            // One section per group (sub-tab), sub-groups as headings inside.
+            AppendLayout(page, menu, category, false);
         }
 
         internal static CascadePage BuildCategoryPage(CascadeMenuBehaviour menu, string category)
@@ -571,33 +823,16 @@ namespace CascadeMenu.Mods.Core
 
             int count = CountIn(category);
             var page = new CascadePage(
-                category,
+                DisplayName(category),
                 count + (count == 1 ? " mod in this module" : " mods in this module"),
                 CategoryIcon(category));
             page.Tag = CategoryTag(category);
 
-            CascadeSection section = page.Section(
-                category,
-                "Flip one switch to start or stop a mod");
-
-            for (int i = 0; i < All.Count; i++)
-            {
-                Mod mod = All[i];
-                if (CategoryOf(mod) != category) continue;
-                AppendModRow(section, menu, mod);
-            }
-
-            if (section.Rows.Count == 0)
+            AppendLayout(page, menu, category, false);
+            if (page.Sections.Count == 0)
             {
                 page.Section("Empty").Label("Nothing here", "No mods were discovered", "-");
             }
-
-            page.Section("Module", "Applies to every mod in the registry")
-                .Button("Disable all", "Disarm every mod and stop its effect", "Disable",
-                    DisableAll, false)
-                .Label("Enabled", "Effect is on", EnabledCount + " / " + All.Count)
-                .Label("Active", "Effects currently running", ActiveCount + " / " + All.Count);
-
             return page;
         }
 
@@ -666,6 +901,7 @@ namespace CascadeMenu.Mods.Core
         internal static void SetEffect(Mod mod, bool value)
         {
             if (mod == null) return;
+            if (value && ModdedRoomGuard.Refuse(mod)) return;
 
             try
             {
@@ -747,6 +983,22 @@ namespace CascadeMenu.Mods.Core
                 }
             }
 
+            VrBindSetting pad;
+            if (ControllerBinds.TryGetValue(captured, out pad))
+            {
+                VrBindSetting capturedPad = pad;
+                page.Section("Controller bind", "A VR button that turns this mod on and off")
+                    .Dropdown("Controller button",
+                        "Any button, trigger, grip, stick click or stick push on either hand",
+                        VrInput.ButtonNames,
+                        () => Mathf.Clamp((int)capturedPad.Button, 0, VrInput.ButtonNames.Length - 1),
+                        value => capturedPad.TrySet(VrInput.FromIndex(value)))
+                    .LiveLabel("Button check",
+                        "Which hand it is on, and whether it clashes with the menu, another mod or the game",
+                        () => VrBinds.Describe(capturedPad.Button, capturedPad),
+                        () => VrBinds.HasProblem(capturedPad.Button, capturedPad));
+            }
+
             string category = CategoryOf(captured);
             page.Section("Module", "Back to this mod's tab")
                 .Button("Back to " + category, "Return to the " + category + " module tab", "Back",
@@ -806,9 +1058,21 @@ namespace CascadeMenu.Mods.Core
                         });
                     break;
 
+                case ModSettingKind.Info:
+                    section.LiveLabel(setting.Title, setting.Description,
+                        () => setting.GetText(),
+                        () => setting.GetBool());
+                    break;
+
+                case ModSettingKind.Button:
+                    section.Button(setting.Title, setting.Description,
+                        setting.Options.Length > 0 ? setting.Options[0] : "Go",
+                        () => setting.Press(), false);
+                    break;
+
                 case ModSettingKind.Text:
                     section.TextField(setting.Title, setting.Description,
-                        "Type here...", 96,
+                        "Type here...", 200,
                         () => setting.GetText(),
                         value =>
                         {
@@ -848,6 +1112,9 @@ namespace CascadeMenu.Mods.Core
         /// <summary>Menu action button: toggles Active, or runs a one-shot.</summary>
         private static void Trigger(Mod mod)
         {
+            // Turning a running toggle off is always allowed.
+            if ((!mod.isToggle || !mod.IsActive) && ModdedRoomGuard.Refuse(mod)) return;
+
             try
             {
                 if (mod.isToggle)
@@ -983,6 +1250,7 @@ namespace CascadeMenu.Mods.Core
         internal static void DisableAll()
         {
             EnsureLoaded();
+            ModdedRoomGuard.ClearSuspended();
             for (int i = 0; i < All.Count; i++)
             {
                 try
@@ -1012,10 +1280,13 @@ namespace CascadeMenu.Mods.Core
             EnsureLoaded();
             ProcessPendingRestore();
             FlushSettings();
-            if (All.Count == 0 || Keyboard.current == null) return;
+            if (All.Count == 0) return;
 
             CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
             if (menu != null && (menu.IsTyping || menu.IsRebinding)) return;
+
+            UpdateControllerBinds();
+            if (Keyboard.current == null) return;
 
             DoubleKeys.Clear();
             PressedKeys.Clear();
@@ -1041,6 +1312,50 @@ namespace CascadeMenu.Mods.Core
                 PressedKeys.Add(key);
                 HandleKeyDown(key);
             }
+        }
+
+        /// <summary>
+        /// Controller binds: a press flips the mod on or off (on works even
+        /// when the mod is off, unlike the keyboard bind). Each bind only
+        /// fires once per press, menu buttons never count, and Modded
+        /// Protection still applies through <see cref="SetEffect"/>.
+        /// </summary>
+        private static void UpdateControllerBinds()
+        {
+            if (!VrInput.VrActive) return;
+            for (int i = 0; i < All.Count; i++)
+            {
+                Mod mod = All[i];
+                VrBindSetting pad;
+                if (!ControllerBinds.TryGetValue(mod, out pad) || pad.Button == VrButton.None) continue;
+                if (!pad.Pressed()) continue;
+
+                try
+                {
+                    bool running = mod.isToggle ? (mod.Enabled && mod.IsActive) : false;
+                    SetEffect(mod, !running);
+                    if (mod.isToggle)
+                    {
+                        bool nowOn = mod.Enabled && mod.IsActive;
+                        if (nowOn != running)
+                        {
+                            Notify(mod.Name, nowOn ? "On" : "Off");
+                            if (GorillaTagger.Instance != null)
+                                GorillaTagger.Instance.StartVibration(VrInput.HandOf(pad.Button) == "Left hand", 0.25f, 0.05f);
+                        }
+                    }
+                }
+                catch (Exception exception)
+                {
+                    Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" controller bind failed: " + exception);
+                }
+            }
+        }
+
+        private static void Notify(string title, string message)
+        {
+            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            if (menu != null) menu.ShowToast(title, message);
         }
 
         private static void HandleKeyDown(Key key)
@@ -1091,6 +1406,8 @@ namespace CascadeMenu.Mods.Core
 
         private static void ActivateFromBind(Mod mod)
         {
+            if ((!mod.isToggle || !mod.IsActive) && ModdedRoomGuard.Refuse(mod)) return;
+
             try
             {
                 mod.ToggleActive();
@@ -1104,6 +1421,8 @@ namespace CascadeMenu.Mods.Core
         /// <summary>Called by <see cref="ModHost"/> every frame.</summary>
         internal static void Tick(bool late)
         {
+            if (!late) ModdedRoomGuard.Tick(All);
+
             for (int i = 0; i < All.Count; i++)
             {
                 Mod mod = All[i];

@@ -74,7 +74,7 @@ namespace CascadeMenu.Mods.Movement
         {
             if (_config == null) return;
 
-            if (!_config.Acrobatics.Value)
+            if (!_config.Acrobatics.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 // Kill switch. This also stops a mode that was left pending
                 // because the head transform was not ready yet.

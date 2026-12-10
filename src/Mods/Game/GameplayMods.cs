@@ -30,6 +30,9 @@ namespace CascadeMenu.Mods.Game
 
             _initialized = true;
 
+            OutgoingEventLimiter.Enabled = config.LimitOutgoing.Value;
+            OutgoingEventLimiter.MaxPerSecond = config.MaxOutgoingPerSecond.Value;
+            AnalyticsOptOut.Enabled = config.BlockAnalytics.Value;
             PatchManager.Install();
 
             JoystickFlyController controller = host.AddComponent<JoystickFlyController>();
@@ -51,6 +54,11 @@ namespace CascadeMenu.Mods.Game
             // Drives every Mod subclass found by ModRegistry.
             host.AddComponent<ModHost>();
             ModRegistry.Initialize(config);
+            CascadeMenu.Menu.ConfigProfiles.Initialize(config);
+            CascadeMenu.Menu.Favorites.Initialize(config);
+            CascadeMenu.Menu.NotifyStyle.Config = config;
+            CascadeMenu.UI.CascadeFonts.MenuIndex = config.MenuFont.Value;
+            CascadeMenu.UI.CascadeFonts.VisualIndex = config.VisualFont.Value;
 
             // The gun predates the mod system, so its thin Mod wrapper needs the
             // config after the registry created every mod instance.

@@ -59,7 +59,7 @@ namespace CascadeMenu.Mods.Movement
         {
             if (_config == null) return;
 
-            if (_config.Noclip.Value) Apply();
+            if (_config.Noclip.Value && !CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked) Apply();
             else Restore();
         }
 

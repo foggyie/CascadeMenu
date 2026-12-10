@@ -140,20 +140,45 @@ namespace CascadeMenu.Mods.Util
                 if (RigColorProperty != null && RigColorProperty.PropertyType != typeof(Color))
                     RigColorProperty = null;
 
+                // Current builds: the active game mode is GorillaGameManager.instance
+                // (a static on the base class, so FlattenHierarchy is required when
+                // looking it up from a subclass) and every mode answers
+                // LocalIsTagged(NetPlayer). Older names stay as fallbacks.
+                const BindingFlags staticFlags = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+                Type baseManager = game.GetType("GorillaGameManager");
                 Type tagType = game.GetType("GorillaTagManager");
-                if (tagType != null)
+                if (baseManager != null)
                 {
-                    TagManagerInstance = tagType.GetProperty("instance",
-                        BindingFlags.Public | BindingFlags.Static) ??
-                        tagType.GetProperty("Instance",
-                            BindingFlags.Public | BindingFlags.Static);
-                    IsTaggedMethod = tagType.GetMethod("IsTagged",
+                    TagManagerInstance = baseManager.GetProperty("instance", staticFlags) ??
+                                         baseManager.GetProperty("Instance", staticFlags);
+                    IsTaggedMethod = baseManager.GetMethod("LocalIsTagged",
                         BindingFlags.Public | BindingFlags.Instance,
                         null, new[] { typeof(NetPlayer) }, null);
-                    CurrentTaggedField = tagType.GetField("currentTaggedPlayer",
-                        BindingFlags.Public | BindingFlags.Instance);
+                }
+                if (tagType != null)
+                {
+                    if (TagManagerInstance == null)
+                    {
+                        TagManagerInstance = tagType.GetProperty("instance", staticFlags) ??
+                                             tagType.GetProperty("Instance", staticFlags);
+                    }
+                    if (IsTaggedMethod == null)
+                    {
+                        IsTaggedMethod = tagType.GetMethod("IsTagged",
+                            BindingFlags.Public | BindingFlags.Instance,
+                            null, new[] { typeof(NetPlayer) }, null);
+                    }
+                    CurrentTaggedField = tagType.GetField("currentIt", BindingFlags.Public | BindingFlags.Instance) ??
+                                         tagType.GetField("currentTaggedPlayer", BindingFlags.Public | BindingFlags.Instance);
                     CurrentTaggedProperty = tagType.GetProperty("currentTaggedPlayer",
                         BindingFlags.Public | BindingFlags.Instance);
+                }
+
+                // Infection is part of GorillaTagManager now (currentInfected).
+                if (tagType != null && game.GetType("GorillaInfectionManager") == null)
+                {
+                    InfectionManagerInstance = TagManagerInstance;
+                    InfectedPlayersField = tagType.GetField("currentInfected", BindingFlags.Public | BindingFlags.Instance);
                 }
 
                 Type infectionType = game.GetType("GorillaInfectionManager");

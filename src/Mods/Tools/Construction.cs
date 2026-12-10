@@ -610,7 +610,7 @@ namespace CascadeMenu.Mods.Tools
                     return Mouse.current != null && Mouse.current.middleButton.isPressed;
                 case 3:
                     Key key = Keybinds.Parse(_pcGripKey, Key.LeftAlt);
-                    Keyboard keyboard = Keyboard.current;
+                    Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
                     if (keyboard == null || key == Key.None) return false;
                     return keyboard[key] != null && keyboard[key].isPressed;
                 default:

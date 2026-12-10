@@ -833,7 +833,7 @@ namespace CascadeMenu.Mods.Sandbox
         {
             if (ControllerInputPoller.instance != null && ControllerInputPoller.instance.rightControllerPrimaryButton)
                 return true;
-            if (Keyboard.current != null && Keyboard.current.fKey.isPressed)
+            if (CascadeMenu.Mods.Core.ModKit.Keys != null && CascadeMenu.Mods.Core.ModKit.Keys.fKey.isPressed)
                 return true;
             return false;
         }

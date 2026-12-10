@@ -115,7 +115,7 @@ namespace CascadeMenu.Mods.Desktop
             }
         }
 
-        private static void Press(RaycastHit hit, MonoBehaviour[] scripts)
+        internal static void Press(RaycastHit hit, MonoBehaviour[] scripts)
         {
             GameObject probe = new GameObject("CascadeClickProbe");
             probe.transform.position = hit.point;
@@ -153,7 +153,7 @@ namespace CascadeMenu.Mods.Desktop
             }
         }
 
-        private static void AddHandIndicator(GameObject probe)
+        internal static void AddHandIndicator(GameObject probe)
         {
             try
             {

@@ -402,10 +402,10 @@ namespace CascadeMenu.Mods.Movement
                 lGrip = ControllerInputPoller.instance.leftControllerGripFloat > 0.55f;
                 rGrip = ControllerInputPoller.instance.rightControllerGripFloat > 0.55f;
             }
-            else if (Keyboard.current != null)
+            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
             {
-                lGrip = Keyboard.current.qKey.isPressed;
-                rGrip = Keyboard.current.eKey.isPressed;
+                lGrip = CascadeMenu.Mods.Core.ModKit.Keys.qKey.isPressed;
+                rGrip = CascadeMenu.Mods.Core.ModKit.Keys.eKey.isPressed;
             }
 
             GorillaTagger tagger = GorillaTagger.Instance;

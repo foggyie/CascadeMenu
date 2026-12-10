@@ -1,0 +1,15 @@
+# Unity project folders that Unity regenerates
+CascadePost/Library/
+CascadePost/Temp/
+CascadePost/Logs/
+CascadePost/UserSettings/
+CascadePost/obj/
+CascadePost/*.csproj
+CascadePost/*.sln
+CascadePost/Packages/packages-lock.json
+CascadePost/ProjectSettings/*
+!CascadePost/ProjectSettings/ProjectVersion.txt
+# Build log (the bundle itself is kept so the mod can be built without Unity)
+build/*.log
+build/*.manifest
+build/build

@@ -82,7 +82,7 @@ namespace CascadeMenu.Mods.Flight
             HandleDirectionHotkeys();
             HandleHandLinkSetting();
 
-            if (!_config.JoystickFly.Value)
+            if (!_config.JoystickFly.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 // Always restore gravity/physics when the switch is off, even
                 // if a previous state left a gravity multiplier at zero.
@@ -103,7 +103,7 @@ namespace CascadeMenu.Mods.Flight
 
         private void FixedUpdate()
         {
-            if (_config == null || !_config.JoystickFly.Value)
+            if (_config == null || !_config.JoystickFly.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 StopFlying();
                 return;
@@ -117,7 +117,7 @@ namespace CascadeMenu.Mods.Flight
         /// </summary>
         private void HandleDirectionHotkeys()
         {
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
             if (keyboard == null) return;
 
             if (keyboard.f5Key.wasPressedThisFrame)

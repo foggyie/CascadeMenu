@@ -118,9 +118,9 @@ namespace CascadeMenu.Mods.Movement
                 Transform hand = _leftHand ? GorillaTagger.Instance.leftHandTransform : GorillaTagger.Instance.rightHandTransform;
                 if (hand != null) dir = (hand.forward + Vector3.up * 0.35f).normalized;
             }
-            else if (Keyboard.current != null)
+            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
             {
-                firing = Keyboard.current.leftShiftKey.isPressed;
+                firing = CascadeMenu.Mods.Core.ModKit.Keys.leftShiftKey.isPressed;
                 if (Camera.main != null) dir = (Camera.main.transform.forward + Vector3.up * 0.35f).normalized;
             }
 
@@ -165,10 +165,10 @@ namespace CascadeMenu.Mods.Movement
 
             bool gripR = XRSettings.isDeviceActive && ControllerInputPoller.instance != null
                 ? ControllerInputPoller.instance.rightControllerGripFloat > 0.55f
-                : (Keyboard.current != null && Keyboard.current.eKey.isPressed);
+                : (CascadeMenu.Mods.Core.ModKit.Keys != null && CascadeMenu.Mods.Core.ModKit.Keys.eKey.isPressed);
             bool gripL = XRSettings.isDeviceActive && ControllerInputPoller.instance != null
                 ? ControllerInputPoller.instance.leftControllerGripFloat > 0.55f
-                : (Keyboard.current != null && Keyboard.current.qKey.isPressed);
+                : (CascadeMenu.Mods.Core.ModKit.Keys != null && CascadeMenu.Mods.Core.ModKit.Keys.qKey.isPressed);
 
             if (!gripR && !gripL) return;
 
@@ -228,9 +228,9 @@ namespace CascadeMenu.Mods.Movement
                 if (GorillaTagger.Instance.rightHandTransform != null)
                     dir = GorillaTagger.Instance.rightHandTransform.forward;
             }
-            else if (Keyboard.current != null)
+            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
             {
-                fire = Keyboard.current.fKey.isPressed;
+                fire = CascadeMenu.Mods.Core.ModKit.Keys.fKey.isPressed;
                 if (Camera.main != null) dir = Camera.main.transform.forward;
             }
 

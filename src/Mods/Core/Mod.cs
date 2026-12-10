@@ -105,6 +105,15 @@ namespace CascadeMenu.Mods.Core
         }
 
         /// <summary>
+        /// Every mod gets a settings page now, because every mod can take a
+        /// controller bind there. Called by the registry once mods are loaded.
+        /// </summary>
+        internal void ShowSettingsGear()
+        {
+            HasSettings = true;
+        }
+
+        /// <summary>
         /// True when this mod shows the Single/Double press selector. It stays
         /// hidden by default; call <see cref="EnablePressChoice"/> only for mods
         /// that actually want a double-press bind.

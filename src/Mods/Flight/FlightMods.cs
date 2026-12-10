@@ -54,7 +54,7 @@ namespace CascadeMenu.Mods.Flight
 
         private static bool BoostHeld()
         {
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
             if (keyboard != null && keyboard.spaceKey.isPressed) return true;
             return VrInput.Held(VrButton.RightPrimary) || VrInput.Held(VrButton.LeftPrimary);
         }
@@ -122,7 +122,7 @@ namespace CascadeMenu.Mods.Flight
             GTPlayer player = ModKit.Player;
             if (player == null) return;
 
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
             bool pressed = (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) ||
                            VrInput.Pressed(VrButton.RightPrimary) ||
                            VrInput.Pressed(VrButton.LeftPrimary);

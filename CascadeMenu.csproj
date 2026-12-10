@@ -1,19 +1,28 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>CascadeMenu</AssemblyName>
     <RootNamespace>CascadeMenu</RootNamespace>
+    <!-- Keep in step with PluginInfo.VERSION -->
+    <Version>1.3.0</Version>
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     
     <!-- Game directory: set GORILLA_TAG_DIR environment variable, or copy DLLs into libs/ -->
     <GameDir Condition="'$(GORILLA_TAG_DIR)' != ''">$(GORILLA_TAG_DIR)</GameDir>
     <GameDir Condition="'$(GORILLA_TAG_DIR)' == ''">.</GameDir>
   </PropertyGroup>
+
+  <!-- shaders\ is a separate Unity project (its editor script must not compile into the mod) -->
+  <ItemGroup>
+    <Compile Remove="shaders\**" />
+    <None Remove="shaders\**" />
+  </ItemGroup>
 
   <!-- Game + BepInEx assemblies -->
   <ItemGroup>
@@ -905,6 +914,56 @@
 
   <ItemGroup>
     <EmbeddedResource Include="src\Mods\Cosmetics\roles.json" LogicalName="CascadeMenu.roles.json" />
+  </ItemGroup>
+
+  <!--
+    Screen shaders (shaders\CascadePost\...\CascadePost.shader). The game can't compile shader
+    source, so the build compiles it with Unity 6000.2.9f1 (shaders\build-shaders.ps1) whenever a
+    shader file is newer than the bundle, then embeds the bundle in CascadeMenu.dll.
+    Without Unity the last built bundle is embedded; without either, the Shaders mod says so in the menu.
+    Override the editor path with:  dotnet build -p:UnityExe="X:\...\Unity.exe"
+  -->
+  <PropertyGroup>
+    <UnityExe Condition="'$(UnityExe)' == ''">C:\Program Files\Unity\Hub\Editor\6000.2.9f1\Editor\Unity.exe</UnityExe>
+    <ShaderBundle>shaders\build\cascadepost.bundle</ShaderBundle>
+  </PropertyGroup>
+  <ItemGroup>
+    <ShaderSource Include="shaders\CascadePost\Assets\**\*.shader;shaders\CascadePost\Assets\**\*.hlsl;shaders\CascadePost\Assets\Editor\*.cs;shaders\CascadePost\Packages\manifest.json" />
+  </ItemGroup>
+
+  <Target Name="BuildShaderBundle" BeforeTargets="BeforeBuild" Condition="Exists('$(UnityExe)')"
+          Inputs="@(ShaderSource)" Outputs="$(ShaderBundle)">
+    <Message Importance="high" Text="Compiling screen shaders with Unity (takes about a minute)..." />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\shaders\build-shaders.ps1&quot; -Unity &quot;$(UnityExe)&quot;" />
+  </Target>
+
+  <Target Name="EmbedShaderBundle" AfterTargets="BuildShaderBundle" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <EmbeddedResource Include="$(ShaderBundle)" LogicalName="CascadeMenu.cascadepost.bundle" Condition="Exists('$(ShaderBundle)')" />
+    </ItemGroup>
+    <Warning Condition="!Exists('$(ShaderBundle)')" Text="No shader bundle: install Unity 6000.2.9f1 (or pass -p:UnityExe=...) to build the screen shaders." />
+  </Target>
+
+  <!-- Inter (SIL Open Font License 1.1, see assets\fonts\OFL.txt): the Primordial skin's font. -->
+  <ItemGroup>
+    <EmbeddedResource Include="assets\fonts\Inter-Medium.otf" LogicalName="CascadeMenu.Inter-Medium.otf" />
+    <EmbeddedResource Include="assets\fonts\Inter-SemiBold.ttf" LogicalName="CascadeMenu.Inter-SemiBold.ttf" />
+    <EmbeddedResource Include="assets\fonts\Inter-Bold.ttf" LogicalName="CascadeMenu.Inter-Bold.ttf" />
+  </ItemGroup>
+
+  <!--
+    Dear ImGui menu style. Both files are embedded so CascadeMenu.dll stays a
+    single drop-in plugin: the managed binding is loaded from memory through
+    AssemblyResolve and the native cimgui.dll is extracted to BepInEx\cache at
+    first use. libs\ImGui.NET.dll is the patched copy made by tools\patch-imgui.ps1.
+  -->
+  <ItemGroup>
+    <Reference Include="ImGui.NET">
+      <HintPath>libs\ImGui.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <EmbeddedResource Include="libs\ImGui.NET.dll" LogicalName="CascadeMenu.ImGui.NET.dll" />
+    <EmbeddedResource Include="libs\native\cimgui.dll" LogicalName="CascadeMenu.cimgui.dll" />
   </ItemGroup>
 
 </Project>

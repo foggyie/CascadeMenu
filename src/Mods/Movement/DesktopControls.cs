@@ -1,0 +1,175 @@
+using CascadeMenu.Menu;
+using GorillaLocomotion;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace CascadeMenu.Mods.Movement
+{
+    /// <summary>
+    /// Shared keyboard and mouse handling for desktop movement mods (WASD Fly,
+    /// Walk Sim).
+    ///
+    /// Look: hold the right mouse button (or use the arrow keys). Yaw goes
+    /// through <see cref="GTPlayer.Turn"/>, the same call snap turn uses, so
+    /// the body, hands and velocity history turn together. Pitch tilts only
+    /// the camera, and only when no headset is active (a headset owns the
+    /// camera rotation).
+    ///
+    /// Input is ignored while you type in the menu, so writing text does not
+    /// walk you around.
+    /// </summary>
+    internal static class DesktopControls
+    {
+        private static int _users;
+        private static float _pitch;
+        private static bool _baseTaken;
+        private static Quaternion _baseRotation;
+        private static Camera _camera;
+
+        internal struct MoveInput
+        {
+            public Vector2 Plane;     // x = strafe, y = forward, each -1..1
+            public float Vertical;    // +1 Space, -1 Ctrl
+            public bool Sprint;
+            public bool Slow;
+            public bool JumpPressed;
+        }
+
+        /// <summary>True when keystrokes belong to a menu text field instead.</summary>
+        internal static bool InputBlocked
+        {
+            get
+            {
+                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                return menu != null && (menu.IsTyping || menu.IsRebinding);
+            }
+        }
+
+        internal static void Acquire()
+        {
+            _users++;
+        }
+
+        /// <summary>Last user out puts the camera pitch back.</summary>
+        internal static void Release()
+        {
+            _users = Mathf.Max(0, _users - 1);
+            if (_users > 0) return;
+            if (_baseTaken && _camera != null) _camera.transform.localRotation = _baseRotation;
+            _baseTaken = false;
+            _camera = null;
+            _pitch = 0f;
+        }
+
+        internal static MoveInput ReadMove()
+        {
+            var input = new MoveInput();
+            Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
+            if (kb == null || InputBlocked) return input;
+
+            if (kb.wKey.isPressed) input.Plane.y += 1f;
+            if (kb.sKey.isPressed) input.Plane.y -= 1f;
+            if (kb.dKey.isPressed) input.Plane.x += 1f;
+            if (kb.aKey.isPressed) input.Plane.x -= 1f;
+            if (kb.spaceKey.isPressed) input.Vertical += 1f;
+            if (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed) input.Vertical -= 1f;
+            input.Sprint = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            input.Slow = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+            input.JumpPressed = kb.spaceKey.wasPressedThisFrame;
+            if (input.Plane.sqrMagnitude > 1f) input.Plane.Normalize();
+            return input;
+        }
+
+        /// <summary>Applies mouse / arrow-key look. Call once per frame from Update.</summary>
+        internal static void Look(float sensitivity)
+        {
+            GTPlayer player = GTPlayer.Instance;
+            if (player == null || InputBlocked) return;
+
+            Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
+            Mouse mouse = Mouse.current;
+            float yaw = 0f;
+            float pitch = 0f;
+
+            // While Hand Touch holds a hand (Q / E), right mouse is the grip, not mouse-look.
+            if (mouse != null && mouse.rightButton.isPressed && !HandTouchMod.MouseBusy)
+            {
+                Vector2 delta = mouse.delta.ReadValue();
+                yaw += delta.x * 0.12f * sensitivity;
+                pitch -= delta.y * 0.12f * sensitivity;
+            }
+            if (kb != null)
+            {
+                float dt = Time.unscaledDeltaTime;
+                if (kb.rightArrowKey.isPressed) yaw += 150f * dt * sensitivity;
+                if (kb.leftArrowKey.isPressed) yaw -= 150f * dt * sensitivity;
+                if (kb.upArrowKey.isPressed) pitch -= 100f * dt * sensitivity;
+                if (kb.downArrowKey.isPressed) pitch += 100f * dt * sensitivity;
+            }
+
+            if (Mathf.Abs(yaw) > 0.0001f)
+            {
+                try { player.Turn(yaw); } catch { }
+            }
+
+            if (CascadeMenuBehaviour.IsVrActive()) return;
+            Camera camera = player.mainCamera != null ? player.mainCamera : Camera.main;
+            if (camera == null) return;
+
+            if (_camera != camera)
+            {
+                _camera = camera;
+                _baseRotation = camera.transform.localRotation;
+                _baseTaken = true;
+                _pitch = 0f;
+            }
+
+            if (Mathf.Abs(pitch) > 0.0001f) _pitch = Mathf.Clamp(_pitch + pitch, -85f, 85f);
+            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        /// <summary>Flat forward / right from where you are looking.</summary>
+        internal static void FlatBasis(out Vector3 forward, out Vector3 right)
+        {
+            GTPlayer player = GTPlayer.Instance;
+            Transform view = player != null && player.mainCamera != null
+                ? player.mainCamera.transform
+                : (player != null && player.headCollider != null ? player.headCollider.transform : null);
+
+            forward = view != null ? Vector3.ProjectOnPlane(view.forward, Vector3.up) : Vector3.forward;
+            if (forward.sqrMagnitude < 0.001f && view != null) forward = Vector3.ProjectOnPlane(view.up, Vector3.up);
+            forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward;
+            right = Vector3.Cross(Vector3.up, forward).normalized;
+        }
+
+        /// <summary>Full 3D forward (fly in the direction you look).</summary>
+        internal static Vector3 ViewForward()
+        {
+            GTPlayer player = GTPlayer.Instance;
+            if (player != null && player.mainCamera != null) return player.mainCamera.transform.forward;
+            Vector3 f, r;
+            FlatBasis(out f, out r);
+            return f;
+        }
+    }
+
+    /// <summary>
+    /// Lets any mod switch Gorilla Tag's gravity off for the local player
+    /// (read by <c>FlyGravityPatch</c>). Reference counted, so two mods can
+    /// hold it at once and gravity only returns when both let go.
+    /// </summary>
+    internal static class GravityHold
+    {
+        internal static int Holds { get; private set; }
+
+        internal static void Acquire()
+        {
+            Holds++;
+        }
+
+        internal static void Release()
+        {
+            Holds = Mathf.Max(0, Holds - 1);
+        }
+    }
+}

@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using CascadeMenu.Mods.Player;
+using GorillaNetworking;
+using CascadeMenu.UI;
+using ImGuiNET;
+using UnityEngine;
+using NVec2 = System.Numerics.Vector2;
+
+namespace CascadeMenu.ImGuiMenu
+{
+    /// <summary>
+    /// Normal ImGui's Room tab, laid out like a classic ImGui room list:
+    ///
+    ///   [ room code      ] Room Name
+    ///   [ MOD          v ] Common codes  [Quick Join]
+    ///   [Join] [Leave]  GT Net: InGame | Photon: Joined
+    ///   ---------------------------------------------------------
+    ///   Room: FZ50 | Region: eu | Players: 9/10 | Ping: 136   > Room properties
+    ///   +-------------------------------------------------------+
+    ///   | > [Steam] NAME - USERID                               |
+    ///   | v [Quest] NAME - USERID                               |
+    ///   |     Platform / FPS / Color ... -- Actions -- [Goto]   |
+    ///   +-------------------------------------------------------+
+    /// </summary>
+    internal sealed partial class ImGuiCascadeView
+    {
+        private static readonly string[] CommonCodes = { "MOD", "MODS", "MODDERS", "PBBV", "JMAN", "DAISY09", "VEN1", "SREN17" };
+        private static string _roomCode = string.Empty;
+        private static int _commonCode;
+        private CascadeTextFieldRow _roomField;
+        private bool _dragRoomList;
+
+        private bool IsPlayersPage
+        {
+            get { return _current != null && (_current.Tag as string) == PlayerActions.PlayersTag; }
+        }
+
+        private void DrawNormalRoom(List<Part> parts)
+        {
+            if (_roomField == null)
+            {
+                _roomField = new CascadeTextFieldRow("Room Name", "Room code to join", "CODE", 12,
+                    () => _roomCode, value => _roomCode = (value ?? string.Empty).Trim().ToUpperInvariant());
+            }
+
+            float field = Mathf.Min(ImGui.GetContentRegionAvail().X * 0.4f, ImGui.GetFontSize() * 14f);
+            ImGui.PushID("roombar");
+            ImGui.PushItemWidth(field);
+            DrawRow(_roomField);
+
+            if (ImGui.BeginCombo("##codes", CommonCodes[_commonCode]))
+            {
+                for (int i = 0; i < CommonCodes.Length; i++)
+                {
+                    if (ImGui.Selectable(CommonCodes[i], i == _commonCode)) _commonCode = i;
+                }
+                ImGui.EndCombo();
+            }
+            ImGui.PopItemWidth();
+            ImGui.SameLine();
+            ImGui.TextUnformatted("Common codes");
+            ImGui.SameLine();
+            if (ImGui.Button("Quick Join")) JoinCode(CommonCodes[_commonCode]);
+
+            NetworkSystem net = NetworkSystem.Instance;
+            bool inRoom = net != null && net.InRoom;
+            if (ImGui.Button("Join")) JoinCode(_roomCode);
+            ImGui.SameLine();
+            if (!inRoom) ImGui.BeginDisabled();
+            if (ImGui.Button("Leave")) Run(() => net.ReturnToSinglePlayer());
+            if (!inRoom) ImGui.EndDisabled();
+            ImGui.SameLine();
+            ImGui.TextUnformatted("GT Net: " + (inRoom ? "InGame" : "Offline") + " | Photon: " + PhotonState());
+            ImGui.Separator();
+
+            // Room: X | Region | Players | Ping, with the room's properties folded beside it.
+            PlayerActions.RoomSnapshot room = PlayerActions.ReadRoomSnapshot();
+            int max = 10;
+            try { if (net != null && net.CurrentRoom != null) max = net.CurrentRoom.MaxPlayers; } catch { }
+            int ping = PlayerActions.LocalPing();
+            ImGui.TextUnformatted(inRoom
+                ? "Room: " + room.Name + " | Region: " + room.Region + " | Players: " + room.PlayerCount + "/" + max +
+                  " | Ping: " + (ping >= 0 ? ping.ToString() : "-")
+                : "Not in a room");
+            ImGui.SameLine(0f, 20f);
+            bool props = ImGui.TreeNodeEx("Room properties##rp", ImGuiTreeNodeFlags.None);
+            if (props)
+            {
+                ImGui.TextUnformatted("Master: " + room.MasterName + (room.LocalIsMaster ? " (you)" : string.Empty));
+                ImGui.TextWrapped("Custom props: " + room.CustomProps);
+                ImGui.TextWrapped("Special cosmetics: " + room.VerifiedSpecials);
+                ImGui.TextWrapped("Modders flagged: " + room.FlaggedNames);
+                ImGui.TreePop();
+            }
+            ImGui.PopID();
+
+            // The list, in one bordered box. Other sections fold up under it.
+            float h = Mathf.Max(ImGui.GetFrameHeight() * 5f, ImGui.GetContentRegionAvail().Y - 2f);
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new NVec2(8f, 8f));
+            ImGui.BeginChild("##roomlist", new NVec2(0f, h), ImGuiChildFlags.Borders | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.None);
+            ImGui.PopStyleVar();
+            _normalPanelsNow = true;
+            float oldTop = _viewTop, oldHeight = _viewHeight;
+            _viewTop = ImGui.GetWindowPos().Y;
+            _viewHeight = ImGui.GetWindowHeight();
+            PointerScroll(false);
+
+            bool anyPlayers = false;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Part part = parts[i];
+                if (!HasPlayers(part)) continue;
+                anyPlayers = true;
+                ImGui.PushID(part.Index);
+                DrawRows(part.Section, part.From, part.To);
+                ImGui.PopID();
+            }
+            if (!anyPlayers) ImGui.TextDisabled(inRoom ? "Nobody else here." : "Join a room to see players.");
+            ImGui.Spacing();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Part part = parts[i];
+                if (HasPlayers(part) || string.IsNullOrEmpty(part.Title)) continue;
+                ImGui.PushID(part.Index);
+                if (ImGui.CollapsingHeader(part.Title + "##rx")) DrawRows(part.Section, part.From, part.To);
+                ImGui.PopID();
+            }
+
+            DragScroll(ref _dragRoomList);
+            _viewTop = oldTop;
+            _viewHeight = oldHeight;
+            ImGui.EndChild();
+        }
+
+        private static bool HasPlayers(Part part)
+        {
+            for (int r = part.From; r < part.To; r++)
+            {
+                if (part.Section.Rows[r] is CascadePlayerRow) return true;
+            }
+            return part.Section.Title == "Player List";
+        }
+
+        private static string PhotonState()
+        {
+            try { return Photon.Pun.PhotonNetwork.NetworkClientState.ToString(); }
+            catch { return "Unknown"; }
+        }
+
+        private void JoinCode(string code)
+        {
+            code = (code ?? string.Empty).Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(code))
+            {
+                _menu.ShowToast("Join Room", "Type a room code first.");
+                return;
+            }
+            Run(() =>
+            {
+                PhotonNetworkController controller = PhotonNetworkController.Instance;
+                if (controller == null)
+                {
+                    _menu.ShowToast("Join Room", "Not ready yet.");
+                    return;
+                }
+                if (GorillaComputer.instance != null) GorillaComputer.instance.roomToJoin = code;
+                controller.AttemptToJoinSpecificRoom(code, JoinType.Solo);
+                _menu.ShowToast("Join Room", "Joining " + code);
+            });
+        }
+
+        /// <summary>Goto: stand next to them.</summary>
+        private void GotoPlayer(NetPlayer net, string name)
+        {
+            Run(() =>
+            {
+                bool ok = net != null && PlayerActions.TeleportTo(net);
+                _menu.ShowToast("Goto", ok ? "Moved next to " + name : "That player's rig is not ready.");
+            });
+        }
+    }
+}

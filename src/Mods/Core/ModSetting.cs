@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using CascadeMenu.Menu;
 using CascadeMenu.Mods.Util;
@@ -18,7 +18,13 @@ namespace CascadeMenu.Mods.Core
         Slider = 1,
         Stepper = 2,
         Dropdown = 3,
-        Text = 4
+        Text = 4,
+
+        /// <summary>Read-only live text (not saved), e.g. a binding check.</summary>
+        Info = 5,
+
+        /// <summary>A button that runs an action (not saved).</summary>
+        Button = 6
     }
 
     /// <summary>
@@ -162,6 +168,50 @@ namespace CascadeMenu.Mods.Core
         {
             return new ModSetting(key, title, description, ModSettingKind.Text,
                 0f, 0f, 0, 0, null, null, null, null, null, null, null, null, get, set);
+        }
+
+        /// <summary>
+        /// A read-only line on the settings page whose value is polled live.
+        /// <paramref name="highlight"/> tints the value (for example a warning).
+        /// Info rows are never saved.
+        /// </summary>
+        public static ModSetting Info(
+            string key,
+            string title,
+            string description,
+            Func<string> get,
+            Func<bool> highlight = null)
+        {
+            return new ModSetting(key, title, description, ModSettingKind.Info,
+                0f, 0f, 0, 0, null, null, highlight ?? (() => false), null, null, null, null, null, get, null);
+        }
+
+        /// <summary>A button row: <paramref name="label"/> is the text on the button.</summary>
+        public static ModSetting Button(
+            string key,
+            string title,
+            string description,
+            string label,
+            Action onPress)
+        {
+            var setting = new ModSetting(key, title, description, ModSettingKind.Button,
+                0f, 0f, 0, 0, new[] { label ?? "Go" }, null, null, null, null, null, null, null, null, null);
+            setting._press = onPress;
+            return setting;
+        }
+
+        private Action _press;
+
+        /// <summary>Runs a Button setting's action.</summary>
+        public void Press()
+        {
+            _press?.Invoke();
+        }
+
+        /// <summary>Info and Button rows hold no value to save.</summary>
+        public bool Saved
+        {
+            get { return Kind != ModSettingKind.Info && Kind != ModSettingKind.Button; }
         }
 
         public bool GetBool()
