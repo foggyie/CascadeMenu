@@ -27,6 +27,8 @@ namespace CascadeMenu.Menu.Skins
         internal static float Turn;            // degrees around the gorilla
         internal static bool PretendInfected;
         internal static bool Detached;
+        /// <summary>0 = studio (only the gorilla and its ESP, nothing in the way), 1 = the world around it.</summary>
+        internal static int Background;
 
         internal static float Aspect { get { return RtW / (float)RtH; } }
 
@@ -35,6 +37,9 @@ namespace CascadeMenu.Menu.Skins
         private Camera _cam;
         private readonly Dictionary<Camera, bool> _maskedCameras = new Dictionary<Camera, bool>();
         private float _nextMaskCheck;
+        private VRRig _layersRig;
+        private int _rigLayers;
+        private float _nextLayerScan;
 
         // Menus and other mod visuals are hidden while the preview camera renders.
         private readonly List<Renderer> _hideCache = new List<Renderer>();
@@ -240,18 +245,55 @@ namespace CascadeMenu.Menu.Skins
 
             Vector3 chest = head.position - Vector3.up * 0.3f * scale;
             float distance = 1.9f * scale;
+            float near = Mathf.Max(0.05f, distance - 0.6f * scale);
+
+            int mask;
+            if (Background == 0)
+            {
+                // Studio: only the layers the gorilla itself is drawn on (its body
+                // can be on a mirror-only layer a normal camera skips), plus its ESP.
+                mask = RigLayers(rig) | (1 << Layer);
+                _cam.clearFlags = CameraClearFlags.SolidColor;
+            }
+            else
+            {
+                Camera main = CascadeMenuBehaviour.ResolveViewCamera();
+                mask = (main != null && main != _cam ? main.cullingMask : ~0) | RigLayers(rig) | (1 << Layer);
+                _cam.clearFlags = CameraClearFlags.Skybox;
+            }
+
+            // A wall between you and the camera: move the camera in front of it.
+            Vector3 start = chest + forward * 0.45f * scale;
+            RaycastHit hit;
+            if (Physics.Raycast(start, forward, out hit, distance, ~0, QueryTriggerInteraction.Ignore))
+            {
+                distance = Mathf.Max(0.5f * scale, hit.distance + 0.45f * scale - 0.08f);
+                near = 0.05f;
+            }
+
             _cam.transform.position = chest + forward * distance + Vector3.up * 0.15f * scale;
             _cam.transform.LookAt(chest);
             // Anything well in front of the gorilla (floating menus) is clipped away.
-            _cam.nearClipPlane = Mathf.Max(0.05f, distance - 0.6f * scale);
+            _cam.nearClipPlane = near;
             _cam.farClipPlane = 120f;
-
-            Camera main = CascadeMenuBehaviour.ResolveViewCamera();
-            int mask = main != null && main != _cam ? main.cullingMask : ~0;
-            int mirror = LayerMask.NameToLayer("MirrorOnly");
-            if (mirror >= 0) mask |= 1 << mirror;   // your own head and body, as a mirror sees them
-            mask |= 1 << Layer;
             _cam.cullingMask = mask;
+        }
+
+        /// <summary>Every layer the gorilla's renderers use (rescanned every second).</summary>
+        private int RigLayers(VRRig rig)
+        {
+            if (rig == _layersRig && Time.unscaledTime < _nextLayerScan && _rigLayers != 0) return _rigLayers;
+            _layersRig = rig;
+            _nextLayerScan = Time.unscaledTime + 1f;
+            int layers = 0;
+            foreach (Renderer r in rig.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r != null) layers |= 1 << r.gameObject.layer;
+            }
+            int mirror = LayerMask.NameToLayer("MirrorOnly");
+            if (mirror >= 0) layers |= 1 << mirror;
+            _rigLayers = layers != 0 ? layers : ~0;
+            return _rigLayers;
         }
 
         private void HideLayerFromOtherCameras()

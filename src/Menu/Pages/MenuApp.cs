@@ -771,6 +771,10 @@ namespace CascadeMenu.Menu
                 .Image("Live preview", "Drag the picture to turn around the gorilla", () => EspPreview.Texture, EspPreview.Aspect, EspPreview.DragTurn)
                 .Button("Detach preview", "Show the preview in its own window (PC) or panel (VR) instead of inside the menu", "Detach / Attach",
                     EspPreview.ToggleDetached, true)
+                .Dropdown("Preview background", "Studio shows only the gorilla and its ESP (nothing can block it); World shows what is around it",
+                    new[] { "Studio", "World" },
+                    () => EspPreview.Background,
+                    value => EspPreview.Background = Mathf.Clamp(value, 0, 1))
                 .Dropdown("Preview gorilla", "Your own rig, or the nearest player in the room",
                     new[] { "You", "Nearest player" },
                     () => EspPreview.Target,
