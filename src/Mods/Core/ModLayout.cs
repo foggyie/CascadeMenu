@@ -86,6 +86,7 @@ namespace CascadeMenu.Mods.Core
             Put("Player", "Teleport", null,
                 "TeleportGunEnhanced", "TeleportToPositionMod", "SavedSpotsMod", "TeleportToNearestMod", "TeleportToRandomMod", "TeleportCycleMod", "FollowPlayerMod");
             Put("Player", "Tag", null, "TagGunMod");
+            Put("Player", "Tag", null, "TagAllMod");
             Put("Player", "Room", null, "JoinRoomByCodeMod", "RoomSizeMod");
             Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod");
 
