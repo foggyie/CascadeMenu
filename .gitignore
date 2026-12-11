@@ -23,3 +23,6 @@ shaders/CascadePost/Temp/
 shaders/CascadePost/Logs/
 shaders/CascadePost/UserSettings/
 shaders/CascadePost/obj/
+
+# Fly brain data (downloaded, ~130 MB)
+tools/flybrain/data/

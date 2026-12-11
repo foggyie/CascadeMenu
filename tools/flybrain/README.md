@@ -81,6 +81,33 @@ This runs every neuron of the adult fruit fly brain from the FlyWire connectome 
    ```
 4. **Run** `python flybrain.py --mode connectome`. Each second it prints the output neurons' firing rates and how long a brain step took.
 
+On this PC, the data is already in `tools\flybrain\data`:
+- `Completeness_783.csv` and `Connectivity_783.parquet` come from the model repository.
+- `neuron_annotations.tsv` comes from github.com/flyconnectome/flywire_annotations.
+- `neurons.json` has been filled in.
+
+The data folder isn't in git, so on another PC download those three files again.
+
+### What the real brain does (measured)
+
+The whole brain loads in about 2 s: 138,639 neurons and 15.1 million connections. These are the brain's own responses; nothing in this list is programmed:
+
+| Situation | What fires (rates printed by the program) | Result in the game |
+|---|---|---|
+| A tagger looms on the left | Giant fiber escape neurons (DNp01) at ~140 Hz, right steering neuron (DNa02) at ~50 Hz | Jumps and turns away, to the right |
+| A tagger looms on the right | The mirror image | Jumps and turns left |
+| Chasing a target on the left | Left steering neuron at ~40–70 Hz | Turns toward the target |
+| Chasing a target on the right | Almost nothing | Barely turns: in this model the right-side LC10a pursuit neurons barely reach the steering neurons |
+
+The forward (P9) and backward (MDN) neurons stay nearly silent, so walking comes from `--tonic-forward` and the mind.
+
+**Speed** (this PC, `--dt 0.5`), against 33 ms of game time per frame:
+- about 8 ms per frame while calm;
+- 20–50 ms while busy;
+- after a scare, activity keeps echoing through the network for a while, at about 50 ms per frame (bounded, not growing).
+
+So the busy brain runs up to about 1.5× slower than real time; `--dt 1.0` roughly halves the cost.
+
 ### Honest notes
 
 - **Speed:** the program simulates 33 ms of brain time for every game frame, using 0.5 ms steps (the paper uses 0.1 ms; `--dt 0.1` is more faithful but slower). If one step takes longer than a frame, the fly reacts late but still works, because the mod always uses its newest answer.

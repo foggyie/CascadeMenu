@@ -190,12 +190,43 @@ class ConnectomeBrain:
 
         self.v = np.full(n, self.V_REST, dtype=np.float32)
         self.g = np.zeros(n, dtype=np.float32)
-        self.refractory = np.zeros(n, dtype=np.float32)
+        # As in the paper: neurons that get the Poisson input have no refractory period.
+        self.t_ref = np.full(n, self.T_REF, dtype=np.float32)
+        for idx in self.inputs.values():
+            self.t_ref[idx] = 0.0
+        self.n = n
         self.delay_steps = max(1, int(round(self.DELAY / dt)))
         self.queue = [np.zeros(0, dtype=np.int64) for _ in range(self.delay_steps)]
         self.qpos = 0
+        # Refractory neurons: the spikes of the last T_REF ms (inputs excluded).
+        self.ref_steps = max(1, int(round(self.T_REF / dt)))
+        self.recent = [np.zeros(0, dtype=np.int64) for _ in range(self.ref_steps)]
+        self.rpos = 0
+        self.no_ref = self.t_ref <= 0
+        # The synapse table as raw arrays: a spike adds its column directly.
+        self.indptr = self.w.indptr.astype(np.int64)
+        self.indices = self.w.indices
+        self.data = self.w.data
+        self.out_mask = {}
+        for name, idx in self.outputs.items():
+            mask = np.zeros(n, dtype=bool)
+            mask[idx] = True
+            self.out_mask[name] = mask
         self.rng = np.random.default_rng()
         self.smoothed = {name: 0.0 for name in self.outputs}
+
+    def _deliver(self, spikes):
+        """Adds every synapse of the neurons that spiked to their targets' g."""
+        np = self.np
+        starts = self.indptr[spikes]
+        lengths = self.indptr[spikes + 1] - starts
+        total = int(lengths.sum())
+        if total == 0:
+            return
+        # Positions of all their synapses in the table, without a Python loop.
+        offsets = np.repeat(starts - (np.cumsum(lengths) - lengths), lengths) + np.arange(total)
+        # Only the few thousand targets change (repeats add up).
+        np.add.at(self.g, self.indices[offsets], self.data[offsets])
 
     @staticmethod
     def _find(folder, names):
@@ -236,15 +267,17 @@ class ConnectomeBrain:
         steps = max(1, int(round(self.window / dt)))
         rates = self._drive(s)
         counts = {name: 0 for name in self.outputs}
-        decay_m = math.exp(-dt / self.TAU_M)
-        decay_g = math.exp(-dt / self.TAU_SYN)
-        poisson_w = self.F_POISSON * self.W_SYN
+        k_m = np.float32(1.0 - math.exp(-dt / self.TAU_M))
+        decay_g = np.float32(math.exp(-dt / self.TAU_SYN))
+        poisson_w = np.float32(self.F_POISSON * self.W_SYN)
+        v, g = self.v, self.g
+        scratch = np.empty_like(v)
 
         for _ in range(steps):
             # Spikes that left 1.8 ms ago arrive now.
             arriving = self.queue[self.qpos]
             if arriving.size:
-                self.g += np.asarray(self.w[:, arriving].sum(axis=1)).ravel()
+                self._deliver(arriving)
             # Poisson input onto the sensory neurons.
             for name, rate in rates.items():
                 idx = self.inputs.get(name)
@@ -252,20 +285,29 @@ class ConnectomeBrain:
                     continue
                 hits = self.rng.random(idx.size) < rate * dt / 1000.0
                 if hits.any():
-                    self.g[idx[hits]] += poisson_w
-            # Membrane: dv/dt = (V_rest - v + g) / tau_m ; dg/dt = -g / tau_syn
-            active = self.refractory <= 0
-            target = self.V_REST + self.g
-            self.v[active] = target[active] + (self.v[active] - target[active]) * decay_m
-            self.g *= decay_g
-            self.refractory -= dt
-            spiking = np.flatnonzero(active & (self.v >= self.V_TH))
+                    g[idx[hits]] += poisson_w
+            # v and g are frozen while refractory (the paper's "unless refractory"):
+            # remember the few refractory neurons and put them back after the update.
+            frozen = np.concatenate(self.recent) if self.ref_steps > 1 else self.recent[0]
+            if frozen.size:
+                v_frozen, g_frozen = v[frozen], g[frozen]
+            # Membrane: dv/dt = (V_rest - v + g) / tau_m ; dg/dt = -g / tau_syn  (in place, all neurons)
+            np.add(g, self.V_REST, out=scratch)
+            scratch -= v
+            scratch *= k_m
+            v += scratch
+            g *= decay_g
+            if frozen.size:
+                v[frozen], g[frozen] = v_frozen, g_frozen
+            spiking = np.flatnonzero(v > self.V_TH)
             if spiking.size:
-                self.v[spiking] = self.V_RESET
-                self.refractory[spiking] = self.T_REF
-                for name, idx in self.outputs.items():
-                    if idx.size:
-                        counts[name] += int(np.isin(spiking, idx, assume_unique=True).sum())
+                # Reset: v = v_rst; g = 0
+                v[spiking] = self.V_RESET
+                g[spiking] = 0.0
+                for name, mask in self.out_mask.items():
+                    counts[name] += int(mask[spiking].sum())
+            self.recent[self.rpos] = spiking[~self.no_ref[spiking]] if spiking.size else spiking
+            self.rpos = (self.rpos + 1) % self.ref_steps
             self.queue[self.qpos] = spiking
             self.qpos = (self.qpos + 1) % self.delay_steps
 
