@@ -289,6 +289,13 @@ namespace CascadeMenu.Menu
                         config.ImGuiWristHand.Value = index;
                         ImGuiMenu.ImGuiBridge.Recenter();
                     })
+                .Toggle("Compact VR panel", "Small panel laid out like the PC window, same text size. Off = the big full panel",
+                    () => config.ImGuiVrCompact.Value,
+                    value =>
+                    {
+                        config.ImGuiVrCompact.Value = value;
+                        ImGuiMenu.ImGuiBridge.Recenter();
+                    })
                 .Slider("Wrist smoothing", "How smoothly the wrist panel follows your hand (0 = locked to it, takes out shake)",
                     0f, 1f,
                     () => config.ImGuiWristSmoothing.Value,

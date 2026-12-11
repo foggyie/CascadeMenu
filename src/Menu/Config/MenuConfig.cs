@@ -56,6 +56,8 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> ImGuiBgEffectSpeed;
         public readonly ConfigEntry<int> ImGuiWristHand;
         public readonly ConfigEntry<float> ImGuiWristSmoothing;
+        public readonly ConfigEntry<bool> ImGuiVrCompact;
+        public readonly ConfigEntry<string> ImGuiWristSpot;
         public readonly ConfigEntry<float> ImGuiGlassBlur;
         public readonly ConfigEntry<float> ImGuiGlassTint;
         public readonly ConfigEntry<bool> ImGuiGlassFlip;
@@ -525,6 +527,10 @@ namespace CascadeMenu.Menu
             ImGuiPanelSize = config.Bind("Dear ImGui", "Panel Size", 0.85f,
                 new ConfigDescription("Width of the VR panel (meters); the wrist panel is smaller",
                     new AcceptableValueRange<float>(0.4f, 1.6f)));
+            ImGuiVrCompact = config.Bind("Dear ImGui", "Compact VR Panel", true,
+                "In VR, lay the menu out like the PC window (smaller panel, same text size) instead of the big full panel");
+            ImGuiWristSpot = config.Bind("Dear ImGui", "Held Wrist Spot", string.Empty,
+                "Where you last put the held wrist panel, relative to the hand (saved automatically)");
             ImGuiWristSmoothing = config.Bind("Dear ImGui", "Wrist Smoothing", 0.5f,
                 new ConfigDescription("How smoothly the wrist panel follows your hand: 0 = locked, 1 = very smooth",
                     new AcceptableValueRange<float>(0f, 1f)));

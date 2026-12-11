@@ -82,7 +82,7 @@ namespace CascadeMenu.ImGuiMenu
             if (world)
             {
                 ImGui.SameLine();
-                if (ImGui.Button("◎##recenter", new NVec2(frame, frame))) _host.Recenter();
+                if (ImGui.Button("◎##recenter", new NVec2(frame, frame))) _host.RecenterAndForget();
                 Tip("Recenter", "Bring the menu back in front of you");
                 ImGui.SameLine();
                 if (ImGui.Button("⌨##kb", new NVec2(frame, frame))) OpenKeyboard(SearchTarget, _search);

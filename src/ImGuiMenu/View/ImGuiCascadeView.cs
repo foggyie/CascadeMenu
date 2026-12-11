@@ -488,7 +488,7 @@ namespace CascadeMenu.ImGuiMenu
 
             if (world)
             {
-                if (ImGui.Button("◎##recenter", new NVec2(button, button))) _host.Recenter();
+                if (ImGui.Button("◎##recenter", new NVec2(button, button))) _host.RecenterAndForget();
                 Tip("Recenter", "Bring the menu back in front of you");
                 Tip("Bring the panel in front of you");
                 ImGui.SameLine();

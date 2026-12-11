@@ -26,8 +26,13 @@ namespace CascadeMenu.ImGuiMenu
     /// </summary>
     internal sealed partial class ImGuiHost : MonoBehaviour, IImGuiMenu
     {
-        private const int WorldWidth = 1400;
-        private const int WorldHeight = 900;
+        // The big VR panel is 1400 x 900; compact is about the PC window's size,
+        // on a panel shrunk by the same amount so text stays the same size.
+        private const int FullWorldWidth = 1400;
+        private int WorldWidth { get { return Compact ? 900 : FullWorldWidth; } }
+        private int WorldHeight { get { return Compact ? 600 : 900; } }
+        private bool Compact { get { return _config != null && _config.ImGuiVrCompact.Value; } }
+        private float CompactFactor { get { return (float)WorldWidth / FullWorldWidth; } }
         private const float PanelWidthMeters = 1.0f;
 
         private CascadeMenuBehaviour _menu;
@@ -269,6 +274,13 @@ namespace CascadeMenu.ImGuiMenu
         public void Confirm(string title, string message, string confirmText, Action onConfirm)
         {
             if (_ok) _view.Confirm(title, message, confirmText, onConfirm);
+        }
+
+        /// <summary>The ◎ button: back to the default spot, and forget the saved wrist spot.</summary>
+        internal void RecenterAndForget()
+        {
+            if (_config != null) _config.ImGuiWristSpot.Value = string.Empty;
+            Recenter();
         }
 
         public void Recenter()
@@ -1318,6 +1330,7 @@ namespace CascadeMenu.ImGuiMenu
 
         private void SizePanel(float widthMeters)
         {
+            widthMeters *= CompactFactor;
             _panel.transform.localScale = new Vector3(widthMeters, widthMeters * WorldHeight / WorldWidth, 1f);
         }
 
@@ -1381,9 +1394,10 @@ namespace CascadeMenu.ImGuiMenu
             float width = Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * MountSizeFactor * scale;
             SizePanel(width);
 
+            if (!_hasWristPose && LoadWristPose()) snap = true;
             if (!_hasWristPose)
             {
-                float height = width * WorldHeight / WorldWidth;
+                float height = _panel.transform.localScale.y;
                 Vector3 toHead = head - hand.position;
                 toHead.y = 0f;
                 toHead = toHead.sqrMagnitude > 0.0001f ? toHead.normalized : Vector3.forward;
@@ -1393,7 +1407,7 @@ namespace CascadeMenu.ImGuiMenu
                     + toHead * (0.03f * scale);
                 Quaternion rotation = Quaternion.LookRotation(position - head, Vector3.up);
                 _panel.transform.SetPositionAndRotation(position, rotation);
-                StoreWristPose();
+                StoreWristPose(false);
                 snap = true;
             }
 
@@ -1416,14 +1430,44 @@ namespace CascadeMenu.ImGuiMenu
             return 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime);
         }
 
-        /// <summary>Remembers where the panel is relative to the wrist hand.</summary>
-        private void StoreWristPose()
+        /// <summary>Remembers where the panel is relative to the wrist hand (and saves it when you moved it).</summary>
+        private void StoreWristPose(bool save = true)
         {
             Transform hand = WristHand;
             if (hand == null || _panel == null) return;
             _wristLocalPosition = hand.InverseTransformPoint(_panel.transform.position);
             _wristLocalRotation = Quaternion.Inverse(hand.rotation) * _panel.transform.rotation;
             _hasWristPose = true;
+            if (!save || _config == null) return;
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            Vector3 p = _wristLocalPosition;
+            Quaternion q = _wristLocalRotation;
+            _config.ImGuiWristSpot.Value = string.Join(";",
+                (_config.ImGuiWristHand.Value).ToString(c),
+                p.x.ToString("R", c), p.y.ToString("R", c), p.z.ToString("R", c),
+                q.x.ToString("R", c), q.y.ToString("R", c), q.z.ToString("R", c), q.w.ToString("R", c));
+        }
+
+        /// <summary>The held wrist spot saved last time, for the same hand.</summary>
+        private bool LoadWristPose()
+        {
+            if (_config == null) return false;
+            string[] parts = (_config.ImGuiWristSpot.Value ?? string.Empty).Split(';');
+            if (parts.Length != 8) return false;
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            var v = new float[8];
+            for (int i = 0; i < 8; i++)
+            {
+                if (!float.TryParse(parts[i], System.Globalization.NumberStyles.Float, c, out v[i]) || float.IsNaN(v[i])) return false;
+            }
+            if (Mathf.RoundToInt(v[0]) != _config.ImGuiWristHand.Value) return false;
+            var q = new Quaternion(v[4], v[5], v[6], v[7]);
+            float m = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+            if (m < 0.5f) return false;
+            _wristLocalPosition = new Vector3(v[1], v[2], v[3]);
+            _wristLocalRotation = new Quaternion(q.x / m, q.y / m, q.z / m, q.w / m);
+            _hasWristPose = true;
+            return true;
         }
 
         /// <summary>Floating placement a set distance in front of the view.</summary>
@@ -1453,7 +1497,7 @@ namespace CascadeMenu.ImGuiMenu
             {
                 // Settings → Menu size / Panel size apply right away, not only on reopen.
                 float want = Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * PlayerScale * _view.OpenScale;
-                if (Mathf.Abs(_panel.transform.localScale.x - want) > 0.002f) SizePanel(want);
+                if (Mathf.Abs(_panel.transform.localScale.x - want * CompactFactor) > 0.002f) SizePanel(want);
             }
             if (!_panel.activeSelf) _panel.SetActive(true);
             if (_panelMaterial != null && _renderer.Target != null && _panelMaterial.mainTexture != _renderer.Target)
