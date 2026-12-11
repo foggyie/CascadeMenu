@@ -1,0 +1,374 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using CascadeMenu.UI;
+using UnityEngine;
+
+namespace CascadeMenu.Menu.Skins
+{
+    /// <summary>What a line looks like in a simple menu (Wave, handheld).</summary>
+    internal enum LineKind
+    {
+        Header,  // a section title, not clickable
+        Info,    // "TITLE  value", read only
+        On,      // a switch that is on
+        Off,     // a switch that is off
+        Action,  // a button
+        Value    // a value you step through with &lt; &gt; (slider, dropdown, color...)
+    }
+
+    /// <summary>One row of a page, flattened for menus that only draw lines.</summary>
+    internal sealed class PageLine
+    {
+        public string Label;
+        public Func<string> Value;
+        public LineKind Kind;
+        public Func<bool> IsOn;   // live state for On/Off lines
+        public Action Click;
+        public Action Dec;
+        public Action Inc;
+
+        public string ValueText
+        {
+            get
+            {
+                try { return Value != null ? Value() ?? string.Empty : string.Empty; }
+                catch { return string.Empty; }
+            }
+        }
+
+        public bool On
+        {
+            get
+            {
+                try { return IsOn != null && IsOn(); }
+                catch { return false; }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Turns the same pages the Dear ImGui and macOS menus show into simple
+    /// lines, so the Wave and handheld menus have exactly the same tabs,
+    /// sub-tabs and settings. Sub-tabs are grouped the same way as in Dear
+    /// ImGui (a section's Tab, or its title).
+    /// </summary>
+    internal static class PageLines
+    {
+        // Pages that read better as one list (no sub-tabs), same as Dear ImGui.
+        private static readonly string[] NoSubTabs = { "Players", "Room", "Shop", "Cosmetics" };
+
+        /// <summary>The merged page of main tab <paramref name="tab"/> (SimpleTabs order).</summary>
+        internal static CascadePage TabPage(List<CascadePage> pages, int tab)
+        {
+            if (pages == null || tab < 0 || tab >= SimpleTabs.Tabs.Length) return null;
+            string name = SimpleTabs.Tabs[tab].Name;
+            return pages.Find(p => p != null && !p.HiddenFromSidebar &&
+                                   string.Equals(p.Title, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static string GroupOf(CascadeSection section)
+        {
+            return !string.IsNullOrEmpty(section.Tab) ? section.Tab : section.Title ?? string.Empty;
+        }
+
+        /// <summary>The page's sub-tab names in order; empty when it is one list.</summary>
+        internal static List<string> Groups(CascadePage page)
+        {
+            var groups = new List<string>();
+            if (page == null) return groups;
+            foreach (string title in NoSubTabs)
+                if (string.Equals(page.Title, title, StringComparison.OrdinalIgnoreCase)) return groups;
+            foreach (CascadeSection section in page.Sections)
+            {
+                if (section == null || section.Rows.Count == 0) continue;
+                string name = GroupOf(section);
+                if (!groups.Contains(name)) groups.Add(name);
+            }
+            if (groups.Count < 2) groups.Clear();
+            return groups;
+        }
+
+        /// <summary>The lines of one sub-tab (or the whole page when <paramref name="group"/> is null).</summary>
+        internal static void Build(CascadePage page, string group, List<PageLine> into)
+        {
+            if (page == null) return;
+            int sections = 0;
+            foreach (CascadeSection section in page.Sections)
+            {
+                if (section == null || section.Rows.Count == 0) continue;
+                if (group != null && GroupOf(section) != group) continue;
+                sections++;
+            }
+            foreach (CascadeSection section in page.Sections)
+            {
+                if (section == null || section.Rows.Count == 0) continue;
+                if (group != null && GroupOf(section) != group) continue;
+                // A title line when several sections share the view.
+                if (sections > 1 || group == null)
+                    into.Add(new PageLine { Label = Clean(section.Title), Kind = LineKind.Header });
+                foreach (CascadeRow row in section.Rows) AddRow(row, into);
+            }
+        }
+
+        // Swatch rows have no "current" color: remember the last pick per row.
+        private static readonly Dictionary<CascadeRow, int> SwatchPick = new Dictionary<CascadeRow, int>();
+
+        private static void AddRow(CascadeRow row, List<PageLine> into)
+        {
+            if (row == null) return;
+            string title = Clean(row.Title);
+            switch (row)
+            {
+                case CascadeSubheaderRow _:
+                    into.Add(new PageLine { Label = title, Kind = LineKind.Header });
+                    return;
+
+                case CascadeLabelRow label:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Info,
+                        Value = () => Clean(label.GetValue != null ? label.GetValue() : label.Value)
+                    });
+                    return;
+
+                case CascadeHeroRow hero:
+                    into.Add(new PageLine { Label = title, Kind = LineKind.Info, Value = () => Clean(hero.Value) });
+                    return;
+
+                case CascadeToggleRow toggle:
+                    if (!toggle.Enabled || toggle.Set == null)
+                    {
+                        into.Add(new PageLine { Label = title, Kind = LineKind.Info, Value = () => toggle.Get != null && toggle.Get() ? "ON" : "OFF" });
+                        return;
+                    }
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Off,
+                        IsOn = () => toggle.Get != null && toggle.Get(),
+                        Click = () => toggle.Set(!(toggle.Get != null && toggle.Get()))
+                    });
+                    return;
+
+                case CascadeModRow mod:
+                    if (mod.IsToggle)
+                    {
+                        into.Add(new PageLine
+                        {
+                            Label = title, Kind = LineKind.Off,
+                            IsOn = () => mod.GetEnabled != null && mod.GetEnabled(),
+                            Click = () => mod.SetEnabled?.Invoke(!(mod.GetEnabled != null && mod.GetEnabled()))
+                        });
+                    }
+                    else
+                    {
+                        into.Add(new PageLine
+                        {
+                            Label = title, Kind = LineKind.Action,
+                            Value = () => mod.GetActionLabel != null ? Clean(mod.GetActionLabel()) : "RUN",
+                            Click = mod.Activate
+                        });
+                    }
+                    return;
+
+                case CascadeSliderRow slider:
+                {
+                    float step = Mathf.Max(0.0001f, (slider.Max - slider.Min) / 20f);
+                    Func<float> get = () => slider.Get != null ? slider.Get() : slider.Min;
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Value,
+                        Value = () => slider.Format != null ? Clean(slider.Format(get())) : get().ToString("0.##", CultureInfo.InvariantCulture),
+                        Dec = () => slider.Set?.Invoke(Mathf.Clamp(get() - step, slider.Min, slider.Max)),
+                        Inc = () => slider.Set?.Invoke(Mathf.Clamp(get() + step, slider.Min, slider.Max)),
+                        Click = () => slider.Set?.Invoke(get() + step > slider.Max + step * 0.5f ? slider.Min : Mathf.Clamp(get() + step, slider.Min, slider.Max))
+                    });
+                    return;
+                }
+
+                case CascadeStepperRow stepper:
+                {
+                    Func<int> get = () => stepper.Get != null ? stepper.Get() : stepper.Min;
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Value,
+                        Value = () => stepper.Format != null ? Clean(stepper.Format(get())) : get().ToString(CultureInfo.InvariantCulture),
+                        Dec = () => stepper.Set?.Invoke(Mathf.Clamp(get() - 1, stepper.Min, stepper.Max)),
+                        Inc = () => stepper.Set?.Invoke(Mathf.Clamp(get() + 1, stepper.Min, stepper.Max)),
+                        Click = () => stepper.Set?.Invoke(get() >= stepper.Max ? stepper.Min : get() + 1)
+                    });
+                    return;
+                }
+
+                case CascadeDropdownRow dropdown:
+                    AddChoice(title, dropdown.Options, dropdown.Get, dropdown.Set, into);
+                    return;
+
+                case CascadeRadioRow radio:
+                    AddChoice(title, radio.Options, radio.Get, radio.Set, into);
+                    return;
+
+                case CascadeChipRow chips:
+                    AddChoice(title, chips.Options, chips.Get, chips.Set, into);
+                    return;
+
+                case CascadeButtonRow button:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Action,
+                        Value = () => Clean(button.ButtonText),
+                        Click = button.Click
+                    });
+                    return;
+
+                case CascadeDualButtonRow dual:
+                    into.Add(new PageLine { Label = title, Kind = LineKind.Action, Value = () => Clean(dual.PrimaryText), Click = dual.Primary });
+                    into.Add(new PageLine { Label = title, Kind = LineKind.Action, Value = () => Clean(dual.SecondaryText), Click = dual.Secondary });
+                    return;
+
+                case CascadePresetRow preset:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Off,
+                        IsOn = () => preset.IsSelected != null && preset.IsSelected(),
+                        Click = preset.Apply
+                    });
+                    return;
+
+                case CascadeCosmeticRow cosmetic:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Action,
+                        Value = () => cosmetic.Owned ? "WEAR" : "TRY ON",
+                        Click = cosmetic.Available ? cosmetic.TryOn : null
+                    });
+                    return;
+
+                case CascadePlayerRow player:
+                    if (!CascadeMenu.Mods.Player.PlayerRoster.Contains(player.UserId)) return;
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Action,
+                        Value = () => player.IsMuted != null && player.IsMuted() ? "MUTED" : "MUTE",
+                        Click = player.ToggleMute
+                    });
+                    return;
+
+                case CascadeTextFieldRow field:
+                    // No keyboard in these menus: the value is shown; type it in Dear ImGui or the macOS window.
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Info,
+                        Value = () =>
+                        {
+                            string text = field.Get != null ? field.Get() : string.Empty;
+                            return string.IsNullOrEmpty(text) ? "-" : Clean(text);
+                        }
+                    });
+                    return;
+
+                case CascadeSwatchRow swatch:
+                {
+                    if (swatch.Colors == null || swatch.Colors.Length == 0 || swatch.Pick == null) return;
+                    int count = swatch.Colors.Length;
+                    Func<int> get = () =>
+                    {
+                        int i;
+                        return SwatchPick.TryGetValue(swatch, out i) ? i : -1;
+                    };
+                    Action<int> pick = i =>
+                    {
+                        i = ((i % count) + count) % count;
+                        SwatchPick[swatch] = i;
+                        swatch.Pick(i);
+                    };
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Value,
+                        Value = () => get() < 0 ? "PICK" : "#" + ColorUtility.ToHtmlStringRGB(swatch.Colors[get()]),
+                        Dec = () => pick(get() - 1),
+                        Inc = () => pick(get() + 1),
+                        Click = () => pick(get() + 1)
+                    });
+                    return;
+                }
+
+                case CascadeColorWheelRow wheel:
+                {
+                    if (wheel.Get == null || wheel.Set == null) return;
+                    Action<float> shift = amount =>
+                    {
+                        Color c = wheel.Get();
+                        float h, s, v;
+                        Color.RGBToHSV(c, out h, out s, out v);
+                        if (s < 0.05f) s = 0.8f;
+                        if (v < 0.05f) v = 0.9f;
+                        h = Mathf.Repeat(h + amount, 1f);
+                        wheel.Set(Color.HSVToRGB(h, s, v));
+                    };
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Value,
+                        Value = () => "#" + ColorUtility.ToHtmlStringRGB(wheel.Get()),
+                        Dec = () => shift(-1f / 24f),
+                        Inc = () => shift(1f / 24f),
+                        Click = () => shift(1f / 24f)
+                    });
+                    return;
+                }
+
+                case CascadeConsoleRow console:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Info,
+                        Value = () =>
+                        {
+                            string text = console.GetText != null ? console.GetText() ?? string.Empty : string.Empty;
+                            int cut = text.TrimEnd().LastIndexOf('\n');
+                            return Clean(cut >= 0 ? text.Substring(cut + 1) : text);
+                        }
+                    });
+                    return;
+
+                case CascadePortraitRow _:
+                case CascadePreviewRow _:
+                    return; // pictures: nothing to show as a line
+
+                default:
+                    if (!string.IsNullOrEmpty(title)) into.Add(new PageLine { Label = title, Kind = LineKind.Info });
+                    return;
+            }
+        }
+
+        private static void AddChoice(string title, string[] options, Func<int> get, Action<int> set, List<PageLine> into)
+        {
+            if (options == null || options.Length == 0) return;
+            int count = options.Length;
+            Func<int> index = () => Mathf.Clamp(get != null ? get() : 0, 0, count - 1);
+            Action<int> pick = i => set?.Invoke(((i % count) + count) % count);
+            into.Add(new PageLine
+            {
+                Label = title, Kind = LineKind.Value,
+                Value = () => Clean(options[index()]),
+                Dec = () => pick(index() - 1),
+                Inc = () => pick(index() + 1),
+                Click = () => pick(index() + 1)
+            });
+        }
+
+        /// <summary>Strips rich-text tags and trims.</summary>
+        internal static string Clean(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var sb = new System.Text.StringBuilder(text.Length);
+            bool tag = false;
+            foreach (char c in text)
+            {
+                if (c == '<') { tag = true; continue; }
+                if (c == '>' && tag) { tag = false; continue; }
+                if (!tag) sb.Append(c);
+            }
+            return sb.ToString().Replace('\n', ' ').Trim();
+        }
+    }
+}

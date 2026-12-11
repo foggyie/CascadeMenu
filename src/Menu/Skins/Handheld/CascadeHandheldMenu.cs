@@ -9,6 +9,7 @@ using UnityEngine.XR;
 using CascadeMenu.Menu;
 using CascadeMenu.Mods.Core;
 using CascadeMenu.Mods.Sandbox;
+using CascadeMenu.Menu.Skins;
 
 namespace CascadeMenu.UI
 {
@@ -30,6 +31,7 @@ namespace CascadeMenu.UI
             public bool IsCategory;
             public Func<bool> IsOn;
             public Action OnClick;
+            public Func<string> GetLabel;   // live label (values that change)
         }
 
         private sealed class ButtonSlot
@@ -149,6 +151,16 @@ namespace CascadeMenu.UI
             {
                 _nextStateRefresh = Time.unscaledTime + 0.2f;
                 RefreshButtonStates();
+            }
+
+            // Room: players come and go, so rebuild the list now and then (same page kept).
+            if (_category == "Room" && Time.unscaledTime >= _nextRoomRefresh)
+            {
+                _nextRoomRefresh = Time.unscaledTime + 3f;
+                int keep = _pageIndex;
+                RebuildEntries();
+                _pageIndex = keep;
+                BindCurrentPage();
             }
         }
 
@@ -312,7 +324,8 @@ namespace CascadeMenu.UI
         {
             if (_backZone != null && _backZone.gameObject.activeSelf && ContainsLocal(_backZone, cardLocalPoint))
             {
-                _category = "HOME";
+                if (_group != null) _group = null;
+                else _category = "HOME";
                 _pageIndex = 0;
                 RebuildEntries();
                 return true;
@@ -367,8 +380,163 @@ namespace CascadeMenu.UI
                 foreach (string name in SimpleTabs.TabNames()) AddCategoryEntry(name);
                 AddCategoryEntry("PropForge");
             }
-            else if (_category == "Settings")
+            else if (_category == "PropForge")
             {
+                _currentEntries.Add(new PillEntry { Label = "Build Wall Block", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.WallBlock) });
+                _currentEntries.Add(new PillEntry { Label = "Build Floor Slab", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.FloorSlab) });
+                _currentEntries.Add(new PillEntry { Label = "Spawn Crate", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.Crate) });
+                _currentEntries.Add(new PillEntry { Label = "Spawn Trampoline", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.Trampoline) });
+                _currentEntries.Add(new PillEntry { Label = "Spawn Explosive Barrel", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.ExplosiveBarrel) });
+                _currentEntries.Add(new PillEntry { Label = "Spawn Ragdoll", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.Ragdoll) });
+                _currentEntries.Add(new PillEntry
+                {
+                    Label = "Tool: Physics Gun",
+                    IsOn = () => SandboxManager.ActiveTool == SandboxToolMode.PhysicsGun,
+                    OnClick = () => SandboxManager.ActiveTool = SandboxManager.ActiveTool == SandboxToolMode.PhysicsGun ? SandboxToolMode.None : SandboxToolMode.PhysicsGun
+                });
+                _currentEntries.Add(new PillEntry
+                {
+                    Label = "Tool: Build Placer",
+                    IsOn = () => SandboxManager.ActiveTool == SandboxToolMode.ConstructionPlacer,
+                    OnClick = () => SandboxManager.ActiveTool = SandboxManager.ActiveTool == SandboxToolMode.ConstructionPlacer ? SandboxToolMode.None : SandboxToolMode.ConstructionPlacer
+                });
+                _currentEntries.Add(new PillEntry { Label = "Clear All Props", OnClick = SandboxManager.ClearAll });
+            }
+            else
+            {
+                BuildTabEntries();
+            }
+
+            // A tab with nothing to show here (e.g. Mothership): point to the full menu.
+            if (_currentEntries.Count == 0 && _category != "HOME")
+            {
+                _currentEntries.Add(new PillEntry
+                {
+                    Label = "Open in macOS menu",
+                    OnClick = () => _menu?.SetMenuStyle(0)
+                });
+            }
+
+            _pageIndex = 0;
+            BindCurrentPage();
+        }
+
+        // -----------------------------------------------------------------
+        // Main tabs: the same pages, sub-tabs and settings as Dear ImGui and
+        // the macOS window (PageLines), as pills.
+        // -----------------------------------------------------------------
+        private const string HandheldGroup = "Handheld";
+        private string _group;
+        private float _nextRoomRefresh;
+        private List<CascadePage> _pages;
+        private float _pagesAt = -100f;
+
+        private List<CascadePage> Pages()
+        {
+            float every = _category == "Room" ? 3f : 30f;
+            if (_pages == null || Time.unscaledTime - _pagesAt > every)
+            {
+                try
+                {
+                    _pages = _menu != null ? _menu.BuildPagesForImGui() : null;
+                    if (_pages != null && _config != null && !_config.SimpleTabs.Value) SimpleTabs.Apply(_pages);
+                }
+                catch (Exception exception) { Plugin.Log?.LogWarning("Handheld pages: " + exception.Message); }
+                _pagesAt = Time.unscaledTime;
+            }
+            return _pages;
+        }
+
+        private int TabIndex()
+        {
+            for (int t = 0; t < SimpleTabs.Tabs.Length; t++)
+                if (string.Equals(SimpleTabs.Tabs[t].Name, _category, StringComparison.OrdinalIgnoreCase)) return t;
+            return -1;
+        }
+
+        private void BuildTabEntries()
+        {
+            CascadePage page = PageLines.TabPage(Pages(), TabIndex());
+            List<string> groups = PageLines.Groups(page);
+            if (_category == "Settings") groups.Insert(0, HandheldGroup);
+
+            // Several sub-tabs and none picked yet: list them.
+            if (groups.Count >= 2 && _group == null)
+            {
+                foreach (string g in groups)
+                {
+                    string captured = g;
+                    _currentEntries.Add(new PillEntry
+                    {
+                        Label = PageLines.Clean(g),
+                        IsCategory = true,
+                        OnClick = () =>
+                        {
+                            _group = captured;
+                            _pageIndex = 0;
+                            RebuildEntries();
+                        }
+                    });
+                }
+                return;
+            }
+
+            string group = groups.Count >= 2 ? _group : null;
+            if (group == HandheldGroup)
+            {
+                BuildHandheldSettings();
+                return;
+            }
+            if (_category == "Room")
+            {
+                _currentEntries.Add(new PillEntry
+                {
+                    Label = "Disconnect Room",
+                    OnClick = () =>
+                    {
+                        NetworkSystem sys = NetworkSystem.Instance;
+                        if (sys != null) sys.ReturnToSinglePlayer();
+                    }
+                });
+            }
+            if (page == null) return;
+
+            var lines = new List<PageLine>();
+            PageLines.Build(page, group, lines);
+            foreach (PageLine line in lines)
+            {
+                if (line.Kind == LineKind.Header) continue; // slots are few: skip titles
+                PageLine l = line;
+                var entry = new PillEntry { Label = l.Label, OnClick = l.Click };
+                switch (l.Kind)
+                {
+                    case LineKind.On:
+                    case LineKind.Off:
+                        entry.IsOn = () => l.On;
+                        break;
+                    case LineKind.Action:
+                        entry.GetLabel = () =>
+                        {
+                            string v = l.ValueText;
+                            return string.IsNullOrEmpty(v) || string.Equals(v, l.Label, StringComparison.OrdinalIgnoreCase) ? l.Label : l.Label + " · " + v;
+                        };
+                        break;
+                    default:
+                        entry.GetLabel = () =>
+                        {
+                            string v = l.ValueText;
+                            return string.IsNullOrEmpty(v) ? l.Label : l.Label + ": " + v;
+                        };
+                        break;
+                }
+                if (entry.GetLabel != null) entry.Label = entry.GetLabel();
+                _currentEntries.Add(entry);
+            }
+        }
+
+        /// <summary>Settings → Handheld: options of this menu style itself.</summary>
+        private void BuildHandheldSettings()
+        {
                 _currentEntries.Add(new PillEntry
                 {
                     Label = "Switch to macOS Window",
@@ -428,103 +596,6 @@ namespace CascadeMenu.UI
                     Label = "Panic Stop All Mods",
                     OnClick = () => ModRegistry.DisableAll()
                 });
-            }
-            else if (_category == "Room")
-            {
-                _currentEntries.Add(new PillEntry
-                {
-                    Label = "Disconnect Room",
-                    OnClick = () =>
-                    {
-                        NetworkSystem sys = NetworkSystem.Instance;
-                        if (sys != null) sys.ReturnToSinglePlayer();
-                    }
-                });
-                _currentEntries.Add(new PillEntry
-                {
-                    Label = "Open Player List (macOS)",
-                    OnClick = () =>
-                    {
-                        _menu?.SetMenuStyle(0);
-                        _menu?.OpenPage("cascade.players", "Player List");
-                    }
-                });
-            }
-            else if (_category == "PropForge")
-            {
-                _currentEntries.Add(new PillEntry { Label = "Build Wall Block", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.WallBlock) });
-                _currentEntries.Add(new PillEntry { Label = "Build Floor Slab", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.FloorSlab) });
-                _currentEntries.Add(new PillEntry { Label = "Spawn Crate", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.Crate) });
-                _currentEntries.Add(new PillEntry { Label = "Spawn Trampoline", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.Trampoline) });
-                _currentEntries.Add(new PillEntry { Label = "Spawn Explosive Barrel", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.ExplosiveBarrel) });
-                _currentEntries.Add(new PillEntry { Label = "Spawn Ragdoll", OnClick = () => SandboxManager.SpawnProp(SandboxPropType.Ragdoll) });
-                _currentEntries.Add(new PillEntry
-                {
-                    Label = "Tool: Physics Gun",
-                    IsOn = () => SandboxManager.ActiveTool == SandboxToolMode.PhysicsGun,
-                    OnClick = () => SandboxManager.ActiveTool = SandboxManager.ActiveTool == SandboxToolMode.PhysicsGun ? SandboxToolMode.None : SandboxToolMode.PhysicsGun
-                });
-                _currentEntries.Add(new PillEntry
-                {
-                    Label = "Tool: Build Placer",
-                    IsOn = () => SandboxManager.ActiveTool == SandboxToolMode.ConstructionPlacer,
-                    OnClick = () => SandboxManager.ActiveTool = SandboxManager.ActiveTool == SandboxToolMode.ConstructionPlacer ? SandboxToolMode.None : SandboxToolMode.ConstructionPlacer
-                });
-                _currentEntries.Add(new PillEntry { Label = "Clear All Props", OnClick = SandboxManager.ClearAll });
-            }
-            else
-            {
-                IReadOnlyList<Mod> all = ModRegistry.DiscoveredMods;
-                for (int i = 0; i < all.Count; i++)
-                {
-                    Mod mod = all[i];
-                    if (mod == null || !InTab(ModRegistry.CategoryOf(mod)))
-                        continue;
-
-                    Mod captured = mod;
-                    _currentEntries.Add(new PillEntry
-                    {
-                        Label = captured.Name,
-                        IsOn = captured.isToggle ? (Func<bool>)(() => captured.Enabled && captured.IsActive) : null,
-                        OnClick = () =>
-                        {
-                            if (captured.isToggle)
-                            {
-                                bool next = !(captured.Enabled && captured.IsActive);
-                                ModRegistry.SetEffect(captured, next);
-                            }
-                            else
-                            {
-                                try { captured.Execute(); } catch { }
-                            }
-                        }
-                    });
-                }
-            }
-
-            // A tab with nothing to show here (e.g. Mothership): point to the full menu.
-            if (_currentEntries.Count == 0 && _category != "HOME")
-            {
-                _currentEntries.Add(new PillEntry
-                {
-                    Label = "Open in macOS menu",
-                    OnClick = () => _menu?.SetMenuStyle(0)
-                });
-            }
-
-            _pageIndex = 0;
-            BindCurrentPage();
-        }
-
-        /// <summary>True when a mod category is shown on the open tab (one of the 7 simple tabs, or a raw category).</summary>
-        private bool InTab(string category)
-        {
-            for (int t = 0; t < SimpleTabs.Tabs.Length; t++)
-            {
-                if (string.Equals(SimpleTabs.Tabs[t].Name, _category, StringComparison.OrdinalIgnoreCase))
-                    return SimpleTabs.TabOfCategory(category) == t;
-            }
-            return string.Equals(category, _category, StringComparison.OrdinalIgnoreCase);
         }
 
         private string MountLabel()
@@ -542,6 +613,7 @@ namespace CascadeMenu.UI
                 OnClick = () =>
                 {
                     _category = cat;
+                    _group = null;
                     _pageIndex = 0;
                     RebuildEntries();
                 }
@@ -553,7 +625,7 @@ namespace CascadeMenu.UI
             int totalPages = Mathf.Max(1, Mathf.CeilToInt(_currentEntries.Count / (float)ButtonsPerPage));
             _pageIndex = Mathf.Clamp(_pageIndex, 0, totalPages - 1);
 
-            if (_subTxt != null) _subTxt.text = _category.ToUpperInvariant();
+            if (_subTxt != null) _subTxt.text = (_group != null ? _category + " / " + PageLines.Clean(_group) : _category).ToUpperInvariant();
             if (_backZone != null) _backZone.gameObject.SetActive(_category != "HOME");
             if (_pageTxt != null) _pageTxt.text = (_pageIndex + 1) + "/" + totalPages;
 
@@ -591,6 +663,12 @@ namespace CascadeMenu.UI
             {
                 ButtonSlot slot = _slots[i];
                 if (slot.Entry == null) continue;
+                if (slot.Entry.GetLabel != null)
+                {
+                    string text;
+                    try { text = slot.Entry.GetLabel(); } catch { text = slot.Entry.Label; }
+                    if (slot.Label.text != text) slot.Label.text = text;
+                }
                 bool on = slot.Entry.IsOn != null && slot.Entry.IsOn();
                 slot.Bg.color = on
                     ? new Color(accent.r, accent.g, accent.b, 0.56f)

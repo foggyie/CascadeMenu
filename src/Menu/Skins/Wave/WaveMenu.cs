@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using CascadeMenu.Mods.Core;
 using CascadeMenu.Mods.Fun;
 using CascadeMenu.Mods.Player;
+using CascadeMenu.UI;
 
 namespace CascadeMenu.Menu.Skins
 {
@@ -67,6 +68,9 @@ namespace CascadeMenu.Menu.Skins
             public string Tag;
             public int TagKind; // 0 none, 1 on (blue), 2 off (red), 3 info (cyan)
             public Action Click;
+            public Action Dec;      // "<" on a value line
+            public Action Inc;      // ">" on a value line
+            public bool Header;     // a section title
         }
 
         private sealed class Hit
@@ -94,6 +98,7 @@ namespace CascadeMenu.Menu.Skins
         // Navigation
         private int _tab;
         private int _sub;
+        private int _subFirst;
         private int _page;
         private int _hover = -1;
         private int _flash = -1;
@@ -545,132 +550,127 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         // Content
         // -----------------------------------------------------------------
+        // The same pages as Dear ImGui and the macOS window, rebuilt now and then
+        // (rows read their values live, so only new players need a rebuild).
+        private List<CascadePage> _pages;
+        private float _pagesAt = -100f;
+        private readonly List<PageLine> _lines = new List<PageLine>();
+        private string _linesKey;
+        private const string WaveSubTab = "WAVE";
+
+        private List<CascadePage> Pages()
+        {
+            float every = _tab == RoomTab ? 3f : 30f;
+            if (_pages == null || Time.unscaledTime - _pagesAt > every)
+            {
+                try
+                {
+                    _pages = _menu.BuildPagesForImGui();
+                    // Wave always shows the main tabs, even with Simple tabs off elsewhere.
+                    if (!_config.SimpleTabs.Value) SimpleTabs.Apply(_pages);
+                }
+                catch (Exception exception) { Plugin.Log?.LogWarning("Wave pages: " + exception.Message); }
+                _pagesAt = Time.unscaledTime;
+                _linesKey = null;
+            }
+            return _pages;
+        }
+
+        private CascadePage CurrentPage()
+        {
+            return PageLines.TabPage(Pages(), _tab);
+        }
+
+        /// <summary>Sub-tabs: the page's own, exactly as in Dear ImGui (Settings starts with WAVE).</summary>
         private List<string> SubTabs()
         {
-            if (_tab == RoomTab || _tab == SettingsTab) return new List<string>();
-            // The same sub-tabs, in the same order, as every other menu style.
-            return SimpleTabs.SubTabNames(_tab);
+            List<string> groups = PageLines.Groups(CurrentPage());
+            if (_tab == SettingsTab) groups.Insert(0, WaveSubTab);
+            return groups;
         }
 
         private void BuildEntries(List<string> subTabs)
         {
             _entries.Clear();
-            if (_tab == SettingsTab) BuildSettings();
-            else if (_tab == RoomTab) BuildRoom();
-            else if (subTabs.Count > 0)
+            string group = subTabs.Count > 0 ? subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)] : null;
+            if (_tab == SettingsTab && group == WaveSubTab)
             {
-                string category = subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)];
-                foreach (KeyValuePair<string, List<Mod>> group in ModRegistry.OrderedIn(category))
+                BuildSettings();
+                return;
+            }
+            if (_tab == RoomTab) BuildRoom();
+
+            CascadePage page = CurrentPage();
+            if (page == null)
+            {
+                _entries.Add(new Entry { Label = "OPEN IN MACOS MENU", Click = () => _menu.SetMenuStyle(0) });
+                return;
+            }
+            string key = _tab + "|" + (group ?? "*") + "|" + page.GetHashCode();
+            if (key != _linesKey)
+            {
+                _linesKey = key;
+                _lines.Clear();
+                PageLines.Build(page, group, _lines);
+            }
+            foreach (PageLine line in _lines) _entries.Add(ToEntry(line));
+        }
+
+        private static Entry ToEntry(PageLine line)
+        {
+            var entry = new Entry { Label = line.Label, Click = line.Click, Dec = line.Dec, Inc = line.Inc };
+            switch (line.Kind)
+            {
+                case LineKind.Header:
+                    entry.Header = true;
+                    entry.Click = null;
+                    break;
+                case LineKind.On:
+                case LineKind.Off:
+                    bool on = line.On;
+                    entry.Tag = on ? "[ON]" : "[OFF]";
+                    entry.TagKind = on ? 1 : 2;
+                    break;
+                case LineKind.Action:
                 {
-                    foreach (Mod mod in group.Value) AddMod(mod);
+                    string text = line.ValueText;
+                    entry.Tag = string.IsNullOrEmpty(text) ? null : "[" + text + "]";
+                    entry.TagKind = 3;
+                    break;
+                }
+                default:
+                {
+                    string text = line.ValueText;
+                    entry.Tag = string.IsNullOrEmpty(text) ? null : text;
+                    entry.TagKind = 3;
+                    break;
                 }
             }
-            else
-            {
-                // A tab with no mods here (e.g. Mothership): point to the full menu.
-                _entries.Add(new Entry
-                {
-                    Label = "OPEN IN MACOS MENU",
-                    Click = () => _menu.SetMenuStyle(0)
-                });
-            }
+            return entry;
         }
 
-        private void AddMod(Mod mod)
-        {
-            if (mod == null) return;
-            Mod captured = mod;
-            if (mod.isToggle)
-            {
-                bool on = mod.Enabled;
-                _entries.Add(new Entry
-                {
-                    Label = mod.Name,
-                    Tag = on ? "[ON]" : "[OFF]",
-                    TagKind = on ? 1 : 2,
-                    Click = () => ModRegistry.SetEffect(captured, !captured.Enabled)
-                });
-            }
-            else
-            {
-                _entries.Add(new Entry
-                {
-                    Label = mod.Name,
-                    Click = () => captured.Execute()
-                });
-            }
-        }
-
+        /// <summary>Quick room controls on top of the Room page.</summary>
         private void BuildRoom()
         {
             NetworkSystem net = NetworkSystem.Instance;
             bool inRoom = net != null && net.InRoom;
             _entries.Add(new Entry { Label = "ROOM:", Tag = inRoom ? FunActions.RoomName() : "NOT IN A ROOM", TagKind = 3 });
-            if (inRoom)
-            {
-                _entries.Add(new Entry { Label = "DISCONNECT", Click = () => net.ReturnToSinglePlayer() });
-                _entries.Add(new Entry
-                {
-                    Label = "TOGGLE MUTE",
-                    Tag = _muteAll ? "[ON]" : "[OFF]",
-                    TagKind = _muteAll ? 1 : 2,
-                    Click = () =>
-                    {
-                        _muteAll = !_muteAll;
-                        FunActions.MuteAll(_muteAll);
-                    }
-                });
-            }
+            if (!inRoom) return;
+            _entries.Add(new Entry { Label = "DISCONNECT", Click = () => net.ReturnToSinglePlayer() });
             _entries.Add(new Entry
             {
-                Label = RoomScanner.Running ? "STOP SCAN" : "SCAN COMMON CODES",
-                Tag = RoomScanner.Running ? "[" + RoomScanner.Status + "]" : null,
-                TagKind = 3,
+                Label = "TOGGLE MUTE",
+                Tag = _muteAll ? "[ON]" : "[OFF]",
+                TagKind = _muteAll ? 1 : 2,
                 Click = () =>
                 {
-                    if (RoomScanner.Running) RoomScanner.Stop();
-                    else RoomScanner.ScanCommon();
+                    _muteAll = !_muteAll;
+                    FunActions.MuteAll(_muteAll);
                 }
             });
-            _entries.Add(new Entry
-            {
-                Label = RoomScanner.LobbyListening ? "STOP LIST" : "LIST ROOMS",
-                Tag = RoomScanner.LobbyListening ? "[" + RoomScanner.LobbyResults.Count + "]" : null,
-                TagKind = 3,
-                Click = () =>
-                {
-                    if (RoomScanner.LobbyListening) RoomScanner.StopLobby();
-                    else RoomScanner.ListLobby();
-                }
-            });
-            for (int i = 0; i < RoomScanner.Results.Count && i < 8; i++)
-            {
-                RoomScanner.Result r = RoomScanner.Results[i];
-                string code = r.Code;
-                _entries.Add(new Entry
-                {
-                    Label = code,
-                    Tag = r.Joined ? (r.Players > 0 ? "[" + r.Players + "/" + r.Max + "]" : "[EMPTY]") : "[NO JOIN]",
-                    TagKind = r.Players > 0 ? 1 : 2,
-                    Click = () => RoomScanner.Scan(new[] { code })
-                });
-            }
-            NetPlayer me = PlayerActions.LocalPlayer();
-            foreach (NetPlayer player in PlayerActions.GetPlayers())
-            {
-                if (player == null || (me != null && player.UserId == me.UserId)) continue;
-                NetPlayer captured = player;
-                bool muted = PlayerActions.IsMuted(player.UserId);
-                _entries.Add(new Entry
-                {
-                    Label = PlayerActions.SafeName(player),
-                    Tag = muted ? "[MUTED]" : "[MUTE]",
-                    TagKind = muted ? 2 : 3,
-                    Click = () => PlayerActions.ToggleMute(captured)
-                });
-            }
         }
 
+        /// <summary>Settings → WAVE: options of this menu style itself.</summary>
         private void BuildSettings()
         {
             _entries.Add(new Entry { Label = "SWITCH TO MACOS WINDOW", Click = () => _menu.SetMenuStyle(0) });
@@ -694,23 +694,16 @@ namespace CascadeMenu.Menu.Skins
                 TagKind = _config.WaveBackdrop.Value ? 1 : 2,
                 Click = () => _config.WaveBackdrop.Value = !_config.WaveBackdrop.Value
             });
-            string size = "[" + _config.WaveSize.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "M]";
-            _entries.Add(new Entry { Label = "BIGGER", Tag = size, TagKind = 3, Click = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f) });
-            _entries.Add(new Entry { Label = "SMALLER", Tag = size, TagKind = 3, Click = () => _config.WaveSize.Value = Mathf.Max(0.4f, _config.WaveSize.Value - 0.1f) });
-            _entries.Add(new Entry { Label = "RECENTER", Click = Place });
-            bool joins = _config.NotifyJoins.Value;
             _entries.Add(new Entry
             {
-                Label = "NOTIFICATIONS",
-                Tag = joins ? "[ON]" : "[OFF]",
-                TagKind = joins ? 1 : 2,
-                Click = () =>
-                {
-                    bool next = !_config.NotifyJoins.Value;
-                    _config.NotifyJoins.Value = next;
-                    _config.NotifyLeaves.Value = next;
-                }
+                Label = "SIZE",
+                Tag = _config.WaveSize.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "M",
+                TagKind = 3,
+                Dec = () => _config.WaveSize.Value = Mathf.Max(0.4f, _config.WaveSize.Value - 0.1f),
+                Inc = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f),
+                Click = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f)
             });
+            _entries.Add(new Entry { Label = "RECENTER", Click = Place });
             _entries.Add(new Entry { Label = "SAVE SETTINGS", Click = () => _menu.SaveAllSettings() });
             _entries.Add(new Entry { Label = "TURN ALL MODS OFF", Click = ModRegistry.DisableAll });
         }
@@ -785,6 +778,7 @@ namespace CascadeMenu.Menu.Skins
                         {
                             _tab = tab;
                             _sub = 0;
+                            _subFirst = 0;
                             _page = 0;
                         }
                     }
@@ -798,19 +792,57 @@ namespace CascadeMenu.Menu.Skins
             int top = 118;
             if (subTabs.Count > 1)
             {
-                int sx = rx;
+                // A window of sub-tabs around the chosen one; < > step through the rest.
+                const int prevSubId = 290, nextSubId = 291;
+                int arrowW = WavePixels.TextWidth("<", 3) + 24;
+                int[] widths = new int[subTabs.Count];
+                string[] texts = new string[subTabs.Count];
                 for (int i = 0; i < subTabs.Count; i++)
                 {
+                    string name = PageLines.Clean(subTabs[i]).ToUpperInvariant();
+                    texts[i] = i == _sub ? "[" + name + "]" : name;
+                    widths[i] = WavePixels.TextWidth(texts[i], 3);
+                }
+                int room = right - rx - arrowW * 2;
+                if (_subFirst > _sub) _subFirst = _sub;
+                while (true)
+                {
+                    int used = 0, last = _subFirst - 1;
+                    for (int i = _subFirst; i < subTabs.Count; i++)
+                    {
+                        if (used + widths[i] > room && i > _subFirst) break;
+                        used += widths[i] + 30;
+                        last = i;
+                    }
+                    if (_sub <= last || _subFirst >= _sub) break;
+                    _subFirst++;
+                }
+                _subFirst = Mathf.Clamp(_subFirst, 0, subTabs.Count - 1);
+
+                int sx = rx;
+                if (_subFirst > 0)
+                {
+                    px.Text("<", sx, top, 3, _hover == prevSubId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, arrowW, 41), Id = prevSubId, Click = () => { _sub = Mathf.Max(0, _sub - 1); _page = 0; } });
+                }
+                sx += arrowW;
+                int shownLast = _subFirst;
+                for (int i = _subFirst; i < subTabs.Count; i++)
+                {
+                    if (sx + widths[i] > right - arrowW && i > _subFirst) break;
                     int id = 200 + i;
                     int sub = i;
-                    string name = ModRegistry.DisplayName(subTabs[i]).ToUpperInvariant();
-                    string text = i == _sub ? "[" + name + "]" : name;
-                    int w = WavePixels.TextWidth(text, 3);
-                    if (sx + w > right) break;
-                    if (i == _sub) px.TextGlow(text, sx, top, 3, White, Ice, Blue);
-                    else px.Text(text, sx, top, 3, _hover == id ? White : Grey);
-                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, w + 16, 21 + 20), Id = id, Click = () => { _sub = sub; _page = 0; } });
-                    sx += w + 30;
+                    if (i == _sub) px.TextGlow(texts[i], sx, top, 3, White, Ice, Blue);
+                    else px.Text(texts[i], sx, top, 3, _hover == id ? White : Grey);
+                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, widths[i] + 16, 41), Id = id, Click = () => { _sub = sub; _page = 0; } });
+                    sx += widths[i] + 30;
+                    shownLast = i;
+                }
+                if (shownLast < subTabs.Count - 1)
+                {
+                    int ax = right - arrowW + 12;
+                    px.Text(">", ax, top, 3, _hover == nextSubId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(ax - 8, top - 10, arrowW, 41), Id = nextSubId, Click = () => { _sub = Mathf.Min(subTabs.Count - 1, _sub + 1); _page = 0; } });
                 }
                 top += 44;
             }
@@ -826,22 +858,49 @@ namespace CascadeMenu.Menu.Skins
                 Entry entry = _entries[first + i];
                 int id = 1000 + first + i;
                 int ry = top + i * RowStep;
+                if (entry.Header)
+                {
+                    // Section title: small blue line, not clickable.
+                    px.Text(WavePixels.Fit("- " + (entry.Label ?? string.Empty).ToUpperInvariant() + " -", 3, right - rx), rx, ry + 6, 3, Blue, Cyan);
+                    continue;
+                }
+                bool stepper = entry.Dec != null && entry.Inc != null;
                 bool hovered = _hover == id && entry.Click != null;
                 if (hovered || _flash == id)
                     px.Fill(rx - 12, ry - 6, right - rx + 24, 7 * RowScale + 12, new Color32(Cyan.r, Cyan.g, Cyan.b, (byte)(_flash == id ? 90 : 40)));
                 int x = rx + (hovered ? 10 : 0);
-                int tagW = string.IsNullOrEmpty(entry.Tag) ? 0 : WavePixels.TextWidth(" " + entry.Tag, RowScale);
+                string tagText = string.IsNullOrEmpty(entry.Tag) ? string.Empty : entry.Tag.ToUpperInvariant();
+                int arrow = WavePixels.TextWidth("<", RowScale);
+                int tagW = tagText.Length == 0 ? 0 : WavePixels.TextWidth(" " + tagText, RowScale);
+                if (stepper) tagW += (arrow + 6 * RowScale) * 2;
+                tagW = Mathf.Min(tagW, (right - x) / 2);
                 string label = WavePixels.Fit((entry.Label ?? string.Empty).ToUpperInvariant(), RowScale, right - x - tagW);
-                int w = px.Text(label, x, ry, RowScale, entry.Click != null ? White : Grey);
-                if (!string.IsNullOrEmpty(entry.Tag))
+                int w = px.Text(label, x, ry, RowScale, entry.Click != null || stepper ? White : Grey);
+                int tx = x + w + 6 * RowScale;
+                if (stepper)
                 {
-                    int tx = x + w + 6 * RowScale;
-                    string tag = WavePixels.Fit(entry.Tag.ToUpperInvariant(), RowScale, right - tx);
+                    int decId = 50000 + first + i, incId = 60000 + first + i;
+                    px.Text("<", tx, ry, RowScale, _hover == decId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(tx - 10, ry - 6, arrow + 20, RowStep), Id = decId, Click = entry.Dec });
+                    tx += arrow + 6 * RowScale;
+                    string value = WavePixels.Fit(tagText, RowScale, right - tx - arrow - 6 * RowScale);
+                    int vw = px.Text(value, tx, ry, RowScale, Cyan);
+                    tx += vw + 6 * RowScale;
+                    px.Text(">", tx, ry, RowScale, _hover == incId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(tx - 10, ry - 6, arrow + 20, RowStep), Id = incId, Click = entry.Inc });
+                }
+                else if (tagText.Length > 0)
+                {
+                    string tag = WavePixels.Fit(tagText, RowScale, right - tx);
                     if (entry.TagKind == 1) px.Text(tag, tx, ry, RowScale, Blue, Cyan);
                     else px.Text(tag, tx, ry, RowScale, entry.TagKind == 2 ? Red : Cyan);
                 }
+                // The row itself (left part when it has < >, so the arrows keep their own clicks).
                 if (entry.Click != null)
-                    _hits.Add(new Hit { Box = new RectInt(rx - 12, ry - 6, right - rx + 24, RowStep), Id = id, Click = entry.Click });
+                {
+                    int width = stepper ? Mathf.Max(40, x + w + 4 - (rx - 12)) : right - rx + 24;
+                    _hits.Add(new Hit { Box = new RectInt(rx - 12, ry - 6, width, RowStep), Id = id, Click = entry.Click });
+                }
             }
 
             // Pages.
