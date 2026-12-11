@@ -363,14 +363,8 @@ namespace CascadeMenu.UI
 
             if (_category == "HOME")
             {
-                // The same 7 tabs as every other menu style (Simple tabs).
-                AddCategoryEntry("Movement");
-                AddCategoryEntry("Visual");
-                AddCategoryEntry("Fun");
-                AddCategoryEntry("Client");
-                AddCategoryEntry("Room");
-                AddCategoryEntry("Player");
-                AddCategoryEntry("Settings");
+                // The same main tabs as every other menu style (SimpleTabs).
+                foreach (string name in SimpleTabs.TabNames()) AddCategoryEntry(name);
                 AddCategoryEntry("PropForge");
             }
             else if (_category == "Settings")
@@ -506,6 +500,16 @@ namespace CascadeMenu.UI
                         }
                     });
                 }
+            }
+
+            // A tab with nothing to show here (e.g. Mothership): point to the full menu.
+            if (_currentEntries.Count == 0 && _category != "HOME")
+            {
+                _currentEntries.Add(new PillEntry
+                {
+                    Label = "Open in macOS menu",
+                    OnClick = () => _menu?.SetMenuStyle(0)
+                });
             }
 
             _pageIndex = 0;

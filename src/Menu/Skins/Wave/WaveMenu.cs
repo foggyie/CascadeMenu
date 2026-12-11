@@ -34,9 +34,25 @@ namespace CascadeMenu.Menu.Skins
         private const int RowScale = 4;
         private const int RowStep = 40;
 
-        private static readonly string[] TabNames = { "MOVEMENT", "VISUAL", "FUN", "CLIENT", "ROOM", "PLAYER", "SETTINGS" };
-        private const int RoomTab = 4;
-        private const int SettingsTab = 6;
+        // Main tabs come from SimpleTabs, so every menu style shows the same ones.
+        private static readonly string[] TabNames = BuildTabNames();
+        private static int RoomTab { get { return IndexOf("Room"); } }
+        private static int SettingsTab { get { return IndexOf("Settings"); } }
+
+        private static string[] BuildTabNames()
+        {
+            string[] names = SimpleTabs.TabNames();
+            var upper = new string[names.Length];
+            for (int i = 0; i < names.Length; i++) upper[i] = names[i].ToUpperInvariant();
+            return upper;
+        }
+
+        private static int IndexOf(string name)
+        {
+            for (int i = 0; i < SimpleTabs.Tabs.Length; i++)
+                if (string.Equals(SimpleTabs.Tabs[i].Name, name, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
 
         private static readonly Color32 White = new Color32(240, 240, 240, 255);
         private static readonly Color32 Grey = new Color32(176, 176, 180, 255);
@@ -531,19 +547,9 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         private List<string> SubTabs()
         {
-            var list = new List<string>();
-            if (_tab == RoomTab || _tab == SettingsTab) return list;
-            // Same tab map as every other menu style (SimpleTabs).
-            foreach (string category in SimpleTabs.Tabs[_tab].Categories)
-            {
-                if (ModRegistry.CountIn(category) > 0) list.Add(category);
-            }
-            foreach (string category in ModRegistry.Categories())
-            {
-                if (list.Contains(category) || SimpleTabs.TabOfCategory(category) != _tab) continue;
-                if (ModRegistry.CountIn(category) > 0) list.Add(category);
-            }
-            return list;
+            if (_tab == RoomTab || _tab == SettingsTab) return new List<string>();
+            // The same sub-tabs, in the same order, as every other menu style.
+            return SimpleTabs.SubTabNames(_tab);
         }
 
         private void BuildEntries(List<string> subTabs)
@@ -558,6 +564,15 @@ namespace CascadeMenu.Menu.Skins
                 {
                     foreach (Mod mod in group.Value) AddMod(mod);
                 }
+            }
+            else
+            {
+                // A tab with no mods here (e.g. Mothership): point to the full menu.
+                _entries.Add(new Entry
+                {
+                    Label = "OPEN IN MACOS MENU",
+                    Click = () => _menu.SetMenuStyle(0)
+                });
             }
         }
 

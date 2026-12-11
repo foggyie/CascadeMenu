@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CascadeMenu.UI;
+using CascadeMenu.Mods.Core;
 
 namespace CascadeMenu.Menu
 {
@@ -35,7 +36,7 @@ namespace CascadeMenu.Menu
             {
                 Name = "Visual", Subtitle = "ESP, overlays, world and shaders", Icon = CascadeIcon.Eye,
                 Pages = new[] { "Visual", "World", "Overlays" },
-                Categories = new[] { "Visual", "Overlays", "World" }
+                Categories = new[] { "Visual", "World", "Overlays" }
             },
             new Tab
             {
@@ -74,6 +75,36 @@ namespace CascadeMenu.Menu
                 Categories = new string[0]
             },
         };
+
+        /// <summary>The main tab names in order, shared by every menu style.</summary>
+        internal static string[] TabNames()
+        {
+            var names = new string[Tabs.Length];
+            for (int i = 0; i < Tabs.Length; i++) names[i] = Tabs[i].Name;
+            return names;
+        }
+
+        /// <summary>
+        /// The sub-tab names of one main tab, in display order, the same on every
+        /// menu style. These are the mod categories this tab holds that have at
+        /// least one mod right now (Room, Settings and Mothership have none).
+        /// </summary>
+        internal static List<string> SubTabNames(int tabIndex)
+        {
+            var list = new List<string>();
+            if (tabIndex < 0 || tabIndex >= Tabs.Length) return list;
+            foreach (string category in Tabs[tabIndex].Categories)
+            {
+                if (!list.Contains(category) && ModRegistry.CountIn(category) > 0) list.Add(category);
+            }
+            // Any discovered category that maps here but was not listed above.
+            foreach (string category in ModRegistry.Categories())
+            {
+                if (list.Contains(category) || TabOfCategory(category) != tabIndex) continue;
+                if (ModRegistry.CountIn(category) > 0) list.Add(category);
+            }
+            return list;
+        }
 
         /// <summary>The tab (by index) a mod category belongs to; leftovers go to Fun. -1 = never shown.</summary>
         internal static int TabOfCategory(string category)
