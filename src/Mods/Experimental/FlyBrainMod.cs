@@ -57,7 +57,6 @@ namespace CascadeMenu.Mods.Experimental
         private float _turnSpeed = 140f;
         private float _jump = 6.5f;
         private int _port = 47811;
-        private bool _turnView = true;   // so the body faces where the fly goes (and the arms look right)
 
         // Senses (relative to the fly's heading; sector 0 straight ahead, going clockwise).
         private readonly float[] _size = new float[Sectors];
@@ -117,9 +116,14 @@ namespace CascadeMenu.Mods.Experimental
                 30f, 360f, () => _turnSpeed, v => _turnSpeed = v, v => Mathf.RoundToInt(v) + "°/s"));
             AddSetting(ModSetting.Slider("jump", "Escape jump", "How hard the giant-fiber escape jump launches you",
                 0f, 14f, () => _jump, v => _jump = v, v => v.ToString("0.0")));
-            AddSetting(ModSetting.Toggle("view", "Turn my view (PC)",
-                "On PC, turn the camera with the fly. Off: the fly walks its own way while you look around (always off in VR)",
-                () => _turnView, v => _turnView = v));
+            AddSetting(ModSetting.Toggle("head", "Fly moves the head (PC)",
+                "The fly turns the gorilla's head itself: looks where it goes, watches its target or the threat, and glances around like a fly. The body follows the head (never in VR)",
+                () => _headMoves, v => { _headMoves = v; if (!v) RestorePitch(); }));
+            AddSetting(ModSetting.Dropdown("camera", "Follow camera (PC)",
+                "Its own camera following the gorilla: chase, side, slow orbit or overhead (great for watching the path finding)",
+                CameraNames, () => _cameraMode, v => { _cameraMode = v; if (v == 0) StopFollowCamera(); }));
+            AddSetting(ModSetting.Slider("camDistance", "Camera distance", "How far the follow camera stays",
+                1.5f, 8f, () => _cameraDistance, v => _cameraDistance = v, v => v.ToString("0.0") + " m"));
             AddSetting(ModSetting.Toggle("arms", "Move arms",
                 "The gorilla's arms walk (plant, push, swing), flap while flying and rest on the ground. Everyone sees it",
                 () => _animateArms, v => { _animateArms = v; if (!v) ReleaseArms(); }));
@@ -151,6 +155,9 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
             AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
             AddSetting(ModSetting.Info("looking", "Looking at", "Who it is focused on (or the strongest thing it sees), how far and which way", LookingText));
+            AddSetting(ModSetting.Info("headInfo", "Head", "What the fly is doing with the gorilla's head",
+                () => !Enabled ? "-" : !_headMoves ? "off" : UnityEngine.XR.XRSettings.isDeviceActive ? "VR: your head" :
+                    _lookingWhere + " · turned " + Mathf.RoundToInt(_lookYawOffset) + "° · tilt " + Mathf.RoundToInt(-_pitchShown) + "°"));
             AddSetting(ModSetting.Info("pathInfo", "Path", "How it is getting to who it's after", PathText));
             AddSetting(ModSetting.Info("trees", "Trees", "Swinging on branches and leaping gaps", TreeText));
             AddSetting(ModSetting.Info("commands", "Body", "What the brain is telling the body right now, and how fast it is going", CommandsText));
@@ -160,8 +167,8 @@ namespace CascadeMenu.Mods.Experimental
 
         public override void OnEnable()
         {
-            Transform head = ModKit.Head;
-            _yaw = head != null ? head.eulerAngles.y : 0f;
+            Vector3 facing = GorillaFacing(0f);
+            _yaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
             Array.Clear(_prevSize, 0, Sectors);
             _forward = _turn = 0f;
             _jumpNow = false;
@@ -185,6 +192,8 @@ namespace CascadeMenu.Mods.Experimental
             CloseLink();
             ReleaseArms();
             ClearSight();
+            StopFollowCamera();
+            RestorePitch();
             if (_ghosting) StopGhost();
             _climbing = false;
             _swinging = false;
@@ -206,6 +215,8 @@ namespace CascadeMenu.Mods.Experimental
                 _pausedPublic = true;
                 ReleaseArms();
                 ClearSight();
+                StopFollowCamera();
+                RestorePitch();
                 if (_ghosting) StopGhost();   // never noclip in a public lobby
                 return;
             }
@@ -243,7 +254,9 @@ namespace CascadeMenu.Mods.Experimental
             if (_pausedPublic) return;
             GTPlayer player = ModKit.Player;
             if (player == null) return;
-            UpdateArms(player, Mathf.Clamp(Time.deltaTime, 0.0001f, 0.1f));
+            float dt = Mathf.Clamp(Time.deltaTime, 0.0001f, 0.1f);
+            UpdateArms(player, dt);
+            UpdateFollowCamera(player, dt);
         }
 
         /// <summary>Private room or not in a room at all. Public lobbies: paused.</summary>
@@ -655,15 +668,8 @@ namespace CascadeMenu.Mods.Experimental
                 body.linearVelocity = new Vector3(v.x, Mathf.Max(v.y, 0f) + _jump, v.z) + heading * (_jump * 0.4f);
             }
 
-            // PC only: let the camera follow the fly's heading.
-            if (_turnView && !UnityEngine.XR.XRSettings.isDeviceActive && player.turnParent != null)
-            {
-                Transform head = ModKit.Head;
-                float current = head != null ? head.eulerAngles.y : _yaw;
-                float delta = Mathf.DeltaAngle(current, _yaw);
-                Vector3 pivot = head != null ? head.position : player.transform.position;
-                player.turnParent.transform.RotateAround(pivot, Vector3.up, Mathf.Clamp(delta, -_turnSpeed * dt, _turnSpeed * dt));
-            }
+            // PC: the fly moves the gorilla's head (and with it the body).
+            UpdateHead(player, dt);
         }
 
         /// <summary>

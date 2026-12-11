@@ -103,7 +103,7 @@ namespace CascadeMenu.Mods.Experimental
                 }
             }
 
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             float scale = Mathf.Max(0.05f, player.scale);
             Vector3 chest = head - Vector3.up * 0.3f * scale;
@@ -257,7 +257,7 @@ namespace CascadeMenu.Mods.Experimental
 
             float now = Time.unscaledTime;
             float scale = Mathf.Max(0.05f, player.scale);
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 v = body.linearVelocity;
 
@@ -363,7 +363,7 @@ namespace CascadeMenu.Mods.Experimental
         private static bool InsideSomething(GTPlayer player)
         {
             float scale = Mathf.Max(0.05f, player.scale);
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 bottom = head - Vector3.up * 0.7f * scale;
             return Physics.CheckCapsule(bottom, head, 0.3f * scale, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -372,7 +372,7 @@ namespace CascadeMenu.Mods.Experimental
         /// <summary>Ghost flight: straight at the goal through anything, no gravity.</summary>
         private void Ghost(GTPlayer player, Rigidbody body, float dt)
         {
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 to = (_hasNav ? _navPoint : head) - head;
             Vector3 want;

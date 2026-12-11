@@ -72,7 +72,7 @@ namespace CascadeMenu.Mods.Experimental
             if (!going) return;
 
             float scale = Mathf.Max(0.05f, player.scale);
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 goal = GoalDirection(head);
 
@@ -147,7 +147,7 @@ namespace CascadeMenu.Mods.Experimental
             if (!_swinging) return false;
             float now = Time.unscaledTime;
             float scale = Mathf.Max(0.05f, player.scale);
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 goal = GoalDirection(head);
 
@@ -187,7 +187,7 @@ namespace CascadeMenu.Mods.Experimental
                 if (body != null)
                 {
                     float scale = Mathf.Max(0.05f, player.scale);
-                    Transform headT = ModKit.Head;
+                    Transform headT = GorillaHead;
                     Vector3 goal = GoalDirection(headT != null ? headT.position : player.transform.position);
                     body.linearVelocity += goal * (1.8f * scale) + Vector3.up * (1.2f * scale);
                 }

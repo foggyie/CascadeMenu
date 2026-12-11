@@ -87,7 +87,7 @@ namespace CascadeMenu.Mods.Experimental
                 _lastBodyPos = player.transform.position;
             }
 
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 body = player.transform.position;
             // Real speed from the physics body (the transform can lag a frame behind).
@@ -99,9 +99,10 @@ namespace CascadeMenu.Mods.Experimental
 
             // The gorilla's body faces where the head looks, not where the fly walks:
             // put the hands in front of the body, or they end up beside or behind it.
-            Vector3 forward = headT != null ? headT.forward : Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            // The gorilla model's own facing is the truest "front".
+            Vector3 forward = rig.transform.forward;
             forward.y = 0f;
-            if (forward.sqrMagnitude < 0.001f) forward = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            if (forward.sqrMagnitude < 0.001f) forward = GorillaFacing(_yaw);
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float scale = Mathf.Max(0.05f, player.scale);
@@ -361,7 +362,7 @@ namespace CascadeMenu.Mods.Experimental
             if (!going) { _avoidState = "clear"; return; }
 
             float scale = Mathf.Max(0.05f, player.scale);
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 chest = head - Vector3.up * 0.3f * scale;
             Vector3 feet = chest;
@@ -458,7 +459,7 @@ namespace CascadeMenu.Mods.Experimental
             if (_targetLine == null) _targetLine = NewLine("CascadeFly_Target", 0.02f);
             if (_headingLine == null) _headingLine = NewLine("CascadeFly_Heading", 0.03f);
 
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             Vector3 eye = (headT != null ? headT.position : player.transform.position) - Vector3.up * 0.15f;
             Color seen = _chase ? new Color(0.2f, 0.9f, 1f) : new Color(1f, 0.25f, 0.2f);
             for (int s = 0; s < Sectors; s++)
@@ -530,7 +531,7 @@ namespace CascadeMenu.Mods.Experimental
         private string LookingText()
         {
             if (!Enabled) return "-";
-            Transform headT = ModKit.Head;
+            Transform headT = GorillaHead;
             if (headT == null) return "-";
             VRRig focus = _target != null && _target.gameObject.activeInHierarchy && _chase ? _target : null;
             if (focus != null)
