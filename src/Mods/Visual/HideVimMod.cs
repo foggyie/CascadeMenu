@@ -5,6 +5,7 @@ using CascadeMenu.Mods.Core;
 using GorillaTagScripts.Subscription;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CascadeMenu.Mods.Visual
 {
@@ -20,11 +21,20 @@ namespace CascadeMenu.Mods.Visual
     {
         private static readonly Regex Words = new Regex(@"\bVIM\b|APPRECIATION", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        // Scene objects: the VIM Week build in City (City_Pretty/12_11_VIM_Week/...),
+        // VIM signs, logos, stripes, neon, confetti, snow globes.
+        private static readonly Regex EventGroup = new Regex(@"VIM_?Week|\d+_\d+_VIM", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex VimName = new Regex(@"(^|[_ ]|For)VIM([_ A-Z]|$)", RegexOptions.CultureInvariant);
+        // Never these: they run game areas (VIM experiences, zone triggers) rather than decorate.
+        private static readonly Regex Keep = new Regex(@"Experience|Exp\d|Trigger|Zone|Detector|Manager|Dig", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         private readonly List<GameObject> _hiddenObjects = new List<GameObject>();
         private readonly List<Behaviour> _hiddenBehaviours = new List<Behaviour>();
         private readonly List<Renderer> _hiddenRenderers = new List<Renderer>();
         private float _nextScan;
         private bool _signs = true;
+        private bool _decor = true;
+        private float _nextDecorScan;
         private int _found;
 
         public HideVimMod()
@@ -34,12 +44,16 @@ namespace CascadeMenu.Mods.Visual
             AddSetting(ModSetting.Toggle("signs", "Hide signs too",
                 "Also hide world text that mentions VIM or appreciation week",
                 () => _signs, v => { _signs = v; if (Enabled) { RestoreAll(); _nextScan = 0f; } }));
+            AddSetting(ModSetting.Toggle("decor", "Hide VIM Week decorations",
+                "The VIM Week area in City, VIM signs, logos, stripes and confetti",
+                () => _decor, v => { _decor = v; if (Enabled) { RestoreAll(); _nextScan = 0f; _nextDecorScan = 0f; } }));
             AddSetting(ModSetting.Info("found", "Hidden", "How many VIM pieces are hidden", () => _found + " things"));
         }
 
         public override void OnEnable()
         {
             _nextScan = 0f;
+            _nextDecorScan = 0f;
         }
 
         public override void OnDisable()
@@ -83,6 +97,18 @@ namespace CascadeMenu.Mods.Visual
                 }
             }
 
+            if (_decor && Time.unscaledTime >= _nextDecorScan)
+            {
+                // Walking every scene object is slow-ish: not every scan.
+                _nextDecorScan = Time.unscaledTime + 6f;
+                for (int i = 0; i < SceneManager.sceneCount; i++)
+                {
+                    Scene scene = SceneManager.GetSceneAt(i);
+                    if (!scene.isLoaded) continue;
+                    foreach (GameObject root in scene.GetRootGameObjects()) HideDecor(root.transform, false);
+                }
+            }
+
             if (!_signs) return;
             foreach (TMP_Text text in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
             {
@@ -94,6 +120,28 @@ namespace CascadeMenu.Mods.Visual
                 text.enabled = false;
                 _hiddenBehaviours.Add(text);
             }
+        }
+
+        /// <summary>
+        /// Walks the scene. A VIM Week group is hidden whole (or, when it is too big
+        /// to switch off safely, piece by piece); other VIM pieces one by one.
+        /// </summary>
+        private void HideDecor(Transform t, bool insideEvent)
+        {
+            if (!t.gameObject.activeSelf || IsOurs(t)) return;
+            string name = t.name;
+            bool eventGroup = EventGroup.IsMatch(name);
+            bool vimPiece = VimName.IsMatch(name) && !Keep.IsMatch(name);
+            if (eventGroup || vimPiece || (insideEvent && !Keep.IsMatch(name)))
+            {
+                if (IsSafeToHide(t.gameObject))
+                {
+                    Hide(t.gameObject);
+                    return;
+                }
+                insideEvent |= eventGroup;
+            }
+            for (int i = 0; i < t.childCount; i++) HideDecor(t.GetChild(i), insideEvent);
         }
 
         private void HideWhole<T>(T[] found) where T : Component
