@@ -77,12 +77,48 @@ namespace CascadeMenu.Mods.Fun
                 // Halfway between the screen and its text, toward the text's side.
                 Vector3 lift = seed.Normal * (side * Mathf.Clamp(best * 0.5f, 0.0003f, 0.0015f));
                 bool flip = side < 0f;
+                // Pieces that could be screen: same facing, same plane, screen colour.
+                var possible = new List<Tri>();
                 foreach (Tri t in tris)
                 {
-                    if (Vector3.Dot(t.Normal, seed.Normal) < 0.95f) continue;                 // same facing
-                    if (Mathf.Abs(Vector3.Dot(t.A - seed.A, seed.Normal)) > 0.03f) continue;   // same plane
-                    if (Distance(t.Color, seed.Color) > 0.14f) continue;                       // same colour
+                    if (Vector3.Dot(t.Normal, seed.Normal) < 0.95f) continue;
+                    if (Mathf.Abs(Vector3.Dot(t.A - seed.A, seed.Normal)) > 0.02f) continue;
+                    if (!ScreenColour(t.Color, seed.Color)) continue;
                     if ((t.Center - point).sqrMagnitude > 4f) continue;
+                    possible.Add(t);
+                }
+
+                // Only the pieces joined to the one under the text: never a
+                // same-coloured stand, ledge or a different board on the same mesh.
+                var byCorner = new Dictionary<long, List<int>>();
+                for (int i = 0; i < possible.Count; i++)
+                {
+                    AddCorner(byCorner, possible[i].A, i);
+                    AddCorner(byCorner, possible[i].B, i);
+                    AddCorner(byCorner, possible[i].C, i);
+                }
+                var picked = new List<Tri>();
+                var seen = new bool[possible.Count];
+                var queue = new Queue<int>();
+                int start = possible.IndexOf(seed);
+                if (start < 0) continue;
+                seen[start] = true;
+                queue.Enqueue(start);
+                float area = 0f;
+                while (queue.Count > 0)
+                {
+                    Tri t = possible[queue.Dequeue()];
+                    picked.Add(t);
+                    area += Vector3.Cross(t.B - t.A, t.C - t.A).magnitude * 0.5f;
+                    Neighbours(byCorner, t.A, seen, queue);
+                    Neighbours(byCorner, t.B, seen, queue);
+                    Neighbours(byCorner, t.C, seen, queue);
+                }
+                // Too small to be a board: a key or a button label.
+                if (area < 0.012f) return Result.Failed;
+
+                foreach (Tri t in picked)
+                {
                     int at = vertices.Count;
                     vertices.Add(t.A + lift);
                     vertices.Add(t.B + lift);
@@ -235,6 +271,45 @@ namespace CascadeMenu.Mods.Fun
             float v = (d00 * d12 - d01 * d02) / denom;
             const float slack = 0.02f;
             return u >= -slack && v >= -slack && u + v <= 1f + slack;
+        }
+
+        /// <summary>The same colour, or a lighter/darker shade of a coloured screen (a title strip).</summary>
+        private static bool ScreenColour(Color c, Color screen)
+        {
+            if (Distance(c, screen) <= 0.12f) return true;
+            float h1, s1, v1, h2, s2, v2;
+            Color.RGBToHSV(c, out h1, out s1, out v1);
+            Color.RGBToHSV(screen, out h2, out s2, out v2);
+            if (s1 < 0.35f || s2 < 0.35f || v1 < 0.12f || v2 < 0.12f) return false;
+            float dh = Mathf.Abs(h1 - h2);
+            dh = Mathf.Min(dh, 1f - dh);
+            return dh < 0.04f;
+        }
+
+        private static long CornerKey(Vector3 p)
+        {
+            long x = Mathf.RoundToInt(p.x * 500f), y = Mathf.RoundToInt(p.y * 500f), z = Mathf.RoundToInt(p.z * 500f);
+            return (x * 73856093L) ^ (y * 19349663L) ^ (z * 83492791L);
+        }
+
+        private static void AddCorner(Dictionary<long, List<int>> map, Vector3 p, int index)
+        {
+            long key = CornerKey(p);
+            List<int> list;
+            if (!map.TryGetValue(key, out list)) map[key] = list = new List<int>(4);
+            list.Add(index);
+        }
+
+        private static void Neighbours(Dictionary<long, List<int>> map, Vector3 p, bool[] seen, Queue<int> queue)
+        {
+            List<int> list;
+            if (!map.TryGetValue(CornerKey(p), out list)) return;
+            foreach (int i in list)
+            {
+                if (seen[i]) continue;
+                seen[i] = true;
+                queue.Enqueue(i);
+            }
         }
 
         private static float Distance(Color a, Color b)

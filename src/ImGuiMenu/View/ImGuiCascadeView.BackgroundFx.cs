@@ -342,8 +342,8 @@ namespace CascadeMenu.ImGuiMenu
         }
 
         // -----------------------------------------------------------------
-        // Particles: drifting dots joined by faint lines; the cursor links to
-        // the nearby ones and nudges them away.
+        // Particles: drifting dots joined by faint lines; the cursor nudges
+        // the nearby ones away.
         // -----------------------------------------------------------------
         private void DrawParticles(ImDrawListPtr draw, NVec2 min, NVec2 size, float step, float strength, Color a, Color b)
         {
@@ -378,17 +378,7 @@ namespace CascadeMenu.ImGuiMenu
                     draw.AddLine(min + _dotPos[i], min + _dotPos[j], FxColor(Color.Lerp(a, b, (i % 5) / 4f), alpha), 1f);
                 }
             }
-            if (_fxHasCursor)
-            {
-                for (int i = 0; i < FxDots; i++)
-                {
-                    float dist = NVec2.Distance(_dotPos[i], _fxCursor);
-                    if (dist >= reach) continue;
-                    float alpha = (1f - dist / reach) * (0.45f + 0.4f * _fxMotion) * strength;
-                    draw.AddLine(min + _fxCursor, min + _dotPos[i], FxColor(Color.Lerp(b, Color.white, 0.3f), alpha), 1.2f);
-                }
-                SoftCircle(draw, min + _fxCursor, 26f + 20f * _fxMotion, b, 0.35f * strength, 6);
-            }
+            // (No glow or lines at the cursor: the dots just move out of its way.)
             for (int i = 0; i < FxDots; i++)
             {
                 Color c = Color.Lerp(a, Color.white, 0.35f);

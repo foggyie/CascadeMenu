@@ -301,7 +301,10 @@ namespace CascadeMenu.Mods.Fun
                 if (anchor == null) continue;
                 if (Plugin.Root != null && anchor.IsChildOf(Plugin.Root.transform)) continue;
                 if (anchor.GetComponentInParent<VRRig>() != null) continue;
-                if (computerTransform != null && Vector3.Distance(anchor.position, computerTransform.position) < 0.6f) continue;
+                // The computer, its keyboard and buttons are never coloured.
+                bool main = important.Contains(anchor);
+                if (computerTransform != null && Vector3.Distance(anchor.position, computerTransform.position) < (main ? 0.6f : 1.6f)) continue;
+                if (!main && IsButton(anchor)) continue;
 
                 Vector3 point = anchor.position;
                 var rect = anchor as RectTransform;
@@ -310,9 +313,29 @@ namespace CascadeMenu.Mods.Fun
                 int before = _panels.Count;
                 BoardScreenTracer.Result result = BoardScreenTracer.Trace(point, renderers, computerRenderer, done, material, _panels);
                 for (int i = before; i < _panels.Count; i++) _panels[i].SetActive(visible);
-                if (result == BoardScreenTracer.Result.Failed && important.Contains(anchor)) untraced.Add(anchor);
+                if (result == BoardScreenTracer.Result.Failed && main) untraced.Add(anchor);
             }
             if (untraced.Count > 0) BuildRectPanels(untraced, computerTransform);
+        }
+
+        /// <summary>A key or button label (anything a hand presses), checked a few parents up.</summary>
+        private static bool IsButton(Transform t)
+        {
+            for (int depth = 0; t != null && depth < 4; depth++, t = t.parent)
+            {
+                foreach (MonoBehaviour b in t.GetComponents<MonoBehaviour>())
+                {
+                    if (b == null) continue;
+                    for (Type type = b.GetType(); type != null && type != typeof(MonoBehaviour); type = type.BaseType)
+                    {
+                        string name = type.Name;
+                        if (name.IndexOf("Button", StringComparison.Ordinal) >= 0 ||
+                            name.IndexOf("Key", StringComparison.Ordinal) >= 0 ||
+                            name.IndexOf("Touch", StringComparison.Ordinal) >= 0) return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /// <summary>
