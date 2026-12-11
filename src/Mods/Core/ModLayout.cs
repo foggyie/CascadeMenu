@@ -122,7 +122,6 @@ namespace CascadeMenu.Mods.Core
             Put("Game", "Gadgets", null, "InstantPlatformGadgetMod", "NetworkTriggersMod");
             Put("Game", "Built-in", null, "FreezeMovementMod", "SwimAnywhereMod", "TagReachMod", "SitOutMod");
             Put("Game", "Master", null, "MasterTagTargetGunMod", "MasterHitTargetsMod", "MasterRoomAccessMod", "MasterTagAllMod", "MasterUntagAllMod", "MasterRestartRoundMod", "MasterSwitchModeMod", "MasterTagCooldownMod");
-            Put("World", "Events", null, "TurkeyHuntMod", "TurkeyEspMod");
 
             // ---- Performance --------------------------------------------------
             Put("Tools", "Performance", "Graphics",
