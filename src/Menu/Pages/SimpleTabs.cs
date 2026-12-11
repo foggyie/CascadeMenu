@@ -8,7 +8,7 @@ namespace CascadeMenu.Menu
     /// <summary>
     /// Simple tabs (Settings → Appearance → Simple tabs, on by default): every
     /// menu style shows the same main tabs — Movement, Visual, Fun, Client,
-    /// Room, Enabled, Player, Settings, Mothership — and the old pages become sub-tabs inside them.
+    /// Room, Enabled, Player, Settings, Mothership, Experimental — and the old pages become sub-tabs inside them.
     /// The old pages stay in the list (hidden) so links to them keep working.
     /// </summary>
     internal static class SimpleTabs
@@ -83,6 +83,12 @@ namespace CascadeMenu.Menu
                 Name = "Mothership", Subtitle = "Gorilla Tag's own account backend", Icon = CascadeIcon.Cube,
                 Pages = new[] { "Mothership" },
                 Categories = new string[0]
+            },
+            new Tab
+            {
+                Name = "Experimental", Subtitle = "Odd experiments (private lobbies only)", Icon = CascadeIcon.Bolt,
+                Pages = new[] { "Experimental" },
+                Categories = new[] { "Experimental" }
             },
         };
 

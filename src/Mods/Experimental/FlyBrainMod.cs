@@ -1,0 +1,428 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Player;
+using GorillaLocomotion;
+using UnityEngine;
+
+namespace CascadeMenu.Mods.Experimental
+{
+    /// <summary>
+    /// Fly Brain Plays: a fruit fly's brain drives your gorilla.
+    ///
+    /// Every frame the mod turns what the gorilla "sees" into the kind of
+    /// signals a fly's eyes send: the world around you is split into 8
+    /// slices like a fly's all-round vision, and for each slice it measures
+    /// how big the nearest player looks, how fast they are growing (looming,
+    /// the fly's "something is about to hit me" signal) and how close the
+    /// nearest wall is. A brain turns that into walk / turn / jump, which the
+    /// mod plays as gorilla movement.
+    ///
+    /// Two brains:
+    /// - Built-in fly reflexes: a small hand-made copy of the fly circuits
+    ///   for looming escape (the giant fiber jump), turning away from threats
+    ///   and fixating on small moving things. Always available.
+    /// - Fly brain program: tools\flybrain\flybrain.py, running on this PC.
+    ///   It can run the real fly connectome (every neuron of the fruit fly
+    ///   brain from FlyWire) as a spiking model. They talk over UDP on this
+    ///   machine only (127.0.0.1); nothing leaves the PC.
+    ///
+    /// Private rooms only (or when not in a room): in a public lobby it
+    /// pauses, because a bot moving your gorilla there gets you reported.
+    /// </summary>
+    [PluginToggleable]
+    [ModCategory("Experimental")]
+    public sealed class FlyBrainMod : Mod
+    {
+        private const int Sectors = 8;
+        private static readonly string[] BrainNames = { "Built-in fly reflexes", "Fly brain program (tools\\flybrain)" };
+        private static readonly string[] MoodNames = { "Auto (run if not it, chase if it)", "Always run away", "Always chase" };
+
+        private int _brain;
+        private int _mood;
+        private float _speed = 4f;
+        private float _turnSpeed = 140f;
+        private float _jump = 6.5f;
+        private int _port = 47811;
+        private bool _turnView;
+
+        // Senses (relative to the fly's heading; sector 0 straight ahead, going clockwise).
+        private readonly float[] _size = new float[Sectors];
+        private readonly float[] _loom = new float[Sectors];
+        private readonly float[] _wall = new float[Sectors];
+        private readonly float[] _prevSize = new float[Sectors];
+        private bool _chase;
+        private bool _grounded;
+
+        // Motor commands, from whichever brain.
+        private float _forward, _turn;
+        private bool _jumpNow;
+        private float _yaw;
+        private float _lastJump;
+        private string _lastBrainActivity = "-";
+
+        // External brain link.
+        private UdpClient _udp;
+        private IPEndPoint _brainEnd;
+        private float _lastReply = -100f;
+        private float _nextSend;
+
+        private bool _pausedPublic;
+        private float _nextSense;
+
+        public FlyBrainMod()
+        {
+            Name = "Fly Brain Plays";
+            isToggle = true;
+
+            AddSetting(ModSetting.Dropdown("brain", "Brain",
+                "Built-in reflexes work right away. The program can run the real fly connectome (see tools\\flybrain\\README.md)",
+                BrainNames, () => _brain, v => { _brain = v; CloseLink(); }));
+            AddSetting(ModSetting.Dropdown("mood", "Goal",
+                "What other gorillas mean to the fly: a threat to escape or a target to chase",
+                MoodNames, () => _mood, v => _mood = v));
+            AddSetting(ModSetting.Slider("speed", "Walk speed", "Top speed when the brain says walk",
+                1f, 9f, () => _speed, v => _speed = v, v => v.ToString("0.0") + " m/s"));
+            AddSetting(ModSetting.Slider("turn", "Turn speed", "How fast the fly turns",
+                30f, 360f, () => _turnSpeed, v => _turnSpeed = v, v => Mathf.RoundToInt(v) + "°/s"));
+            AddSetting(ModSetting.Slider("jump", "Escape jump", "How hard the giant-fiber escape jump launches you",
+                0f, 14f, () => _jump, v => _jump = v, v => v.ToString("0.0")));
+            AddSetting(ModSetting.Toggle("view", "Turn my view (PC)",
+                "On PC, turn the camera with the fly. Off: the fly walks its own way while you look around (always off in VR)",
+                () => _turnView, v => _turnView = v));
+            AddSetting(ModSetting.Slider("port", "Program port", "UDP port the fly brain program listens on (it answers on the next one)",
+                1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); }, v => Mathf.RoundToInt(v).ToString()));
+            AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
+            AddSetting(ModSetting.Info("senses", "Fly eyes", "Looming per direction (front, right, back, left)", Senses));
+        }
+
+        public override void OnEnable()
+        {
+            Transform head = ModKit.Head;
+            _yaw = head != null ? head.eulerAngles.y : 0f;
+            Array.Clear(_prevSize, 0, Sectors);
+            _forward = _turn = 0f;
+            _jumpNow = false;
+            _pausedPublic = false;
+            _lastBrainActivity = "-";
+        }
+
+        public override void OnDisable()
+        {
+            CloseLink();
+        }
+
+        // ------------------------------------------------------------------
+
+        public override void Update()
+        {
+            string why;
+            if (!Allowed(out why))
+            {
+                if (!_pausedPublic) ModKit.Notify("Fly Brain", why);
+                _pausedPublic = true;
+                return;
+            }
+            if (_pausedPublic)
+            {
+                _pausedPublic = false;
+                ModKit.Notify("Fly Brain", "Private room: the fly is back in control");
+            }
+
+            GTPlayer player = ModKit.Player;
+            if (player == null) return;
+            float dt = Time.deltaTime;
+
+            if (Time.unscaledTime >= _nextSense)
+            {
+                _nextSense = Time.unscaledTime + 1f / 30f;
+                Sense(player, 1f / 30f);
+                if (_brain == 1) Exchange();
+                if (_brain == 0 || Time.unscaledTime - _lastReply > 1f) Reflexes();
+            }
+            Act(player, dt);
+        }
+
+        /// <summary>Private room or not in a room at all. Public lobbies: paused.</summary>
+        private static bool Allowed(out string why)
+        {
+            why = null;
+            NetworkSystem net = NetworkSystem.Instance;
+            if (net == null || !net.InRoom) return true;
+            Photon.Realtime.Room room = Photon.Pun.PhotonNetwork.CurrentRoom;
+            if (room != null && !room.IsVisible) return true;
+            why = "Paused: public lobby. Fly Brain only plays in private rooms";
+            return false;
+        }
+
+        // ------------------------------------------------------------------
+        // Eyes
+        // ------------------------------------------------------------------
+
+        private void Sense(GTPlayer player, float step)
+        {
+            Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
+            _grounded = player.BodyOnGround;
+            Array.Clear(_size, 0, Sectors);
+
+            GorillaTagManager game = GorillaGameManager.instance as GorillaTagManager;
+            NetPlayer local = PlayerActions.LocalPlayer();
+            bool iAmIt = game != null && local != null && game.LocalIsTagged(local);
+            _chase = _mood == 2 || (_mood == 0 && iAmIt);
+
+            List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+            foreach (VRRig rig in rigs)
+            {
+                if (rig == null || !rig.gameObject.activeInHierarchy) continue;
+                // Chasing: only players still to tag matter. Running: only taggers (or everyone outside tag games).
+                bool theyAreIt = game != null && rig.Creator != null && game.LocalIsTagged(rig.Creator);
+                if (game != null && (_chase ? theyAreIt : !theyAreIt)) continue;
+
+                Vector3 to = rig.transform.position - me;
+                float distance = to.magnitude;
+                if (distance < 0.05f || distance > 40f) continue;
+                int sector = SectorOf(to);
+                // Angular size of a gorilla (~0.5 m across), 0..1.
+                float size = Mathf.Clamp01(2f * Mathf.Atan(0.25f / distance) / Mathf.PI * 4f);
+                if (size > _size[sector]) _size[sector] = size;
+            }
+            for (int s = 0; s < Sectors; s++)
+            {
+                // Looming: how fast it grows, per second (only growth counts).
+                _loom[s] = Mathf.Clamp01(Mathf.Max(0f, _size[s] - _prevSize[s]) / step * 0.5f);
+                _prevSize[s] = _size[s];
+
+                // Walls: 1 = touching, 0 = nothing within 4 m.
+                Vector3 dir = Quaternion.Euler(0f, _yaw + s * 45f, 0f) * Vector3.forward;
+                RaycastHit hit;
+                _wall[s] = Physics.Raycast(me, dir, out hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    ? 1f - hit.distance / 4f : 0f;
+            }
+        }
+
+        private int SectorOf(Vector3 to)
+        {
+            float angle = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - _yaw;
+            angle = Mathf.Repeat(angle + 22.5f, 360f);
+            return Mathf.Clamp((int)(angle / 45f), 0, Sectors - 1);
+        }
+
+        // ------------------------------------------------------------------
+        // Built-in brain: fly reflex circuits
+        // ------------------------------------------------------------------
+
+        private void Reflexes()
+        {
+            // Left/right halves of the eyes (sector 0 = front, 2 = right, 6 = left).
+            float loomLeft = _loom[5] + _loom[6] + _loom[7];
+            float loomRight = _loom[1] + _loom[2] + _loom[3];
+            float loomAll = 0f, maxSize = 0f;
+            for (int s = 0; s < Sectors; s++) { loomAll += _loom[s]; maxSize = Mathf.Max(maxSize, _size[s]); }
+
+            if (!_chase)
+            {
+                // Looming escape: LPLC2-like detectors → giant fiber → jump away.
+                _jumpNow = loomAll > 0.55f;
+                // Turn away from the side that looms more, walk faster the bigger the threat.
+                float threatLeft = loomLeft + _size[5] + _size[6] + _size[7];
+                float threatRight = loomRight + _size[1] + _size[2] + _size[3];
+                _turn = Mathf.Clamp((threatLeft - threatRight) * 2f, -1f, 1f);
+                if (_size[0] > 0.05f || _loom[0] > 0.05f) _turn = threatLeft >= threatRight ? 1f : -1f;
+                _forward = Mathf.Clamp01(0.35f + maxSize * 3f + loomAll);
+            }
+            else
+            {
+                // Object fixation: turn toward the biggest target, walk at it, jump when close.
+                int best = -1;
+                float bestSize = 0.02f;
+                for (int s = 0; s < Sectors; s++) if (_size[s] > bestSize) { bestSize = _size[s]; best = s; }
+                if (best < 0)
+                {
+                    _turn = 0.35f;        // nothing seen: search by circling
+                    _forward = 0.5f;
+                }
+                else
+                {
+                    float angle = best <= 4 ? best * 45f : (best - 8) * 45f;
+                    _turn = Mathf.Clamp(angle / 90f, -1f, 1f);
+                    _forward = Mathf.Abs(angle) <= 45f ? 1f : 0.3f;
+                }
+                _jumpNow = bestSize > 0.35f && best == 0;
+            }
+
+            // Walls ahead: steer to the more open side.
+            if (_wall[0] > 0.6f)
+            {
+                _turn = _wall[1] + _wall[2] < _wall[6] + _wall[7] ? 1f : -1f;
+                _forward = Mathf.Min(_forward, 0.25f);
+            }
+            if (_brain == 0)
+                _lastBrainActivity = _chase ? "chasing (fixation)" : (_jumpNow ? "escape jump!" : loomAll > 0.05f ? "looming: turning away" : "wandering");
+        }
+
+        // ------------------------------------------------------------------
+        // Body
+        // ------------------------------------------------------------------
+
+        private void Act(GTPlayer player, float dt)
+        {
+            _yaw = Mathf.Repeat(_yaw + _turn * _turnSpeed * dt, 360f);
+            Vector3 heading = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+
+            Rigidbody body = player.playerRigidBody;
+            if (body == null) return;
+
+            if (Mathf.Abs(_forward) > 0.05f)
+            {
+                Vector3 v = body.linearVelocity;
+                Vector3 flat = new Vector3(v.x, 0f, v.z);
+                Vector3 want = heading * (_forward * _speed);
+                // Steer the horizontal velocity toward what the brain wants (gentler in the air).
+                float grip = _grounded ? 8f : 2f;
+                flat = Vector3.MoveTowards(flat, want, grip * _speed * dt);
+                body.linearVelocity = new Vector3(flat.x, v.y, flat.z);
+            }
+
+            if (_jumpNow && _grounded && _jump > 0f && Time.unscaledTime - _lastJump > 0.6f)
+            {
+                _lastJump = Time.unscaledTime;
+                Vector3 v = body.linearVelocity;
+                body.linearVelocity = new Vector3(v.x, Mathf.Max(v.y, 0f) + _jump, v.z) + heading * (_jump * 0.4f);
+            }
+
+            // PC only: let the camera follow the fly's heading.
+            if (_turnView && !UnityEngine.XR.XRSettings.isDeviceActive && player.turnParent != null)
+            {
+                Transform head = ModKit.Head;
+                float current = head != null ? head.eulerAngles.y : _yaw;
+                float delta = Mathf.DeltaAngle(current, _yaw);
+                Vector3 pivot = head != null ? head.position : player.transform.position;
+                player.turnParent.transform.RotateAround(pivot, Vector3.up, Mathf.Clamp(delta, -_turnSpeed * dt, _turnSpeed * dt));
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // External brain program (UDP on 127.0.0.1)
+        // ------------------------------------------------------------------
+
+        private void Exchange()
+        {
+            try
+            {
+                if (_udp == null)
+                {
+                    _udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, _port + 1));
+                    // Windows: don't fail reads just because the program isn't up yet (SIO_UDP_CONNRESET off).
+                    try { _udp.Client.IOControl(-1744830452, new byte[] { 0 }, null); } catch { }
+                    _brainEnd = new IPEndPoint(IPAddress.Loopback, _port);
+                }
+
+                // Read every answer that arrived; keep the newest.
+                while (_udp.Available > 0)
+                {
+                    IPEndPoint from = null;
+                    byte[] data = _udp.Receive(ref from);
+                    if (from != null && IPAddress.IsLoopback(from.Address)) Parse(Encoding.UTF8.GetString(data));
+                }
+
+                if (Time.unscaledTime >= _nextSend)
+                {
+                    _nextSend = Time.unscaledTime + 1f / 30f;
+                    var sb = new StringBuilder(256);
+                    sb.Append("t=").Append(Time.unscaledTime.ToString("0.000", CultureInfo.InvariantCulture));
+                    sb.Append(";chase=").Append(_chase ? '1' : '0');
+                    sb.Append(";ground=").Append(_grounded ? '1' : '0');
+                    Append(sb, "size", _size);
+                    Append(sb, "loom", _loom);
+                    Append(sb, "wall", _wall);
+                    byte[] bytes = Encoding.UTF8.GetBytes(sb.ToString());
+                    _udp.Send(bytes, bytes.Length, _brainEnd);
+                }
+            }
+            catch (SocketException)
+            {
+                // Program not running (ICMP port unreachable on Windows): keep trying quietly.
+                CloseLink();
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogDebug("Fly Brain link: " + exception.Message);
+                CloseLink();
+            }
+        }
+
+        private static void Append(StringBuilder sb, string key, float[] values)
+        {
+            sb.Append(';').Append(key).Append('=');
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (i > 0) sb.Append(',');
+                sb.Append(values[i].ToString("0.###", CultureInfo.InvariantCulture));
+            }
+        }
+
+        /// <summary>Answer: "forward=0.8;turn=-0.3;jump=0;info=GF 0 Hz · DNa02 L 40 Hz".</summary>
+        private void Parse(string text)
+        {
+            foreach (string part in text.Split(';'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = part.Substring(0, eq).Trim();
+                string value = part.Substring(eq + 1).Trim();
+                float f;
+                switch (key)
+                {
+                    case "forward":
+                        if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) _forward = Mathf.Clamp(f, -1f, 1f);
+                        break;
+                    case "turn":
+                        if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) _turn = Mathf.Clamp(f, -1f, 1f);
+                        break;
+                    case "jump":
+                        _jumpNow = value == "1" || value == "true";
+                        break;
+                    case "info":
+                        _lastBrainActivity = value.Length > 120 ? value.Substring(0, 120) : value;
+                        break;
+                }
+            }
+            _lastReply = Time.unscaledTime;
+        }
+
+        private void CloseLink()
+        {
+            try { _udp?.Close(); } catch { }
+            _udp = null;
+        }
+
+        // ------------------------------------------------------------------
+
+        private string Status()
+        {
+            if (!Enabled) return "Off";
+            if (_pausedPublic) return "Paused (public lobby)";
+            string brain = _brain == 0
+                ? "Built-in reflexes"
+                : Time.unscaledTime - _lastReply < 1f ? "Fly brain program" : "Waiting for the program (using reflexes)";
+            return brain + " · " + (_chase ? "chasing" : "running") + " · " + _lastBrainActivity;
+        }
+
+        private string Senses()
+        {
+            if (!Enabled) return "-";
+            return "front " + Bar(_loom[0] + _size[0]) + "  right " + Bar(_loom[2] + _size[2]) +
+                   "  back " + Bar(_loom[4] + _size[4]) + "  left " + Bar(_loom[6] + _size[6]);
+        }
+
+        private static string Bar(float v)
+        {
+            int n = Mathf.Clamp(Mathf.RoundToInt(v * 5f), 0, 5);
+            return new string('|', n) + new string('.', 5 - n);
+        }
+    }
+}

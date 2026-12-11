@@ -1,0 +1,77 @@
+# Fly Brain Plays
+
+A fruit fly's brain drives your gorilla. In the menu: **Experimental → Fly Brain Plays**.
+It only plays in private rooms, or when you're not in a room. In a public lobby it pauses.
+
+## How it works
+
+1. **Eyes.** The mod splits the world around your gorilla into 8 slices, like a fly's all-round vision. For each slice it measures:
+   - how big the nearest relevant player looks;
+   - how fast they're growing ("looming", the fly's *something is about to hit me* signal);
+   - how close the nearest wall is.
+2. **Brain.** A brain turns that into walk, turn and jump.
+3. **Body.** The mod plays those commands as gorilla movement: it steers your speed, jumps on escape, and on PC can optionally turn your view.
+
+**Goal** decides who matters:
+
+| Goal | What it reacts to |
+|---|---|
+| Run | Taggers are threats to escape. |
+| Chase | Untagged players are targets to fixate on. |
+| Auto | Picks Run or Chase from whether you're tagged. |
+
+## Brain 1: built-in fly reflexes (no setup)
+
+Pick **Brain → Built-in fly reflexes**. This is a small hand-written copy of three fly reflexes:
+- **Looming escape:** looming detectors trigger the giant fiber, which makes you jump.
+- **Turning away** from the side with the bigger threat.
+- **Object fixation:** in chase mode, turning toward and walking at the target.
+
+## Brain 2: the fly brain program
+
+Pick **Brain → Fly brain program**, then run this program on the same PC:
+
+```
+python flybrain.py                  # reflex brain over the link (tests the connection)
+python flybrain.py --mode connectome --data <folder>
+```
+
+While the program isn't answering, the mod uses the built-in reflexes. The menu's Status shows which brain is in control.
+
+### The real fly brain (connectome mode)
+
+This runs every neuron of the adult fruit fly brain from the FlyWire connectome (about 140,000 neurons) as a spiking network. It uses the model and parameters of Shiu et al., *A Drosophila computational brain model reveals sensorimotor processing*, Nature 2024.
+
+1. **Install packages:** `pip install -r requirements.txt`. Use a Python version that has wheels for pandas, pyarrow and scipy; if your newest Python doesn't, use an older 3.x.
+2. **Get the connectome:** download the model data from the paper's repository, github.com/philshiu/Drosophila_brain_model (folder `data`): `Completeness_783.csv` and `Connectivity_783.parquet`. Pass that folder with `--data`, or copy the files to `tools\flybrain\data`.
+3. **Pick the neurons.** `neurons.json` lists which fly cell types the senses drive and which ones move you:
+   - **Inputs:** LPLC2 looming detectors and LC10a object detectors.
+   - **Outputs:**
+
+     | Cell type | What it does | Gorilla movement |
+     |---|---|---|
+     | DNp01 | Giant fiber escape | Jump |
+     | DNa02 | Steering | Turn left or right |
+     | DNp09 (P9) | Forward walking | Walk forward |
+     | MDN | Backward walking | Walk backward |
+
+   These are starting suggestions; check them on codex.flywire.ai. To fill in the neuron IDs, download a cell type table from FlyWire / Codex (it needs `root_id` and a cell type column; a `side` column splits left from right) and run:
+   ```
+   python flybrain.py fill --annotations <table.csv>
+   ```
+4. **Run** `python flybrain.py --mode connectome`. Each second it prints the output neurons' firing rates and how long a brain step took.
+
+### Honest notes
+
+- **Speed:** the program simulates 33 ms of brain time for every game frame, using 0.5 ms steps (the paper uses 0.1 ms; `--dt 0.1` is more faithful but slower). If one step takes longer than a frame, the fly reacts late but still works, because the mod always uses its newest answer.
+- **No urge to walk:** the model has no drive to walk on its own, so `--tonic-forward` (default 0.3) adds a baseline walk.
+- **Walls** aren't fly vision. A simple bump reflex steers away from them in both brains.
+- **No guarantee:** the chosen input neurons may not strongly drive the chosen output neurons in this model. Watch the printed firing rates, and try other cell types in `neurons.json`.
+- **It still won't play well:** this is a fly. Expect fly behaviour, not good Gorilla Tag.
+
+## Link details
+
+The mod and the program talk over UDP on 127.0.0.1 only:
+- The program listens on 47811 by default (the **Program port** setting).
+- The mod answers from the next port up.
+- Messages are plain `key=value;` text: the mod sends `size`, `loom` and `wall` (8 values each), `chase` and `ground`; the program answers `forward`, `turn`, `jump` and `info`.

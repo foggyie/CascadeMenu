@@ -1,0 +1,16 @@
+{
+  "_about": "Which fly neurons the gorilla's senses drive (inputs) and which neurons move it (outputs). Cell types are FlyWire / hemibrain names; 'python flybrain.py fill --annotations <table>' fills root_ids. These are starting suggestions from the fly literature: check them against Codex (codex.flywire.ai) and change them freely.",
+  "inputs": {
+    "loom_left":    { "cell_types": ["LPLC2"], "side": "left",  "note": "looming detectors (feed the giant fiber escape)", "root_ids": [] },
+    "loom_right":   { "cell_types": ["LPLC2"], "side": "right", "note": "looming detectors", "root_ids": [] },
+    "object_left":  { "cell_types": ["LC10a"], "side": "left",  "note": "small moving object / pursuit pathway", "root_ids": [] },
+    "object_right": { "cell_types": ["LC10a"], "side": "right", "note": "small moving object / pursuit pathway", "root_ids": [] }
+  },
+  "outputs": {
+    "escape":     { "cell_types": ["DNp01"], "note": "giant fiber: escape takeoff -> jump", "root_ids": [] },
+    "turn_left":  { "cell_types": ["DNa02"], "side": "left",  "note": "steering descending neuron", "root_ids": [] },
+    "turn_right": { "cell_types": ["DNa02"], "side": "right", "note": "steering descending neuron", "root_ids": [] },
+    "forward":    { "cell_types": ["DNp09"], "note": "P9: forward walking", "root_ids": [] },
+    "backward":   { "cell_types": ["MDN"],   "note": "moonwalker: walking backward", "root_ids": [] }
+  }
+}
