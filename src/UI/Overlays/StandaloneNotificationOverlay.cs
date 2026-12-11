@@ -24,6 +24,10 @@ namespace CascadeMenu.UI
 
         private const float CanvasWidth = 900f;
         private const float CanvasHeight = 520f;
+        // In VR the side and corner spots sit closer to the middle of your view.
+        private const float VrCanvasWidth = 620f;
+        private const float VrCanvasHeight = 400f;
+        private bool _vrLayout;
         private const float Margin = 14f;
         private const float Gap = 6f;
 
@@ -68,6 +72,18 @@ namespace CascadeMenu.UI
             // The whole canvas sits centered in your view; cards anchor to a spot on it.
             _canvasRect.position = camera.transform.position + camera.transform.forward * 0.8f;
             _canvasRect.rotation = Quaternion.LookRotation(camera.transform.forward, camera.transform.up);
+
+            bool vr = CascadeMenuBehaviour.IsVrActive();
+            if (vr != _vrLayout)
+            {
+                _vrLayout = vr;
+                _canvasRect.sizeDelta = vr ? new Vector2(VrCanvasWidth, VrCanvasHeight) : new Vector2(CanvasWidth, CanvasHeight);
+                _lastPlace = -1;
+            }
+            // Small players: keep the notifications in front of the eyes, not inside a wall.
+            float size = MenuAnchor.PlayerScale;
+            _canvasRect.localScale = Vector3.one * (0.00072f * size);
+            _canvasRect.position = camera.transform.position + camera.transform.forward * (0.8f * size);
 
             if (NotifyStyle.Place != _lastPlace)
             {

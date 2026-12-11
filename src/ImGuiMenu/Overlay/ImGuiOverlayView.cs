@@ -336,7 +336,7 @@ namespace CascadeMenu.ImGuiMenu
         // -----------------------------------------------------------------
         private void DrawToasts(int width, int height)
         {
-            ImGuiToasts.Draw(_toasts, width, height, _host, _config, "ntoast");
+            ImGuiToasts.Draw(_toasts, width, height, _host, _config, "ntoast", CascadeMenuBehaviour.IsVrActive());
         }
 
         /// <summary>Where the first notification sits: 0 top, 1 middle, 2 lower (default), 3 bottom.</summary>

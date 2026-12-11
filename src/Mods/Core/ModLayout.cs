@@ -62,7 +62,7 @@ namespace CascadeMenu.Mods.Core
             Put("Visual", "Effects", null,
                 "StarfieldMod", "TapRipplesMod", "CyberAuraRingsMod", "NeonHandTrailsMod",
                 "VoiceAudioVisualizerMod", "LyricsPlusMod");
-            Put("Visual", "Clean Up", null, "HideVimMod");
+            Put("Visual", "Clean Up", null, "HideVimMod", "RemoveGumdropsMod");
 
             // ---- World (its own page; Snake lives here) -----------------------
             Put("World", "Snake", "Play",

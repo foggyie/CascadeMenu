@@ -1,5 +1,6 @@
 using System;
 using CascadeMenu.Mods.Core;
+using CascadeMenu.Mods.Player;
 using GorillaLocomotion;
 using HarmonyLib;
 using UnityEngine;
@@ -29,6 +30,9 @@ namespace CascadeMenu.Mods.Game
         private NativeSizeChangerSettings _mine;
         private float _nextCheck;
         private int _reapplied;
+        private SizeManager _sizeManager;
+        private float _nextManagerLookup;
+        private bool _inOldZone;
 
         public NativeSizeLockMod()
         {
@@ -44,6 +48,8 @@ namespace CascadeMenu.Mods.Game
                 0.1f, 2f, () => _size, v => { _size = v; _mine = null; }, v => v.ToString("0.00") + "x"));
             AddSetting(ModSetting.Button("grab", "Keep my current size",
                 "Lock to whatever size you are right now", "Keep", KeepCurrent));
+            AddSetting(ModSetting.Button("go", "Go to nearest size zone",
+                "Teleport to the closest size zone or size button (like the ones in the holiday forest)", "Go", GoToNearestZone));
             AddSetting(ModSetting.Info("now", "Status", "Your size and what is holding it", StatusText));
         }
 
@@ -87,6 +93,28 @@ namespace CascadeMenu.Mods.Game
             try { active = ActiveSettings(player); }
             catch { return; }
 
+            // Old-style size zones (SizeChanger, e.g. the holiday forest ones) only
+            // hold you while you stand in them. While inside, let the zone work and
+            // remember its size; once you step out, the native size keeps it.
+            _inOldZone = false;
+            if (_mode == 0)
+            {
+                SizeManager manager = LocalSizeManager(player);
+                if (manager != null && manager.touchingChangers != null && manager.touchingChangers.Count > 0)
+                {
+                    _inOldZone = true;
+                    float zoneSize = manager.currentScale;
+                    if (zoneSize > 0f && !float.IsNaN(zoneSize) && Mathf.Abs(zoneSize - 1f) > 0.02f) _kept = zoneSize;
+                    if (_mine != null && active == _mine)
+                    {
+                        // Don't stack our size on top of the zone's.
+                        try { player.SetNativeScale(MakeSettings(player, 1f, false)); } catch { }
+                    }
+                    _mine = null;
+                    return;
+                }
+            }
+
             float wanted = Wanted();
 
             // The game may keep a copy of what it was given: a never-ending one
@@ -125,6 +153,72 @@ namespace CascadeMenu.Mods.Game
                 Plugin.Log?.LogWarning("Size Lock: " + e.Message);
                 _nextCheck = Time.unscaledTime + 3f;
             }
+        }
+
+        private SizeManager LocalSizeManager(GTPlayer player)
+        {
+            if (_sizeManager != null && _sizeManager.targetPlayer == player) return _sizeManager;
+            if (Time.unscaledTime < _nextManagerLookup) return null;
+            _nextManagerLookup = Time.unscaledTime + 3f;
+            _sizeManager = null;
+            foreach (SizeManager m in UnityEngine.Object.FindObjectsByType<SizeManager>(FindObjectsSortMode.None))
+            {
+                if (m == null) continue;
+                if (m.targetPlayer == player || (VRRig.LocalRig != null && m.targetRig == VRRig.LocalRig))
+                {
+                    _sizeManager = m;
+                    break;
+                }
+            }
+            return _sizeManager;
+        }
+
+        /// <summary>Closest new size zone, size button or old size changer.</summary>
+        private static void GoToNearestZone()
+        {
+            Vector3 here = SafeTeleport.Here;
+            Component best = null;
+            float bestDistance = float.MaxValue;
+            void Consider(Component c)
+            {
+                if (c == null || !c.gameObject.activeInHierarchy) return;
+                float d = (Center(c) - here).sqrMagnitude;
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = c;
+                }
+            }
+            foreach (NativeSizeVolume v in UnityEngine.Object.FindObjectsByType<NativeSizeVolume>(FindObjectsSortMode.None)) Consider(v);
+            foreach (NativeSizeChangerButton b in UnityEngine.Object.FindObjectsByType<NativeSizeChangerButton>(FindObjectsSortMode.None)) Consider(b);
+            foreach (SizeChanger c in UnityEngine.Object.FindObjectsByType<SizeChanger>(FindObjectsSortMode.None)) Consider(c);
+            if (best == null)
+            {
+                ModKit.Notify("Size Lock", "No size zone in this map");
+                return;
+            }
+
+            Vector3 target = Center(best);
+            if (best is NativeSizeChangerButton)
+            {
+                // Stand in front of the button, not on it.
+                Vector3 away = here - target;
+                away.y = 0f;
+                target += (away.sqrMagnitude > 0.01f ? away.normalized : best.transform.forward) * 0.6f;
+            }
+            RaycastHit hit;
+            Vector3 feet = Physics.Raycast(target + Vector3.up * 0.5f, Vector3.down, out hit, 8f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                ? SafeTeleport.FeetAt(hit.point, hit.normal, 0.05f)
+                : target;
+            SafeTeleport.GoFeet(feet);
+            ModKit.Notify("Size Lock", "Went to " + best.name + " (" + Mathf.Sqrt(bestDistance).ToString("0") + " m)");
+        }
+
+        private static Vector3 Center(Component c)
+        {
+            Collider col = c.GetComponent<Collider>();
+            return col != null && col.enabled ? col.bounds.center : c.transform.position;
         }
 
         private float Wanted()
@@ -176,6 +270,7 @@ namespace CascadeMenu.Mods.Game
             if (player == null) return "not in game";
             string size = "size " + SafeNativeScale(player).ToString("0.00") + "x";
             if (!Enabled) return size;
+            if (_inOldZone) return size + ", in a size zone (kept when you step out)";
             if (_mode == 0 && _kept <= 0f) return size + ", step in a size zone or press a size button";
             NativeSizeChangerSettings active = null;
             try { active = ActiveSettings(player); } catch { }
