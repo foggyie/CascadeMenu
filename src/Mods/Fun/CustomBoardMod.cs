@@ -15,9 +15,11 @@ namespace CascadeMenu.Mods.Fun
     /// stats, the players in your room or your own text. Only you see it.
     ///
     /// Every board: the boards are drawn in one piece with their frames, so
-    /// instead of repainting meshes a flat panel the size of each board's text
-    /// area (the two boards, scoreboards, level screens) sits just behind the
-    /// text. Frames keep their look; the computer is never touched.
+    /// BoardScreenTracer finds the exact screen area under each board's or
+    /// sign's text (by the screen's colour in the shared texture) and lays a
+    /// coloured copy of it a hair in front. A main board whose shape can't be
+    /// read gets a flat panel behind its text instead. Frames keep their look;
+    /// the computer is never touched.
     ///
     /// Colours fade smoothly to a new pick (rainbow flows), and come from a
     /// colour wheel or presets. Everything is put back when the mod turns off.
@@ -119,7 +121,7 @@ namespace CascadeMenu.Mods.Fun
                 "How long a colour change takes to blend in", 0f, 2f,
                 () => _fade, v => _fade = v, v => v <= 0.01f ? "instant" : v.ToString("0.00") + " s"));
             AddSetting(ModSetting.Slider("padding", "Panel margin",
-                "How far the board colour reaches past the text area", 0f, 0.15f,
+                "For boards whose shape can't be read: how far the colour reaches past the text", 0f, 0.15f,
                 () => _padding, v => { _padding = v; _nextScan = 0f; }, v => Mathf.RoundToInt(v * 100f) + " cm"));
             AddSetting(ModSetting.Info("found", "Boards found", "Boards in the scene right now (only you see the changes)",
                 () => _found));
@@ -132,6 +134,7 @@ namespace CascadeMenu.Mods.Fun
             _nextText = 0f;
             _boardStarted = false;
             _textStarted = false;
+            _signature = 0;
         }
 
         public override void OnDisable()
@@ -140,6 +143,7 @@ namespace CascadeMenu.Mods.Fun
             RestoreText();
             _texts.Clear();
             _headings.Clear();
+            BoardScreenTracer.ClearCache();
             if (_flat != null) UnityEngine.Object.Destroy(_flat);
             _flat = null;
         }
@@ -203,24 +207,46 @@ namespace CascadeMenu.Mods.Fun
                     _headings.Add(new KeyValuePair<TMP_Text, string>(text, "COC"));
             }
 
-            // Every board with text gets a coloured panel behind its text area:
-            // the two boards, the scoreboards and the level screens.
-            var anchors = new List<Transform>();
-            foreach (KeyValuePair<TMP_Text, string> t in _texts) if (t.Key != null) anchors.Add(t.Key.transform);
-            foreach (KeyValuePair<TMP_Text, string> t in _headings) if (t.Key != null) anchors.Add(t.Key.transform);
+            // The main boards: the two boards, the scoreboards and the level screens.
+            var important = new List<Transform>();
+            foreach (KeyValuePair<TMP_Text, string> t in _texts) if (t.Key != null) important.Add(t.Key.transform);
+            foreach (KeyValuePair<TMP_Text, string> t in _headings) if (t.Key != null) important.Add(t.Key.transform);
             foreach (GorillaScoreBoard board in UnityEngine.Object.FindObjectsByType<GorillaScoreBoard>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 TextMeshPro text = board != null ? ScoreTextRef(board) : null;
-                if (text != null) anchors.Add(text.transform);
+                if (text != null) important.Add(text.transform);
             }
             foreach (GorillaLevelScreen screen in UnityEngine.Object.FindObjectsByType<GorillaLevelScreen>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                if (screen != null) anchors.Add(screen.transform);
+                if (screen != null) important.Add(screen.transform);
             }
-            BuildPanels(anchors);
+
+            // Every other text in the world marks a board or sign too (not players' name tags, not our menus).
+            var signs = new List<Transform>();
+            foreach (TMP_Text t in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (t != null && t is TextMeshPro) signs.Add(t.transform);
+            foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (t == null) continue;
+                Canvas canvas = t.canvas;
+                if (canvas != null && canvas.renderMode == RenderMode.WorldSpace) signs.Add(t.transform);
+            }
+
+            // Only rebuild when the set of boards changed (a new map loaded, a sign appeared).
+            int signature = 17;
+            foreach (Transform a in important) signature = signature * 31 + (a != null ? a.GetInstanceID() : 0);
+            foreach (Transform a in signs) signature = signature * 31 + (a != null ? a.GetInstanceID() : 0);
+            signature = signature * 31 + Mathf.RoundToInt(_padding * 1000f);
+            if (signature != _signature || _panels.Exists(p => p == null))
+            {
+                _signature = signature;
+                BuildPanels(important, signs);
+            }
             _found = _panels.Count + " boards · text: " + (keys.Count > 0 ? string.Join(", ", keys) : "none") +
                      " · " + _headings.Count + " titles";
         }
+
+        private int _signature;
 
         private bool Wanted(string key)
         {
@@ -244,25 +270,63 @@ namespace CascadeMenu.Mods.Fun
         /// texture), so recolouring the mesh would paint the frames too. Instead a
         /// flat panel the size of the board's text area sits a hair behind the text.
         /// </summary>
-        private void BuildPanels(List<Transform> anchors)
+        private void BuildPanels(List<Transform> important, List<Transform> signs)
         {
             ClearPanels();
-            if (anchors.Count == 0) return;
+            if (important.Count == 0 && signs.Count == 0) return;
 
+            Transform computerTransform = null;
+            Renderer computerRenderer = null;
+            try
+            {
+                GorillaNetworking.GorillaComputer c = GorillaNetworking.GorillaComputer.instance;
+                if (c != null && c.computerScreenRenderer != null)
+                {
+                    computerRenderer = c.computerScreenRenderer;
+                    computerTransform = computerRenderer.transform;
+                }
+            }
+            catch { }
+
+            // Trace the real screen shape under every text: it fits each board exactly.
+            MeshRenderer[] renderers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var done = new HashSet<string>();
+            var untraced = new List<Transform>();
+            var all = new List<Transform>(important);
+            foreach (Transform s in signs) if (!all.Contains(s)) all.Add(s);
+            Material material = PanelMaterial();
+            bool visible = _boardColor != 0 || _boardStarted;
+            foreach (Transform anchor in all)
+            {
+                if (anchor == null) continue;
+                if (Plugin.Root != null && anchor.IsChildOf(Plugin.Root.transform)) continue;
+                if (anchor.GetComponentInParent<VRRig>() != null) continue;
+                if (computerTransform != null && Vector3.Distance(anchor.position, computerTransform.position) < 0.6f) continue;
+
+                Vector3 point = anchor.position;
+                var rect = anchor as RectTransform;
+                if (rect != null) point = rect.TransformPoint(rect.rect.center);
+
+                int before = _panels.Count;
+                BoardScreenTracer.Result result = BoardScreenTracer.Trace(point, renderers, computerRenderer, done, material, _panels);
+                for (int i = before; i < _panels.Count; i++) _panels[i].SetActive(visible);
+                if (result == BoardScreenTracer.Result.Failed && important.Contains(anchor)) untraced.Add(anchor);
+            }
+            if (untraced.Count > 0) BuildRectPanels(untraced, computerTransform);
+        }
+
+        /// <summary>
+        /// Fallback for a main board whose shape can't be read: a flat panel the
+        /// size of its text area just behind the text.
+        /// </summary>
+        private void BuildRectPanels(List<Transform> anchors, Transform computer)
+        {
             // Every text on the map that could belong to a board (3D text and canvas text).
             var texts = new List<RectTransform>();
             foreach (TMP_Text t in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 if (t != null) texts.Add(t.rectTransform);
             foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 if (t != null) texts.Add(t.rectTransform);
-
-            Transform computer = null;
-            try
-            {
-                GorillaNetworking.GorillaComputer c = GorillaNetworking.GorillaComputer.instance;
-                if (c != null && c.computerScreenRenderer != null) computer = c.computerScreenRenderer.transform;
-            }
-            catch { }
 
             var corners = new Vector3[4];
             var made = new List<KeyValuePair<Transform, Rect>>();
@@ -344,7 +408,15 @@ namespace CascadeMenu.Mods.Fun
 
         private void ClearPanels()
         {
-            foreach (GameObject panel in _panels) if (panel != null) UnityEngine.Object.Destroy(panel);
+            foreach (GameObject panel in _panels)
+            {
+                if (panel == null) continue;
+                // Traced screens own their mesh; the fallback quads share Unity's built-in one.
+                MeshFilter filter = panel.GetComponent<MeshFilter>();
+                if (panel.name == "CascadeBoardScreen" && filter != null && filter.sharedMesh != null)
+                    UnityEngine.Object.Destroy(filter.sharedMesh);
+                UnityEngine.Object.Destroy(panel);
+            }
             _panels.Clear();
         }
 
