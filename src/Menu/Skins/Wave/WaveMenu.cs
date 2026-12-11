@@ -226,7 +226,7 @@ namespace CascadeMenu.Menu.Skins
 
         private static float PlayerScale
         {
-            get { return GorillaLocomotion.GTPlayer.Instance != null ? GorillaLocomotion.GTPlayer.Instance.scale : 1f; }
+            get { return MenuAnchor.PlayerScale; }
         }
 
         private static Transform Anchor
@@ -299,7 +299,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 hand = left ? GorillaTagger.Instance.leftHandTransform : GorillaTagger.Instance.rightHandTransform;
                 if (hand == null) return;
-                Vector3 rawOrigin = hand.position + hand.forward * 0.04f;
+                Vector3 rawOrigin = hand.position + hand.forward * (0.04f * PlayerScale);
                 float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
                 if (!_hasSmooth)
                 {
@@ -372,7 +372,7 @@ namespace CascadeMenu.Menu.Skins
             _down = click;
             if (HoverAndClick(onPanel && !_grabbing, pixel, pressed)) Buzz(left, 0.3f);
 
-            if (vr) DrawLaser(origin, onPanel ? hitWorld : origin + direction * 0.6f, onPanel, click || _grabbing);
+            if (vr) DrawLaser(origin, onPanel ? hitWorld : origin + direction * (0.6f * PlayerScale), onPanel, click || _grabbing);
             else if (_laser != null) _laser.enabled = false;
         }
 

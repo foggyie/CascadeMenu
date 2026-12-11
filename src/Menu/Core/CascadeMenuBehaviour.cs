@@ -2776,7 +2776,7 @@ namespace CascadeMenu.Menu
             float num = Mathf.Max(0.3f, _config.Distance.Value);
             float num2 = XRSettings.isDeviceActive ? 0.00145f : 0.0013f;
             float num3 = Mathf.Clamp(num / 0.95f, 0.35f, 1.7f);
-            _canvasRect.localScale = Vector3.one * (_config.Scale.Value * num2 * num3);
+            _canvasRect.localScale = Vector3.one * (_config.Scale.Value * num2 * num3 * MenuAnchor.PlayerScale);
             // A teleport (map change, teleport mods): the view jumped several metres
             // in one frame, so bring the menu along instead of leaving it behind.
             Vector3 viewPosition = camera.transform.position;
@@ -3133,14 +3133,16 @@ namespace CascadeMenu.Menu
                 _hitSmoothed = false;
             }
             Vector3 front = -planeTransform.forward;
-            Vector3 cursorPoint = flag2 ? (hit + front * 0.006f) : Vector3.zero;
+            Vector3 cursorPoint = flag2 ? (hit + front * (0.006f * MenuAnchor.PlayerScale)) : Vector3.zero;
             if (_pointerLine != null)
             {
                 bool showLine = !_desktopPointer;
                 _pointerLine.enabled = showLine;
                 if (showLine)
                 {
-                    Vector3 end = flag2 ? cursorPoint : vector + vector2 * 2f;
+                    float size = MenuAnchor.PlayerScale;
+                    _pointerLine.widthMultiplier = size;
+                    Vector3 end = flag2 ? cursorPoint : vector + vector2 * (2f * size);
                     _pointerLine.SetPosition(0, vector);
                     _pointerLine.SetPosition(1, end);
                 }
@@ -3153,7 +3155,7 @@ namespace CascadeMenu.Menu
                 {
                     _menuCursorObj.transform.position = cursorPoint;
                     _menuCursorObj.transform.rotation = planeTransform.rotation;
-                    float scale = (_config != null ? _config.Scale.Value : 1f) * 0.00095f;
+                    float scale = (_config != null ? _config.Scale.Value : 1f) * 0.00095f * MenuAnchor.PlayerScale;
                     _menuCursorObj.transform.localScale = Vector3.one * scale;
                 }
             }

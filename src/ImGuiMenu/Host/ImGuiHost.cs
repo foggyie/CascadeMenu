@@ -935,7 +935,7 @@ namespace CascadeMenu.ImGuiMenu
             if (pointer != null)
             {
                 hand = pointer;
-                Vector3 rawOrigin = hand.position + hand.forward * 0.04f;
+                Vector3 rawOrigin = hand.position + hand.forward * (0.04f * PlayerScale);
                 Vector3 rawDirection = hand.forward;
 
                 // Smoothing takes out hand shake and makes the beam glide. Lower
@@ -1313,7 +1313,7 @@ namespace CascadeMenu.ImGuiMenu
 
         private static float PlayerScale
         {
-            get { return GorillaLocomotion.GTPlayer.Instance != null ? GorillaLocomotion.GTPlayer.Instance.scale : 1f; }
+            get { return CascadeMenu.Menu.MenuAnchor.PlayerScale; }
         }
 
         private void SizePanel(float widthMeters)

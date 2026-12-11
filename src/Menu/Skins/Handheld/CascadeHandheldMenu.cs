@@ -143,7 +143,8 @@ namespace CascadeMenu.UI
                 Transform finger = useRight ? GorillaTagger.Instance.leftHandTransform : GorillaTagger.Instance.rightHandTransform;
                 if (wrist != null && finger != null)
                 {
-                    bool touching = Vector3.Distance(wrist.position + wrist.forward * 0.08f, finger.position) < 0.095f;
+                    float size = MenuAnchor.PlayerScale;
+                    bool touching = Vector3.Distance(wrist.position + wrist.forward * (0.08f * size), finger.position) < 0.095f * size;
                     if (touching && !_prevWristTouch)
                     {
                         Toggle();
@@ -198,7 +199,7 @@ namespace CascadeMenu.UI
                     if (attach == 2)
                     {
                         // Floating gently above the wrist, facing the player's eyes
-                        targetPos = hand.position + Vector3.up * 0.24f;
+                        targetPos = hand.position + Vector3.up * (0.24f * MenuAnchor.PlayerScale);
                         if (cam != null)
                         {
                             Vector3 look = targetPos - cam.transform.position;
@@ -211,7 +212,7 @@ namespace CascadeMenu.UI
                     else
                     {
                         // Mounted neatly on the side/top of the wrist angled toward your gaze
-                        Vector3 sideOffset = (useRight ? -hand.right : hand.right) * 0.07f + hand.up * 0.14f + hand.forward * 0.04f;
+                        Vector3 sideOffset = ((useRight ? -hand.right : hand.right) * 0.07f + hand.up * 0.14f + hand.forward * 0.04f) * MenuAnchor.PlayerScale;
                         targetPos = hand.position + sideOffset;
                         if (cam != null)
                         {
@@ -234,8 +235,7 @@ namespace CascadeMenu.UI
             }
 
             float scale = (_config != null ? _config.Scale.Value : 1f) * WorldScale;
-            if (XRSettings.isDeviceActive && GTPlayer.Instance != null)
-                scale *= Mathf.Clamp(GTPlayer.Instance.scale, 0.4f, 3f);
+            if (XRSettings.isDeviceActive) scale *= MenuAnchor.PlayerScale;
 
             if (!_hasPose)
             {
@@ -259,7 +259,8 @@ namespace CascadeMenu.UI
         {
             if (cam != null)
             {
-                pos = cam.transform.position + cam.transform.forward * 0.58f - cam.transform.up * 0.02f;
+                float size = MenuAnchor.PlayerScale;
+                pos = cam.transform.position + (cam.transform.forward * 0.58f - cam.transform.up * 0.02f) * size;
                 Vector3 look = pos - cam.transform.position;
                 rot = Quaternion.LookRotation(look.normalized, Vector3.up);
             }
@@ -282,15 +283,15 @@ namespace CascadeMenu.UI
                 if (pointerHand != null && _dotObj != null)
                 {
                     _dotObj.SetActive(true);
-                    Vector3 tipPos = pointerHand.position + pointerHand.forward * 0.055f;
+                    float rigScale = MenuAnchor.PlayerScale;
+                    Vector3 tipPos = pointerHand.position + pointerHand.forward * (0.055f * rigScale);
                     _dotObj.transform.position = tipPos;
-                    float rigScale = GTPlayer.Instance != null ? Mathf.Clamp(GTPlayer.Instance.scale, 0.4f, 3f) : 1f;
                     _dotObj.transform.localScale = Vector3.one * (0.014f * rigScale);
 
                     // Convert fingertip world position into the glass card's local 2D plane
                     Vector3 local = _cardRect.InverseTransformPoint(tipPos);
                     // Within ~3.2cm of the glass surface (converted to canvas units)
-                    float zThreshold = 0.032f / Mathf.Max(0.0001f, _rootObj.transform.lossyScale.z);
+                    float zThreshold = 0.032f * rigScale / Mathf.Max(0.0001f, _rootObj.transform.lossyScale.z);
                     if (Mathf.Abs(local.z) <= zThreshold && Time.unscaledTime >= _pokeCooldown)
                     {
                         Vector2 local2D = new Vector2(local.x, local.y);

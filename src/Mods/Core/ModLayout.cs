@@ -62,6 +62,7 @@ namespace CascadeMenu.Mods.Core
             Put("Visual", "Effects", null,
                 "StarfieldMod", "TapRipplesMod", "CyberAuraRingsMod", "NeonHandTrailsMod",
                 "VoiceAudioVisualizerMod", "LyricsPlusMod");
+            Put("Visual", "Clean Up", null, "HideVimMod");
 
             // ---- World (its own page; Snake lives here) -----------------------
             Put("World", "Snake", "Play",
@@ -115,7 +116,7 @@ namespace CascadeMenu.Mods.Core
 
             // ---- Game ---------------------------------------------------------
             Put("Game", "Size", null,
-                "SizeChangerMaxMod", "SizeChangerMinMod", "ForcePlayerSizeMod", "SizeChangerInfoOverlay",
+                "NativeSizeLockMod", "SizeChangerMaxMod", "SizeChangerMinMod", "ForcePlayerSizeMod", "SizeChangerInfoOverlay",
                 "SizeChangerTeleportMod", "SizeChangerListMod");
             Put("Game", "Safety", null, "LocalRigGuardMod", "SafeQuitBoxMod", "CatchAssistMod");
             Put("Game", "Gadgets", null, "InstantPlatformGadgetMod", "NetworkTriggersMod");
