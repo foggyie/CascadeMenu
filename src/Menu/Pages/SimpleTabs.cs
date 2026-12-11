@@ -43,8 +43,8 @@ namespace CascadeMenu.Menu
             new Tab
             {
                 Name = "Fun", Subtitle = "Toys, games and props", Icon = CascadeIcon.Sparkle,
-                Pages = new[] { "Fun", "Snake", "PropForge", "Events" },
-                Categories = new[] { "Fun", "Snake", "Events" }
+                Pages = new[] { "Fun", "Snake", "PropForge" },
+                Categories = new[] { "Fun", "Snake" }
             },
             new Tab
             {
