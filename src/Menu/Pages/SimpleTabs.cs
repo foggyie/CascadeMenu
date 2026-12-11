@@ -7,8 +7,8 @@ namespace CascadeMenu.Menu
 {
     /// <summary>
     /// Simple tabs (Settings → Appearance → Simple tabs, on by default): every
-    /// menu style shows the same 7 main tabs — Movement, Visual, Fun, Client,
-    /// Room, Player, Settings — and the old pages become sub-tabs inside them.
+    /// menu style shows the same main tabs — Movement, Visual, Fun, Client,
+    /// Room, Enabled, Player, Settings, Mothership — and the old pages become sub-tabs inside them.
     /// The old pages stay in the list (hidden) so links to them keep working.
     /// </summary>
     internal static class SimpleTabs
@@ -22,6 +22,8 @@ namespace CascadeMenu.Menu
             public string[] Pages;
             /// <summary>Mod categories shown on this tab (handheld and Wave menus).</summary>
             public string[] Categories;
+            /// <summary>One page that stays itself (keeps its tag and live refresh), just renamed.</summary>
+            public bool Keep;
         }
 
         internal static readonly Tab[] Tabs =
@@ -47,14 +49,22 @@ namespace CascadeMenu.Menu
             new Tab
             {
                 Name = "Client", Subtitle = "Tools, performance and the PC side", Icon = CascadeIcon.Wrench,
-                Pages = new[] { "Tools", "Desktop", "Performance", "GunLib", "Utilities", EnabledModsPage.Title, "Profiler", "Debug Console" },
+                Pages = new[] { "Tools", "Desktop", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console" },
                 Categories = new[] { "Tools", "Desktop", "Performance" }
             },
             new Tab
             {
                 Name = "Room", Subtitle = "The room and its players", Icon = CascadeIcon.Person,
                 Pages = new[] { "Player List" },
-                Categories = new string[0]
+                Categories = new string[0],
+                Keep = true
+            },
+            new Tab
+            {
+                Name = "Enabled", Subtitle = "Every mod that is on right now", Icon = CascadeIcon.Check,
+                Pages = new[] { EnabledModsPage.Title },
+                Categories = new string[0],
+                Keep = true
             },
             new Tab
             {
@@ -146,7 +156,7 @@ namespace CascadeMenu.Menu
                         used.Add(page);
                     }
                 }
-                if (sources.Count == 1 && t == 4)
+                if (sources.Count == 1 && Tabs[t].Keep)
                 {
                     // The live player list stays itself (it refreshes by its tag), just renamed.
                     sources[0].Title = Tabs[t].Name;

@@ -360,7 +360,8 @@ namespace CascadeMenu.ImGuiMenu
                 bool simple = Simple;
                 if (simple)
                 {
-                    // Normal ImGui: just the title bar and tabs, nothing on top.
+                    // Normal ImGui: a slim search + Disconnect bar above the tabs.
+                    DrawSimpleBar();
                 }
                 else if (CleanHeader)
                 {
@@ -512,6 +513,38 @@ namespace CascadeMenu.ImGuiMenu
             // Disconnect (same as the macOS window): asks first; holding grip skips the question.
             ImGui.SameLine();
             if (ImGui.Button("Disconnect##leave", new NVec2(disconnectW, 0f))) AskDisconnect();
+            Tip("Disconnect", "Leave this lobby (hold grip while pressing to skip the question)");
+        }
+
+        /// <summary>Normal ImGui: search every page, and leave the lobby.</summary>
+        private void DrawSimpleBar()
+        {
+            ImGuiStylePtr style = ImGui.GetStyle();
+            float button = ImGui.GetFrameHeight();
+            bool world = _host.WorldMode;
+            float disconnectW = ImGui.CalcTextSize("Disconnect").X + style.FramePadding.X * 2f;
+            float searchW = ImGui.GetContentRegionAvail().X - disconnectW - style.ItemSpacing.X -
+                            (world ? button + style.ItemSpacing.X : 0f);
+            searchW = Mathf.Max(80f, searchW);
+            if (world)
+            {
+                if (ImGui.Button("⌨##kbsimple", new NVec2(button, button))) OpenKeyboard(SearchTarget, _search);
+                Tip("Keyboard", "Type a search with the on-screen keyboard");
+                ImGui.SameLine();
+                if (FieldButton("##searchsimple", string.IsNullOrEmpty(_search) ? "Search mods and settings" : _search, searchW,
+                        _kbOpen && _kbTarget == SearchTarget, string.IsNullOrEmpty(_search)))
+                {
+                    OpenKeyboard(SearchTarget, _search);
+                }
+            }
+            else
+            {
+                ImGui.SetNextItemWidth(searchW);
+                ImGui.InputTextWithHint("##searchsimple", "Search mods and settings", ref _search, 64);
+            }
+            Tip("Search", "Search every page for a mod or setting");
+            ImGui.SameLine();
+            if (ImGui.Button("Disconnect##leavesimple", new NVec2(disconnectW, 0f))) AskDisconnect();
             Tip("Disconnect", "Leave this lobby (hold grip while pressing to skip the question)");
         }
 
@@ -2801,6 +2834,10 @@ namespace CascadeMenu.ImGuiMenu
                     DrawThemePreview(preview);
                     return;
 
+                case CascadeImageRow image:
+                    DrawImageRow(image);
+                    return;
+
                 default:
                     ImGui.TextUnformatted(Clean(row.Title));
                     ImGui.SameLine();
@@ -3019,6 +3056,27 @@ namespace CascadeMenu.ImGuiMenu
             }
             draw.AddText(new NVec2(x + 6f, start.Y + (height - ImGui.GetTextLineHeight()) * 0.5f),
                 ImGui.GetColorU32(ImGuiCol.Text), Clean(preset.Title) + (selected ? "  ✓" : string.Empty));
+        }
+
+        /// <summary>A live picture (ESP preview), full width; dragging it calls the row's Drag.</summary>
+        private void DrawImageRow(CascadeImageRow row)
+        {
+            Texture texture = row.Texture;
+            if (!string.IsNullOrEmpty(row.Title)) ImGui.TextDisabled(Clean(row.Title) + (string.IsNullOrEmpty(row.Subtitle) ? string.Empty : "  -  " + Clean(row.Subtitle)));
+            if (texture == null)
+            {
+                ImGui.TextDisabled("Starting...");
+                return;
+            }
+            float width = ImGui.GetContentRegionAvail().X;
+            float height = Mathf.Min(width / row.Aspect, ImGui.GetFontSize() * 22f);
+            width = height * row.Aspect;
+            float pad = (ImGui.GetContentRegionAvail().X - width) * 0.5f;
+            if (pad > 0f) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + pad);
+            // Unity textures start at the bottom row; ImGui's UV 0 is the top.
+            ImGui.Image(_host.TextureId(texture), new NVec2(width, height), new NVec2(0f, 1f), new NVec2(1f, 0f));
+            if (row.Drag != null && ImGui.IsItemHovered() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 0f))
+                row.Drag(ImGui.GetIO().MouseDelta.X);
         }
 
         private void DrawThemePreview(CascadePreviewRow row)

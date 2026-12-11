@@ -235,6 +235,7 @@ namespace CascadeMenu.UI
                 // ---- Main ----
                 case "Home":
                 case "Enabled Mods":
+                case "Enabled":
                 case "Players":
                 case "Player List":
                 case "Player":

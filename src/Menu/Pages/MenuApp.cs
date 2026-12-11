@@ -765,25 +765,26 @@ namespace CascadeMenu.Menu
             AddRigOverlayToggle(rigs, menu, "Talking Players",
                 "Speaker list with each player's color while they talk");
 
-            CascadeSection espPreview = visual.Section("ESP Preview", "A real gorilla rig in its own window with your ESP drawn on it, so you can see what each setting looks like");
+            CascadeSection espPreview = visual.Section("ESP Preview", "Your real gorilla filmed from the front with the real ESP mods drawn on it. Only the preview sees the ESP on you");
             espPreview.Tab = "ESP Preview"; // its own sub-tab, not buried under the mod list
             espPreview
-                .Button("ESP preview window", "Open or close the preview. On PC: drag the picture to turn the gorilla, scroll to resize, click the chips to switch parts", "Open / Close",
-                    EspPreview.Toggle, true)
+                .Image("Live preview", "Drag the picture to turn around the gorilla", () => EspPreview.Texture, EspPreview.Aspect, EspPreview.DragTurn)
+                .Button("Detach preview", "Show the preview in its own window (PC) or panel (VR) instead of inside the menu", "Detach / Attach",
+                    EspPreview.ToggleDetached, true)
                 .Dropdown("Preview gorilla", "Your own rig, or the nearest player in the room",
                     new[] { "You", "Nearest player" },
                     () => EspPreview.Target,
                     value => EspPreview.Target = Mathf.Clamp(value, 0, 1))
-                .Slider("Turn gorilla", "Spin the gorilla in the preview", -180f, 180f,
+                .Slider("Turn gorilla", "Spin around the gorilla in the preview", -180f, 180f,
                     () => EspPreview.Turn,
                     value => EspPreview.Turn = value,
                     value => value.ToString("0") + " deg")
-                .Toggle("Show as infected", "Preview the infected colour and [INFECTED] tag",
+                .Toggle("Show as infected", "Preview the infected colour and INFECTED tag on yourself",
                     () => EspPreview.PretendInfected,
                     value => EspPreview.PretendInfected = value)
-                .Button("Bring preview here", "VR: move the preview panel back beside you", "Move",
+                .Button("Bring preview here", "VR: move the detached preview panel back beside you", "Move",
                     EspPreview.BringHere, false)
-                .Toggle("Box", "Box ESP", () => config.EspEnabled.Value, value => config.EspEnabled.Value = value)
+                .Toggle("Player Boxes", "Box ESP", () => config.EspEnabled.Value, value => config.EspEnabled.Value = value)
                 .Dropdown("Box style", "3D box, 3D corners or 2D box",
                     new[] { "3D Box", "3D Corners", "2D Box" },
                     () => Mathf.Clamp(config.EspBoxStyle.Value, 0, 2),
@@ -793,6 +794,7 @@ namespace CascadeMenu.Menu
                 .Toggle("Chams", "Through-wall body colour", () => config.EspChams.Value, value => config.EspChams.Value = value)
                 .Toggle("Names", "Name above the head", () => config.EspNames.Value, value => config.EspNames.Value = value)
                 .Toggle("Marker", "Diamond above the head", () => config.EspMarker.Value, value => config.EspMarker.Value = value)
+                .Toggle("Match player color", "Colour the ESP with the gorilla's colour", () => config.EspMatchPlayerColor.Value, value => config.EspMatchPlayerColor.Value = value)
                 .Slider("Line thickness", "Thickness of every ESP line", 0.4f, 3f,
                     () => config.EspLineWidth.Value,
                     value => config.EspLineWidth.Value = value,

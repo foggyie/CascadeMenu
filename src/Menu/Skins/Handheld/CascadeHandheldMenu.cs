@@ -69,6 +69,16 @@ namespace CascadeMenu.UI
         private readonly List<ButtonSlot> _slots = new List<ButtonSlot>(ButtonsPerPage);
         private readonly List<PillEntry> _currentEntries = new List<PillEntry>(32);
 
+        // Search: query, on-card keyboard below the card.
+        private string _query = string.Empty;
+        private RectTransform _keyboard;
+        private readonly List<KeyValuePair<RectTransform, string>> _keys = new List<KeyValuePair<RectTransform, string>>();
+        private TextMeshProUGUI _queryTxt;
+
+        // Live picture (ESP preview) beside the card.
+        private Func<Texture> _image;
+        private RawImage _imageRaw;
+
         private GameObject _dotObj;
         private Renderer _dotRenderer;
         private Sprite _auraSprite;
@@ -153,8 +163,15 @@ namespace CascadeMenu.UI
                 RefreshButtonStates();
             }
 
-            // Room: players come and go, so rebuild the list now and then (same page kept).
-            if (_category == "Room" && Time.unscaledTime >= _nextRoomRefresh)
+            if (_category == SearchCategory)
+            {
+                if (MenuSearch.ReadKeyboard(ref _query)) RebuildEntries();
+            }
+            else MenuSearch.Discard();
+            UpdateImage();
+
+            // Room / Enabled: things come and go, so rebuild the list now and then (same page kept).
+            if ((_category == "Room" || _category == "Enabled") && Time.unscaledTime >= _nextRoomRefresh)
             {
                 _nextRoomRefresh = Time.unscaledTime + 3f;
                 int keep = _pageIndex;
@@ -322,6 +339,17 @@ namespace CascadeMenu.UI
 
         private bool TryHitLocalPoint(Vector2 cardLocalPoint)
         {
+            if (_keyboard != null && _keyboard.gameObject.activeSelf)
+            {
+                for (int k = 0; k < _keys.Count; k++)
+                {
+                    if (!ContainsLocal(_keys[k].Key, cardLocalPoint)) continue;
+                    _query = MenuSearch.Press(_query, _keys[k].Value);
+                    RebuildEntries();
+                    return true;
+                }
+            }
+
             if (_backZone != null && _backZone.gameObject.activeSelf && ContainsLocal(_backZone, cardLocalPoint))
             {
                 if (_group != null) _group = null;
@@ -374,11 +402,18 @@ namespace CascadeMenu.UI
         {
             _currentEntries.Clear();
 
+            _image = null;
             if (_category == "HOME")
             {
                 // The same main tabs as every other menu style (SimpleTabs).
+                AddCategoryEntry(SearchCategory);
                 foreach (string name in SimpleTabs.TabNames()) AddCategoryEntry(name);
                 AddCategoryEntry("PropForge");
+                AddDisconnect();
+            }
+            else if (_category == SearchCategory)
+            {
+                BuildSearchEntries();
             }
             else if (_category == "PropForge")
             {
@@ -433,7 +468,7 @@ namespace CascadeMenu.UI
 
         private List<CascadePage> Pages()
         {
-            float every = _category == "Room" ? 3f : 30f;
+            float every = _category == "Room" || _category == "Enabled" ? 3f : 30f;
             if (_pages == null || Time.unscaledTime - _pagesAt > every)
             {
                 try
@@ -487,24 +522,66 @@ namespace CascadeMenu.UI
                 BuildHandheldSettings();
                 return;
             }
-            if (_category == "Room")
-            {
-                _currentEntries.Add(new PillEntry
-                {
-                    Label = "Disconnect Room",
-                    OnClick = () =>
-                    {
-                        NetworkSystem sys = NetworkSystem.Instance;
-                        if (sys != null) sys.ReturnToSinglePlayer();
-                    }
-                });
-            }
+            if (_category == "Room") AddDisconnect();
             if (page == null) return;
 
             var lines = new List<PageLine>();
             PageLines.Build(page, group, lines);
+            AddLinePills(lines);
+        }
+
+        private const string SearchCategory = "Search";
+
+        /// <summary>Leave the lobby (only while in one).</summary>
+        private void AddDisconnect()
+        {
+            NetworkSystem sys = NetworkSystem.Instance;
+            if (sys == null || !sys.InRoom) return;
+            _currentEntries.Add(new PillEntry
+            {
+                Label = "Disconnect",
+                OnClick = () =>
+                {
+                    NetworkSystem net = NetworkSystem.Instance;
+                    if (net != null && net.InRoom) net.ReturnToSinglePlayer();
+                    RebuildEntries();
+                }
+            });
+        }
+
+        /// <summary>Search: the query on top (tap to clear), then every match from every page.</summary>
+        private void BuildSearchEntries()
+        {
+            string q = _query.Trim();
+            _currentEntries.Add(new PillEntry
+            {
+                Label = q.Length == 0 ? "Type below to search" : "Search: " + q + "   (tap to clear)",
+                OnClick = () =>
+                {
+                    _query = string.Empty;
+                    RebuildEntries();
+                }
+            });
+            if (q.Length == 0) return;
+            var lines = new List<PageLine>();
+            MenuSearch.Find(Pages(), q, lines);
+            if (lines.Count == 0)
+            {
+                _currentEntries.Add(new PillEntry { Label = "No matches" });
+                return;
+            }
+            AddLinePills(lines);
+        }
+
+        private void AddLinePills(List<PageLine> lines)
+        {
             foreach (PageLine line in lines)
             {
+                if (line.Kind == LineKind.Image)
+                {
+                    if (_image == null) _image = line.Image;
+                    continue;
+                }
                 if (line.Kind == LineKind.Header) continue; // slots are few: skip titles
                 PageLine l = line;
                 var entry = new PillEntry { Label = l.Label, OnClick = l.Click };
@@ -627,6 +704,7 @@ namespace CascadeMenu.UI
 
             if (_subTxt != null) _subTxt.text = (_group != null ? _category + " / " + PageLines.Clean(_group) : _category).ToUpperInvariant();
             if (_backZone != null) _backZone.gameObject.SetActive(_category != "HOME");
+            if (_keyboard != null) _keyboard.gameObject.SetActive(_category == SearchCategory);
             if (_pageTxt != null) _pageTxt.text = (_pageIndex + 1) + "/" + totalPages;
 
             int start = _pageIndex * ButtonsPerPage;
@@ -873,7 +951,94 @@ namespace CascadeMenu.UI
             _nextZone.offsetMin = _nextZone.offsetMax = Vector2.zero;
             CascadeUI.Text(_nextZone, "›", 16f, Color.white, TextAlignmentOptions.Center, true);
 
+            BuildKeyboard();
+
+            // Live picture (ESP preview) on the right of the card.
+            RectTransform imageRt = CascadeUI.Rect("LivePicture", _cardRect);
+            imageRt.anchorMin = imageRt.anchorMax = new Vector2(1f, 0.5f);
+            imageRt.pivot = new Vector2(0f, 0.5f);
+            imageRt.anchoredPosition = new Vector2(14f, 40f);
+            imageRt.sizeDelta = new Vector2(300f * EspPreview.Aspect, 300f);
+            _imageRaw = imageRt.gameObject.AddComponent<RawImage>();
+            _imageRaw.raycastTarget = false;
+            imageRt.gameObject.SetActive(false);
+
             _rootObj.SetActive(false);
+        }
+
+        /// <summary>On-card keyboard under the card, shown on the Search tab.</summary>
+        private void BuildKeyboard()
+        {
+            _keyboard = CascadeUI.Rect("Keyboard", _cardRect);
+            _keyboard.anchorMin = _keyboard.anchorMax = new Vector2(0.5f, 0f);
+            _keyboard.pivot = new Vector2(0.5f, 1f);
+            _keyboard.anchoredPosition = new Vector2(0f, -10f);
+            _keyboard.sizeDelta = new Vector2(CardWidth, 190f);
+            Image back = CascadeUI.Image(_keyboard, CascadeSprites.Rounded(18), new Color(0.36f, 0.30f, 0.70f, 0.62f), Image.Type.Sliced);
+            back.raycastTarget = false;
+
+            RectTransform queryRt = CascadeUI.Rect("Query", _keyboard);
+            queryRt.anchorMin = queryRt.anchorMax = new Vector2(0.5f, 1f);
+            queryRt.pivot = new Vector2(0.5f, 1f);
+            queryRt.anchoredPosition = new Vector2(0f, -6f);
+            queryRt.sizeDelta = new Vector2(CardWidth - 24f, 22f);
+            _queryTxt = CascadeUI.Text(queryRt, string.Empty, 12f, Color.white, TextAlignmentOptions.Center, true);
+
+            const float keyW = 27f, keyH = 30f, gap = 2.5f;
+            for (int r = 0; r < MenuSearch.KeyRows.Length; r++)
+            {
+                string row = MenuSearch.KeyRows[r];
+                float rowWidth = row.Length * (keyW + gap) - gap;
+                if (r == MenuSearch.KeyRows.Length - 1) rowWidth += 2f * (44f + gap);
+                float x = -rowWidth * 0.5f;
+                float y = -32f - r * (keyH + gap);
+                for (int k = 0; k < row.Length; k++)
+                {
+                    AddKey(row[k].ToString(), row[k].ToString(), x, y, keyW, keyH);
+                    x += keyW + gap;
+                }
+                if (r == MenuSearch.KeyRows.Length - 1)
+                {
+                    AddKey("DEL", "DEL", x, y, 44f, keyH);
+                    x += 44f + gap;
+                    AddKey("CLEAR", "CLR", x, y, 44f, keyH);
+                }
+            }
+            AddKey("SPACE", "space", -80f, -32f - 4 * (keyH + gap), 160f, keyH);
+            _keyboard.gameObject.SetActive(false);
+        }
+
+        private void AddKey(string key, string text, float x, float y, float w, float h)
+        {
+            RectTransform rt = CascadeUI.Rect("Key_" + key, _keyboard);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+            Image bg = CascadeUI.Image(rt, CascadeSprites.Rounded(8), new Color(1f, 1f, 1f, 0.18f), Image.Type.Sliced);
+            bg.raycastTarget = false;
+            RectTransform label = CascadeUI.Rect("Label", rt);
+            CascadeUI.Stretch(label);
+            CascadeUI.Text(label, text, 12f, Color.white, TextAlignmentOptions.Center, true);
+            _keys.Add(new KeyValuePair<RectTransform, string>(rt, key));
+        }
+
+        private void UpdateImage()
+        {
+            if (_queryTxt != null)
+            {
+                string shown = _query.Length == 0 ? "type to search" : _query + ((int)(Time.unscaledTime * 2f) % 2 == 0 ? "_" : " ");
+                if (_queryTxt.text != shown) _queryTxt.text = shown;
+            }
+            if (_imageRaw == null) return;
+            Texture texture = null;
+            if (_image != null)
+            {
+                try { texture = _image(); } catch { texture = null; }
+            }
+            bool show = texture != null;
+            if (_imageRaw.gameObject.activeSelf != show) _imageRaw.gameObject.SetActive(show);
+            if (show && _imageRaw.texture != texture) _imageRaw.texture = texture;
         }
 
         private void EnsureDot()

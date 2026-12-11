@@ -278,6 +278,12 @@ namespace CascadeMenu.UI
                 return;
             }
 
+            if (row is CascadeImageRow imageRow)
+            {
+                BuildImageRow(card, imageRow);
+                return;
+            }
+
             if (row is CascadeConsoleRow consoleRow)
             {
                 BuildConsoleRow(card, consoleRow);
@@ -888,6 +894,29 @@ namespace CascadeMenu.UI
         /// Right: live "Currently Editing" target inspector showing a swatch, role name,
         /// hex code, and plain-English explanation of what the selected color changes.
         /// </summary>
+        /// <summary>A live picture (ESP preview) that keeps itself fed while on screen.</summary>
+        private void BuildImageRow(RectTransform card, CascadeImageRow row)
+        {
+            RectTransform root = CascadeUI.Rect("Image", card);
+            var layoutElement = root.gameObject.AddComponent<LayoutElement>();
+            layoutElement.preferredHeight = row.Height;
+            layoutElement.minHeight = row.Height;
+
+            RectTransform titleRect = LineRect("Title", root, 12f, 12f, 5f, 18f);
+            CascadeUI.Text(titleRect, row.Title, 11.5f, Theme.TextSecondary, TextAlignmentOptions.Left, true);
+
+            RectTransform picture = CascadeUI.Rect("Picture", root);
+            picture.anchorMin = new Vector2(0.5f, 0f);
+            picture.anchorMax = new Vector2(0.5f, 1f);
+            picture.pivot = new Vector2(0.5f, 0.5f);
+            float height = row.Height - 36f;
+            picture.sizeDelta = new Vector2(height * row.Aspect, -36f);
+            picture.anchoredPosition = new Vector2(0f, -10f);
+            RawImage raw = picture.gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = false;
+            picture.gameObject.AddComponent<LiveImageFeed>().Row = row;
+        }
+
         private void BuildPreviewRow(RectTransform card, CascadePreviewRow row)
         {
             RectTransform root = CascadeUI.Rect("Preview", card);
@@ -1345,6 +1374,21 @@ namespace CascadeMenu.UI
             rect.offsetMin = new Vector2(left, -(top + height));
             rect.offsetMax = new Vector2(-right, -top);
             return rect;
+        }
+    }
+
+    /// <summary>Keeps a RawImage showing a live texture row while it is on screen.</summary>
+    internal sealed class LiveImageFeed : MonoBehaviour
+    {
+        public CascadeImageRow Row;
+        private RawImage _raw;
+
+        private void Update()
+        {
+            if (Row == null) return;
+            if (_raw == null) _raw = GetComponent<RawImage>();
+            Texture texture = Row.Texture;
+            if (_raw != null && _raw.texture != texture) _raw.texture = texture;
         }
     }
 }

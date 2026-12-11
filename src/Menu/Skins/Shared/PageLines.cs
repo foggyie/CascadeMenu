@@ -14,7 +14,8 @@ namespace CascadeMenu.Menu.Skins
         On,      // a switch that is on
         Off,     // a switch that is off
         Action,  // a button
-        Value    // a value you step through with &lt; &gt; (slider, dropdown, color...)
+        Value,   // a value you step through with &lt; &gt; (slider, dropdown, color...)
+        Image    // a live picture (ESP preview), shown beside the menu
     }
 
     /// <summary>One row of a page, flattened for menus that only draw lines.</summary>
@@ -27,6 +28,8 @@ namespace CascadeMenu.Menu.Skins
         public Action Click;
         public Action Dec;
         public Action Inc;
+        public Func<Texture> Image;   // Image lines
+        public Action<float> Drag;    // Image lines: drag to turn
 
         public string ValueText
         {
@@ -369,6 +372,15 @@ namespace CascadeMenu.Menu.Skins
                             int cut = text.TrimEnd().LastIndexOf('\n');
                             return Clean(cut >= 0 ? text.Substring(cut + 1) : text);
                         }
+                    });
+                    return;
+
+                case CascadeImageRow image:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Image,
+                        Image = () => image.Texture,
+                        Drag = image.Drag
                     });
                     return;
 

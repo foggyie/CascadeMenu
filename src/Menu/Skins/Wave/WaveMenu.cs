@@ -39,12 +39,16 @@ namespace CascadeMenu.Menu.Skins
         private static readonly string[] TabNames = BuildTabNames();
         private static int RoomTab { get { return IndexOf("Room"); } }
         private static int SettingsTab { get { return IndexOf("Settings"); } }
+        private static int EnabledTab { get { return IndexOf("Enabled"); } }
+        // Search is Wave's own last tab, after the shared ones.
+        private static int SearchTab { get { return TabNames.Length - 1; } }
 
         private static string[] BuildTabNames()
         {
             string[] names = SimpleTabs.TabNames();
-            var upper = new string[names.Length];
+            var upper = new string[names.Length + 1];
             for (int i = 0; i < names.Length; i++) upper[i] = names[i].ToUpperInvariant();
+            upper[names.Length] = "SEARCH";
             return upper;
         }
 
@@ -83,6 +87,13 @@ namespace CascadeMenu.Menu.Skins
         private CascadeMenuBehaviour _menu;
         private MenuConfig _config;
         private bool _open;
+        private string _query = string.Empty;
+        private string _searchKey;
+        private Func<Texture> _image;        // live picture on this view (ESP preview)
+        private Action<float> _imageDrag;
+        private GameObject _imageQuad;
+        private Material _imageMaterial;
+        private bool _turning;
 
         // Picture
         private WavePixels _pixels;
@@ -159,6 +170,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 if (_panel != null) _panel.SetActive(false);
                 if (_laser != null) _laser.enabled = false;
+                if (_imageQuad != null) _imageQuad.SetActive(false);
                 _grabbing = false;
                 _dragging = false;
                 RestoreCursor();
@@ -198,7 +210,13 @@ namespace CascadeMenu.Menu.Skins
                     Follow();
                     Pointer();
                 }
+                if (_tab == SearchTab)
+                {
+                    if (MenuSearch.ReadKeyboard(ref _query)) { _page = 0; _dirty = true; }
+                }
+                else MenuSearch.Discard();
                 Refresh();
+                UpdateImage(screen);
             }
             catch (Exception exception)
             {
@@ -438,6 +456,18 @@ namespace CascadeMenu.Menu.Skins
             bool pressed = click && !_down;
             _down = click;
 
+            // Drag on the live picture beside the menu: turn around the gorilla.
+            if (_image != null && _imageDrag != null)
+            {
+                if (pressed && ImageRect().Contains(at)) _turning = true;
+                if (!click) _turning = false;
+                if (_turning)
+                {
+                    _imageDrag(mouse.delta.ReadValue().x);
+                    return;
+                }
+            }
+
             if (_dragging)
             {
                 if (!click) _dragging = false;
@@ -466,6 +496,12 @@ namespace CascadeMenu.Menu.Skins
             if (Event.current == null || Event.current.type != EventType.Repaint) return;
             GUI.depth = -9000;
             GUI.DrawTexture(ScreenRect(), _pixels.Texture, ScaleMode.StretchToFill, true);
+            if (_image != null)
+            {
+                Texture texture = null;
+                try { texture = _image(); } catch { }
+                if (texture != null) GUI.DrawTexture(ImageRect(), texture, ScaleMode.StretchToFill, false);
+            }
         }
 
         private void FreeCursor()
@@ -560,7 +596,7 @@ namespace CascadeMenu.Menu.Skins
 
         private List<CascadePage> Pages()
         {
-            float every = _tab == RoomTab ? 3f : 30f;
+            float every = _tab == RoomTab || _tab == EnabledTab ? 3f : 30f;
             if (_pages == null || Time.unscaledTime - _pagesAt > every)
             {
                 try
@@ -584,6 +620,7 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>Sub-tabs: the page's own, exactly as in Dear ImGui (Settings starts with WAVE).</summary>
         private List<string> SubTabs()
         {
+            if (_tab == SearchTab) return new List<string>();
             List<string> groups = PageLines.Groups(CurrentPage());
             if (_tab == SettingsTab) groups.Insert(0, WaveSubTab);
             return groups;
@@ -592,6 +629,13 @@ namespace CascadeMenu.Menu.Skins
         private void BuildEntries(List<string> subTabs)
         {
             _entries.Clear();
+            _image = null;
+            _imageDrag = null;
+            if (_tab == SearchTab)
+            {
+                BuildSearch();
+                return;
+            }
             string group = subTabs.Count > 0 ? subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)] : null;
             if (_tab == SettingsTab && group == WaveSubTab)
             {
@@ -613,7 +657,78 @@ namespace CascadeMenu.Menu.Skins
                 _lines.Clear();
                 PageLines.Build(page, group, _lines);
             }
+            foreach (PageLine line in _lines)
+            {
+                if (line.Kind == LineKind.Image)
+                {
+                    // Pictures are shown beside the menu, not as a line.
+                    if (_image == null) { _image = line.Image; _imageDrag = line.Drag; }
+                    continue;
+                }
+                _entries.Add(ToEntry(line));
+            }
+        }
+
+        /// <summary>SEARCH tab: every matching mod and setting, from every page.</summary>
+        private void BuildSearch()
+        {
+            string q = _query.Trim();
+            if (q.Length == 0) return;
+            string key = "search|" + q + "|" + _pagesAt;
+            if (key != _searchKey)
+            {
+                _searchKey = key;
+                _linesKey = null;
+                _lines.Clear();
+                MenuSearch.Find(Pages(), q, _lines);
+                key = "search|" + q + "|" + _pagesAt; // Pages() may have rebuilt
+                _searchKey = key;
+            }
             foreach (PageLine line in _lines) _entries.Add(ToEntry(line));
+            if (_entries.Count == 0) _entries.Add(new Entry { Label = "NO MATCHES FOR " + q.ToUpperInvariant() });
+        }
+
+        /// <summary>Shows the page's live picture beside the menu (VR: a panel on its right; PC: next to it).</summary>
+        private void UpdateImage(bool screen)
+        {
+            Texture texture = null;
+            if (_image != null)
+            {
+                try { texture = _image(); } catch { texture = null; }
+            }
+            if (screen || texture == null || _panel == null)
+            {
+                if (_imageQuad != null && _imageQuad.activeSelf) _imageQuad.SetActive(false);
+                return;
+            }
+            if (_imageQuad == null)
+            {
+                _imageQuad = new GameObject("CascadeWaveImage");
+                _imageQuad.transform.SetParent(_panel.transform, false);
+                _imageQuad.AddComponent<MeshFilter>().sharedMesh = _mesh;
+                var renderer = _imageQuad.AddComponent<MeshRenderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                _imageMaterial = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3101 };
+                renderer.sharedMaterial = _imageMaterial;
+            }
+            if (_imageMaterial.mainTexture != texture) _imageMaterial.mainTexture = texture;
+            // Same height as 60% of the menu, keeping the picture's shape, just right of it.
+            float ly = 0.6f;
+            float lx = ly * TexH / (float)TexW * (texture.width / (float)Mathf.Max(1, texture.height));
+            _imageQuad.transform.localScale = new Vector3(lx, ly, 1f);
+            _imageQuad.transform.localPosition = new Vector3(0.5f + lx * 0.5f + 0.02f, 0.05f, 0f);
+            _imageQuad.transform.localRotation = Quaternion.identity;
+            if (!_imageQuad.activeSelf) _imageQuad.SetActive(true);
+        }
+
+        /// <summary>PC: where the live picture sits, right of the menu.</summary>
+        private Rect ImageRect()
+        {
+            Rect menu = ScreenRect();
+            float h = menu.height * 0.6f;
+            float w = h * EspPreview.Aspect;
+            return new Rect(menu.xMax + 8f, menu.y + menu.height * 0.15f, w, h);
         }
 
         private static Entry ToEntry(PageLine line)
@@ -724,7 +839,8 @@ namespace CascadeMenu.Menu.Skins
             BuildEntries(subTabs);
             var sig = new StringBuilder(256);
             sig.Append(_tab).Append('|').Append(_sub).Append('|').Append(_page).Append('|').Append(_hover).Append('|').Append(_flash)
-               .Append('|').Append(_config.WaveBackdrop.Value);
+               .Append('|').Append(_config.WaveBackdrop.Value).Append('|').Append(_query)
+               .Append('|').Append(NetworkSystem.Instance != null && NetworkSystem.Instance.InRoom);
             for (int i = 0; i < _entries.Count; i++) sig.Append('|').Append(_entries[i].Label).Append(_entries[i].Tag);
             string signature = sig.ToString();
             if (!_dirty && signature == _signature) return;
@@ -755,6 +871,18 @@ namespace CascadeMenu.Menu.Skins
             int cx = TexW - Margin - 30;
             px.Text("X", cx, 30, 5, _hover == closeId ? Red : Grey);
             _hits.Add(new Hit { Box = new RectInt(cx - 14, 16, 58, 64), Id = closeId, Click = () => SetOpen(false) });
+
+            // Disconnect: leave the lobby from any tab.
+            NetworkSystem net = NetworkSystem.Instance;
+            if (net != null && net.InRoom)
+            {
+                const int leaveId = 9001;
+                string leave = "[DISCONNECT]";
+                int lw = WavePixels.TextWidth(leave, 3);
+                int lx = cx - 40 - lw;
+                px.Text(leave, lx, 38, 3, _hover == leaveId ? Red : new Color32(255, 140, 140, 255));
+                _hits.Add(new Hit { Box = new RectInt(lx - 10, 24, lw + 20, 46), Id = leaveId, Click = () => net.ReturnToSinglePlayer() });
+            }
 
             // Tabs down the left.
             int y = 118;
@@ -790,6 +918,7 @@ namespace CascadeMenu.Menu.Skins
             int rx = Margin + tabW + 34;
             int right = TexW - Margin;
             int top = 118;
+            if (_tab == SearchTab) top = DrawKeyboard(px, rx, right, top);
             if (subTabs.Count > 1)
             {
                 // A window of sub-tabs around the chosen one; < > step through the rest.
@@ -923,6 +1052,51 @@ namespace CascadeMenu.Menu.Skins
             px.Upload();
         }
 
+        /// <summary>SEARCH tab: the query and an on-menu keyboard. Returns where the results start.</summary>
+        private int DrawKeyboard(WavePixels px, int rx, int right, int top)
+        {
+            bool blink = (int)(Time.unscaledTime * 2f) % 2 == 0;
+            string shown = _query.Length == 0 ? "TYPE TO SEARCH" : _query + (blink ? "_" : " ");
+            px.Fill(rx - 12, top - 8, right - rx + 24, 40, new Color32(Blue.r, Blue.g, Blue.b, 50));
+            px.Text(WavePixels.Fit(shown, RowScale, right - rx), rx, top, RowScale, _query.Length == 0 ? Grey : White);
+            top += 46;
+
+            const int keyW = 56, keyH = 36, gap = 6;
+            for (int r = 0; r < MenuSearch.KeyRows.Length; r++)
+            {
+                string row = MenuSearch.KeyRows[r];
+                int x = rx + r * 18;
+                for (int k = 0; k < row.Length; k++)
+                {
+                    string key = row[k].ToString();
+                    x = DrawKey(px, key, key, x, top, keyW, keyH, 400 + r * 20 + k) + gap;
+                }
+                if (r == MenuSearch.KeyRows.Length - 1)
+                {
+                    x = DrawKey(px, "SPACE", "SPACE", x + 10, top, 96, keyH, 480) + gap;
+                    x = DrawKey(px, "DEL", "DEL", x, top, 64, keyH, 481) + gap;
+                    DrawKey(px, "CLEAR", "CLEAR", x, top, 90, keyH, 482);
+                }
+                top += keyH + gap;
+            }
+            return top + 10;
+        }
+
+        private int DrawKey(WavePixels px, string text, string key, int x, int y, int w, int h, int id)
+        {
+            bool hover = _hover == id || _flash == id;
+            px.Fill(x, y, w, h, hover ? new Color32(Cyan.r, Cyan.g, Cyan.b, 120) : new Color32(255, 255, 255, 28));
+            px.Outline(x, y, w, h, 2, hover ? Cyan : new Color32(Blue.r, Blue.g, Blue.b, 200));
+            int tw = WavePixels.TextWidth(text, 3);
+            px.Text(text, x + (w - tw) / 2, y + (h - 21) / 2, 3, White);
+            _hits.Add(new Hit
+            {
+                Box = new RectInt(x, y, w, h), Id = id,
+                Click = () => { _query = MenuSearch.Press(_query, key); _page = 0; }
+            });
+            return x + w;
+        }
+
         // -----------------------------------------------------------------
         // Setup
         // -----------------------------------------------------------------
@@ -960,6 +1134,7 @@ namespace CascadeMenu.Menu.Skins
             if (_mesh != null) Destroy(_mesh);
             if (_pixels != null) Destroy(_pixels.Texture);
             if (_laser != null) Destroy(_laser.gameObject);
+            if (_imageMaterial != null) Destroy(_imageMaterial);
         }
     }
 }
