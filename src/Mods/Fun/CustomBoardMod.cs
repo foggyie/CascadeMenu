@@ -1,91 +1,342 @@
 using System;
+using System.Collections.Generic;
+using System.Text;
 using CascadeMenu.Mods.Core;
-using GorillaNetworking;
+using CascadeMenu.Mods.Player;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 
 namespace CascadeMenu.Mods.Fun
 {
     /// <summary>
-    /// Custom Board: replaces the text on the city computer screen with your own
-    /// message, in a color you pick. Only the board changes, and only in your
-    /// game: other players still see the normal computer.
+    /// Custom Board: recolours the stump's wall boards and can swap what the
+    /// "Welcome to Gorilla Tag" board (and the Code of Conduct board) says for
+    /// live stats, the players in your room or your own text. The computer is
+    /// left alone. Only you see any of it.
     ///
-    /// Use \n in the text for a new line. The game redraws the screen often, so
-    /// a Harmony postfix on UpdateScreen rewrites it each time.
+    /// Boards are found by component: GorillaLevelScreen is the coloured board
+    /// face (the game swaps its good/bad material), PlayFabTitleDataTextDisplay
+    /// is the text the game downloads (key "MOTD" for the welcome board).
+    /// Everything is re-applied twice a second, because the game rewrites the
+    /// boards itself, and put back exactly as it was when the mod turns off.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Visual")]
     public sealed class CustomBoardMod : Mod
     {
-        internal static CustomBoardMod Instance;
-        private static Harmony _harmony;
-        private static bool _active;
-
         private static readonly string[] ColorNames =
         {
-            "Green", "Cyan", "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "White", "Custom hex"
+            "Game default", "Green", "Cyan", "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "White", "Black", "Rainbow", "Custom hex"
         };
         private static readonly string[] ColorHex =
         {
-            "#39FF14", "#22D3EE", "#3B82F6", "#A855F7", "#EC4899", "#FF3B3B", "#F59E0B", "#FDE047", "#FFFFFF", ""
+            "", "#39FF14", "#22D3EE", "#3B82F6", "#A855F7", "#EC4899", "#FF3B3B", "#F59E0B", "#FDE047", "#FFFFFF", "#0B0B10", "", ""
         };
+        private const int RainbowIndex = 11;
+        private const int CustomIndex = 12;
 
-        private string _text = "CASCADE";
-        private int _color;
-        private string _hex = "#39FF14";
+        private static readonly string[] BoardNames = { "Welcome board", "Code of Conduct board", "Both boards" };
+        private static readonly string[] ContentNames = { "Game default", "Live stats", "Players in room", "Custom text" };
+
+        private int _boardColor = 3;
+        private string _boardHex = "#1E293B";
+        private int _textColor = 9;
+        private string _textHex = "#FFFFFF";
+        private int _which;
+        private int _content = 1;
+        private string _heading = "CASCADE";
+        private string _custom = "HELLO FROM CASCADE";
+
+        private static readonly AccessTools.FieldRef<PlayFabTitleDataTextDisplay, TextMeshPro> TextBoxRef =
+            AccessTools.FieldRefAccess<PlayFabTitleDataTextDisplay, TextMeshPro>("textBox");
+        private static readonly AccessTools.FieldRef<PlayFabTitleDataTextDisplay, string> KeyRef =
+            AccessTools.FieldRefAccess<PlayFabTitleDataTextDisplay, string>("playfabKey");
+
+        // What we changed, so it can be put back.
+        private readonly Dictionary<Renderer, Material[]> _savedMaterials = new Dictionary<Renderer, Material[]>();
+        private readonly Dictionary<TMP_Text, string> _savedText = new Dictionary<TMP_Text, string>();
+        private readonly List<Renderer> _boards = new List<Renderer>();
+        private readonly List<KeyValuePair<TMP_Text, string>> _texts = new List<KeyValuePair<TMP_Text, string>>(); // text, key
+        private readonly List<TMP_Text> _headings = new List<TMP_Text>();
+        private Material _flat;
+        private float _nextScan;
+        private float _nextApply;
+        private float _started;
+        private string _found = "-";
 
         public CustomBoardMod()
         {
             Name = "Custom Board";
             isToggle = true;
-            Instance = this;
 
-            AddSetting(ModSetting.Text("text", "Board text",
-                "What the city computer screen shows. Use \\n for a new line.",
-                () => _text, v => _text = v ?? string.Empty));
-            AddSetting(ModSetting.Dropdown("color", "Text color", "Color of the board text",
-                ColorNames, () => _color, v => _color = v));
-            AddSetting(ModSetting.Text("hex", "Custom hex", "#RRGGBB, used when Text color is Custom hex",
-                () => _hex, v => _hex = Normalize(v)));
-            AddSetting(ModSetting.Info("note", "Who sees it", "Only you. Other players see the normal computer.",
-                () => _active ? "On" : "Off"));
+            AddSetting(ModSetting.Dropdown("boardColor", "Board colour",
+                "Colour of the stump wall boards (Game default leaves them alone)",
+                ColorNames, () => _boardColor, v => { _boardColor = v; _nextApply = 0f; }));
+            AddSetting(ModSetting.Text("boardHex", "Board custom hex", "#RRGGBB, used when Board colour is Custom hex",
+                () => _boardHex, v => { _boardHex = Normalize(v); _nextApply = 0f; }));
+            AddSetting(ModSetting.Dropdown("which", "Board to change",
+                "Which board's text to replace",
+                BoardNames, () => _which, v => { RestoreText(); _which = v; _nextApply = 0f; }));
+            AddSetting(ModSetting.Dropdown("content", "Board shows",
+                "Game default, live stats (room, players, ping, FPS...), the players in your room, or your own text",
+                ContentNames, () => _content, v => { if (v == 0) RestoreText(); _content = v; _nextApply = 0f; }));
+            AddSetting(ModSetting.Text("heading", "Heading",
+                "Replaces the \"Welcome to Gorilla Tag\" title while the board shows something else",
+                () => _heading, v => { _heading = v ?? string.Empty; _nextApply = 0f; }));
+            AddSetting(ModSetting.Text("custom", "Custom text",
+                "Shown when Board shows is Custom text. Use \\n for a new line.",
+                () => _custom, v => { _custom = v ?? string.Empty; _nextApply = 0f; }));
+            AddSetting(ModSetting.Dropdown("textColor", "Text colour", "Colour of the board text",
+                ColorNames, () => _textColor, v => { _textColor = v; _nextApply = 0f; }));
+            AddSetting(ModSetting.Text("textHex", "Text custom hex", "#RRGGBB, used when Text colour is Custom hex",
+                () => _textHex, v => { _textHex = Normalize(v); _nextApply = 0f; }));
+            AddSetting(ModSetting.Info("found", "Boards found", "Boards in the scene right now (only you see the changes)",
+                () => _found));
         }
 
         public override void OnEnable()
         {
-            if (!Patch())
-            {
-                ModKit.Notify("Custom Board", "This game build has no city computer to change.");
-                SetActive(false);
-                return;
-            }
-            _active = true;
-            Redraw();
+            _started = Time.unscaledTime;
+            _nextScan = 0f;
+            _nextApply = 0f;
         }
 
         public override void OnDisable()
         {
-            _active = false;
-            Redraw();
+            RestoreColors();
+            RestoreText();
+            _boards.Clear();
+            _texts.Clear();
+            _headings.Clear();
+            if (_flat != null) UnityEngine.Object.Destroy(_flat);
+            _flat = null;
         }
 
-        /// <summary>Ask the game to repaint the screen, so the change shows at once.</summary>
-        private static void Redraw()
+        public override void Update()
         {
+            float now = Time.unscaledTime;
+            if (now >= _nextScan)
+            {
+                _nextScan = now + 3f;
+                Scan();
+            }
+            bool rainbow = _boardColor == RainbowIndex || _textColor == RainbowIndex;
+            if (now < _nextApply) return;
+            _nextApply = now + (rainbow ? 0.1f : 0.5f);
             try
             {
-                GorillaComputer computer = GorillaComputer.instance;
-                if (computer != null) AccessTools.Method(typeof(GorillaComputer), "UpdateScreen")?.Invoke(computer, null);
+                ApplyColors();
+                ApplyText();
             }
-            catch { }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogWarning("Custom Board: " + exception.Message);
+            }
         }
 
-        internal string BuildText()
+        // ------------------------------------------------------------------
+        // Finding the boards
+        // ------------------------------------------------------------------
+
+        private void Scan()
         {
-            string body = (_text ?? string.Empty).Replace("\\n", "\n");
-            string hex = _color >= 0 && _color < ColorHex.Length && ColorHex[_color].Length > 0 ? ColorHex[_color] : Normalize(_hex);
-            return "<color=" + hex + ">" + body + "</color>";
+            _boards.Clear();
+            foreach (GorillaLevelScreen screen in UnityEngine.Object.FindObjectsByType<GorillaLevelScreen>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                Renderer r = screen != null ? screen.GetComponent<Renderer>() : null;
+                if (r != null) _boards.Add(r);
+            }
+
+            _texts.Clear();
+            var keys = new List<string>();
+            foreach (PlayFabTitleDataTextDisplay display in UnityEngine.Object.FindObjectsByType<PlayFabTitleDataTextDisplay>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (display == null) continue;
+                TextMeshPro box = TextBoxRef(display);
+                string key = KeyRef(display) ?? string.Empty;
+                if (box == null) continue;
+                _texts.Add(new KeyValuePair<TMP_Text, string>(box, key));
+                if (!keys.Contains(key)) keys.Add(key);
+            }
+
+            // The "WELCOME TO GORILLA TAG" title is plain text next to the board.
+            _headings.Clear();
+            foreach (TMP_Text text in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (text == null) continue;
+                string current = _savedText.TryGetValue(text, out string saved) ? saved : text.text;
+                if (!string.IsNullOrEmpty(current) && current.IndexOf("WELCOME TO GORILLA TAG", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    current.Length < 80)
+                    _headings.Add(text);
+            }
+
+            _found = _boards.Count + " board faces · text: " + (keys.Count > 0 ? string.Join(", ", keys) : "none") +
+                     (_headings.Count > 0 ? " · welcome title" : string.Empty);
+        }
+
+        private bool Wanted(string key)
+        {
+            bool welcome = key.IndexOf("MOTD", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool coc = key.IndexOf("COC", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                       key.IndexOf("Conduct", StringComparison.OrdinalIgnoreCase) >= 0;
+            switch (_which)
+            {
+                case 0: return welcome;
+                case 1: return coc;
+                default: return welcome || coc;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Colour
+        // ------------------------------------------------------------------
+
+        private void ApplyColors()
+        {
+            if (_boardColor == 0)
+            {
+                RestoreColors();
+                return;
+            }
+            if (_flat == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                if (shader == null) return;
+                _flat = new Material(shader) { name = "Cascade Board" };
+            }
+            Color color = PickColor(_boardColor, _boardHex);
+            if (_flat.HasProperty("_BaseColor")) _flat.SetColor("_BaseColor", color);
+            if (_flat.HasProperty("_Color")) _flat.SetColor("_Color", color);
+
+            for (int i = 0; i < _boards.Count; i++)
+            {
+                Renderer r = _boards[i];
+                if (r == null) continue;
+                Material[] current = r.sharedMaterials;
+                bool allOurs = current.Length > 0;
+                foreach (Material m in current) allOurs &= m == _flat;
+                if (allOurs) continue;
+                // The game swaps the material itself (good / bad): remember its latest one.
+                _savedMaterials[r] = current;
+                var flat = new Material[Mathf.Max(1, current.Length)];
+                for (int m = 0; m < flat.Length; m++) flat[m] = _flat;
+                r.sharedMaterials = flat;
+            }
+        }
+
+        private void RestoreColors()
+        {
+            foreach (KeyValuePair<Renderer, Material[]> pair in _savedMaterials)
+            {
+                if (pair.Key != null) pair.Key.sharedMaterials = pair.Value;
+            }
+            _savedMaterials.Clear();
+        }
+
+        // ------------------------------------------------------------------
+        // Text
+        // ------------------------------------------------------------------
+
+        private void ApplyText()
+        {
+            if (_content == 0)
+            {
+                RestoreText();
+                return;
+            }
+            string hex = "#" + ColorUtility.ToHtmlStringRGB(PickColor(_textColor == 0 ? 9 : _textColor, _textHex));
+            string body = "<color=" + hex + ">" + BuildBody() + "</color>";
+            for (int i = 0; i < _texts.Count; i++)
+            {
+                TMP_Text text = _texts[i].Key;
+                if (text == null || !Wanted(_texts[i].Value)) continue;
+                Set(text, body);
+            }
+            if (_which != 1 && !string.IsNullOrEmpty(_heading))
+            {
+                string heading = "<color=" + hex + ">" + _heading.Replace("\\n", "\n") + "</color>";
+                for (int i = 0; i < _headings.Count; i++)
+                {
+                    if (_headings[i] != null) Set(_headings[i], heading);
+                }
+            }
+        }
+
+        private void Set(TMP_Text text, string value)
+        {
+            if (!_savedText.ContainsKey(text)) _savedText[text] = text.text;
+            else if (text.text != value && text.text != _savedText[text]) _savedText[text] = text.text; // the game updated it
+            if (text.text != value) text.text = value;
+        }
+
+        private void RestoreText()
+        {
+            foreach (KeyValuePair<TMP_Text, string> pair in _savedText)
+            {
+                if (pair.Key != null) pair.Key.text = pair.Value;
+            }
+            _savedText.Clear();
+        }
+
+        private string BuildBody()
+        {
+            switch (_content)
+            {
+                case 2: return PlayersText();
+                case 3: return (_custom ?? string.Empty).Replace("\\n", "\n");
+                default: return StatsText();
+            }
+        }
+
+        private string StatsText()
+        {
+            var sb = new StringBuilder(256);
+            NetworkSystem net = NetworkSystem.Instance;
+            bool inRoom = net != null && net.InRoom;
+            sb.Append("ROOM: ").Append(inRoom ? (net.RoomName ?? "?") : "NOT IN A ROOM").Append('\n');
+            if (inRoom)
+            {
+                int players = PlayerActions.GetRemoteRigs().Count + 1;
+                sb.Append("PLAYERS: ").Append(players).Append('\n');
+                sb.Append("PING: ").Append(PlayerActions.LocalPing()).Append(" MS\n");
+            }
+            sb.Append("FPS: ").Append(Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.smoothDeltaTime))).Append('\n');
+            sb.Append("MODS ON: ").Append(ModRegistry.ActiveCount).Append('\n');
+            float session = Time.unscaledTime - _started;
+            sb.Append("BOARD ON FOR: ").Append(Mathf.FloorToInt(session / 60f)).Append("M ").Append(Mathf.FloorToInt(session % 60f)).Append("S\n");
+            sb.Append("TIME: ").Append(DateTime.Now.ToString("HH:mm"));
+            return sb.ToString();
+        }
+
+        private static string PlayersText()
+        {
+            NetworkSystem net = NetworkSystem.Instance;
+            if (net == null || !net.InRoom) return "NOT IN A ROOM";
+            var sb = new StringBuilder(256);
+            sb.Append("PLAYERS IN ").Append(net.RoomName ?? "ROOM").Append('\n');
+            NetPlayer local = PlayerActions.LocalPlayer();
+            if (local != null) sb.Append(PlayerActions.SafeName(local)).Append(" (YOU)\n");
+            List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+            for (int i = 0; i < rigs.Count && i < 12; i++)
+            {
+                VRRig rig = rigs[i];
+                if (rig == null) continue;
+                NetPlayer player = CascadeMenu.Mods.Tools.GunLibController.GetPlayerFromRig(rig);
+                string name = player != null ? PlayerActions.SafeName(player) : rig.playerNameVisible;
+                string hex = ColorUtility.ToHtmlStringRGB(PlayerActions.GetRigColor(rig));
+                sb.Append("<color=#").Append(hex).Append(">#</color> ").Append(name ?? "PLAYER").Append('\n');
+            }
+            return sb.ToString().TrimEnd('\n');
+        }
+
+        // ------------------------------------------------------------------
+
+        private static Color PickColor(int index, string customHex)
+        {
+            if (index == RainbowIndex) return Color.HSVToRGB(Mathf.Repeat(Time.unscaledTime * 0.15f, 1f), 0.8f, 1f);
+            string hex = index == CustomIndex ? customHex : (index > 0 && index < ColorHex.Length ? ColorHex[index] : "#FFFFFF");
+            return ColorUtility.TryParseHtmlString(hex, out Color c) ? c : Color.white;
         }
 
         private static string Normalize(string value)
@@ -94,41 +345,6 @@ namespace CascadeMenu.Mods.Fun
             if (value.Length == 0) return "#FFFFFF";
             if (!value.StartsWith("#")) value = "#" + value;
             return ColorUtility.TryParseHtmlString(value, out _) ? value.ToUpperInvariant() : "#FFFFFF";
-        }
-
-        private static bool Patch()
-        {
-            if (_harmony != null) return true;
-            try
-            {
-                var target = AccessTools.Method(typeof(GorillaComputer), "UpdateScreen");
-                if (target == null) return false;
-                _harmony = new Harmony("cascade.customboard");
-                _harmony.Patch(target, postfix: new HarmonyMethod(typeof(CustomBoardMod), nameof(ScreenPostfix)));
-                return true;
-            }
-            catch (Exception exception)
-            {
-                Plugin.Log?.LogWarning("Custom Board patch failed: " + exception.Message);
-                return false;
-            }
-        }
-
-        private static readonly AccessTools.FieldRef<GorillaComputer, GorillaText> ScreenTextRef =
-            AccessTools.FieldRefAccess<GorillaComputer, GorillaText>("screenText");
-
-        private static void ScreenPostfix(GorillaComputer __instance)
-        {
-            if (!_active || Instance == null || __instance == null) return;
-            try
-            {
-                GorillaText screen = ScreenTextRef(__instance);
-                if (screen != null) screen.Set(Instance.BuildText());
-            }
-            catch (Exception exception)
-            {
-                Plugin.Log?.LogWarning("Custom Board draw: " + exception.Message);
-            }
         }
     }
 }
