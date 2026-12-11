@@ -67,6 +67,23 @@ namespace CascadeMenu.Menu.Skins
                                    string.Equals(p.Title, name, StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>
+        /// Opens a page in a bigger window beside the simple menu (set by
+        /// CascadeMenuBehaviour). Used for rows these menus cannot show well:
+        /// typing, colour pickers, consoles, pictures and long lists.
+        /// </summary>
+        internal static Action<CascadePage> PopOut;
+
+        // More lines than this reads badly in a simple menu.
+        private const int TooManyLines = 18;
+
+        private static bool IsBig(CascadeRow row)
+        {
+            return row is CascadeTextFieldRow || row is CascadeColorWheelRow || row is CascadeSwatchRow ||
+                   row is CascadeConsoleRow || row is CascadePortraitRow || row is CascadePreviewRow ||
+                   row is CascadeCosmeticRow;
+        }
+
         private static string GroupOf(CascadeSection section)
         {
             return !string.IsNullOrEmpty(section.Tab) ? section.Tab : section.Title ?? string.Empty;
@@ -94,11 +111,26 @@ namespace CascadeMenu.Menu.Skins
         {
             if (page == null) return;
             int sections = 0;
+            int rows = 0;
+            bool big = false;
             foreach (CascadeSection section in page.Sections)
             {
                 if (section == null || section.Rows.Count == 0) continue;
                 if (group != null && GroupOf(section) != group) continue;
                 sections++;
+                rows += section.Rows.Count;
+                foreach (CascadeRow row in section.Rows) big |= IsBig(row);
+            }
+            _page = page;
+            if (PopOut != null && sections > 0 && (big || rows > TooManyLines))
+            {
+                CascadePage target = page;
+                into.Add(new PageLine
+                {
+                    Label = "Open full view", Kind = LineKind.Action,
+                    Value = () => "OPEN",
+                    Click = () => PopOut(target)
+                });
             }
             foreach (CascadeSection section in page.Sections)
             {
@@ -109,6 +141,14 @@ namespace CascadeMenu.Menu.Skins
                     into.Add(new PageLine { Label = Clean(section.Title), Kind = LineKind.Header });
                 foreach (CascadeRow row in section.Rows) AddRow(row, into);
             }
+        }
+
+        private static CascadePage _page;
+
+        private static Action OpenFull()
+        {
+            CascadePage target = _page;
+            return PopOut != null && target != null ? () => PopOut(target) : (Action)null;
         }
 
         // Swatch rows have no "current" color: remember the last pick per row.
@@ -255,10 +295,11 @@ namespace CascadeMenu.Menu.Skins
                     return;
 
                 case CascadeTextFieldRow field:
-                    // No keyboard in these menus: the value is shown; type it in Dear ImGui or the macOS window.
+                    // No keyboard in these menus: clicking opens the full view to type there.
                     into.Add(new PageLine
                     {
-                        Label = title, Kind = LineKind.Info,
+                        Label = title, Kind = OpenFull() != null ? LineKind.Action : LineKind.Info,
+                        Click = OpenFull(),
                         Value = () =>
                         {
                             string text = field.Get != null ? field.Get() : string.Empty;
@@ -320,7 +361,8 @@ namespace CascadeMenu.Menu.Skins
                 case CascadeConsoleRow console:
                     into.Add(new PageLine
                     {
-                        Label = title, Kind = LineKind.Info,
+                        Label = title, Kind = OpenFull() != null ? LineKind.Action : LineKind.Info,
+                        Click = OpenFull(),
                         Value = () =>
                         {
                             string text = console.GetText != null ? console.GetText() ?? string.Empty : string.Empty;
@@ -332,7 +374,10 @@ namespace CascadeMenu.Menu.Skins
 
                 case CascadePortraitRow _:
                 case CascadePreviewRow _:
-                    return; // pictures: nothing to show as a line
+                    // Pictures: shown in the full view.
+                    if (OpenFull() != null)
+                        into.Add(new PageLine { Label = title, Kind = LineKind.Action, Value = () => "VIEW", Click = OpenFull() });
+                    return;
 
                 default:
                     if (!string.IsNullOrEmpty(title)) into.Add(new PageLine { Label = title, Kind = LineKind.Info });

@@ -1704,7 +1704,8 @@ namespace CascadeMenu.Mods.Player
                 }
             }
 
-            CascadeSection scanner = page.Section("Room scanner", "Joins each code for a moment to see how many players are in it and who (they will see you pop in), then brings you back");
+            CascadeSection scanner = page.Section("Room scanner", "Not a hidden scan: it really joins each lobby for a moment to see how many players are in it and who (they will see you join and leave), then brings you back");
+            scanner.LiveLabel("Note", RoomScanner.Notice, () => "Joins lobbies for real", () => true);
             scanner.TextField("Codes to scan", "One or more room codes, split by spaces or commas", "MOD PBBV JMAN", 80,
                     () => RoomScanner.Typed,
                     value => RoomScanner.Typed = (value ?? string.Empty).ToUpperInvariant())

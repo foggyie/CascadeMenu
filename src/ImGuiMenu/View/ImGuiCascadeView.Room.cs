@@ -65,6 +65,9 @@ namespace CascadeMenu.ImGuiMenu
 
             NetworkSystem net = NetworkSystem.Instance;
             bool inRoom = net != null && net.InRoom;
+            ImGui.PushStyleColor(ImGuiCol.Text, new System.Numerics.Vector4(1f, 0.75f, 0.3f, 1f));
+            ImGui.TextWrapped(RoomScanner.Notice);
+            ImGui.PopStyleColor();
             if (ImGui.Button("Join")) JoinCode(_roomCode);
             ImGui.SameLine();
             if (ImGui.Button(RoomScanner.Running ? "Stop scan" : "Scan"))
@@ -72,7 +75,7 @@ namespace CascadeMenu.ImGuiMenu
                 if (RoomScanner.Running) RoomScanner.Stop();
                 else Run(() => RoomScanner.Scan(RoomScanner.Split(_roomCode)));
             }
-            Tip("Scan", "Join the typed code for a moment to see who is in it, then come back");
+            Tip("Scan", "Really joins the typed code for a moment (they see you join and leave) to see who is in it, then comes back");
             ImGui.SameLine();
             if (ImGui.Button("Scan common") && !RoomScanner.Running) Run(RoomScanner.ScanCommon);
             Tip("Scan common", string.Join(", ", RoomScanner.CommonCodes));

@@ -29,6 +29,10 @@ namespace CascadeMenu.Mods.Player
     /// </summary>
     internal sealed class RoomScanner : MonoBehaviour, ILobbyCallbacks
     {
+        /// <summary>Shown wherever the scanner is offered, so nobody mistakes it for a hidden scan.</summary>
+        internal const string Notice =
+            "Heads up: this is not a real hidden scan. It actually joins each lobby for a moment, so everyone in it sees you join and leave.";
+
         internal static readonly string[] CommonCodes = { "MOD", "MODS", "MODDERS", "PBBV", "JMAN", "DAISY09", "VEN1", "SREN17" };
 
         internal sealed class Result
@@ -143,6 +147,8 @@ namespace CascadeMenu.Mods.Player
                 if (Plugin.Root == null) return;
                 _instance = Plugin.Root.AddComponent<RoomScanner>();
             }
+            ModKit.Notify("Room scanner", "Joining " + codes.Count + (codes.Count == 1 ? " lobby" : " lobbies") +
+                                          " for a moment each. Players there will see you join and leave.");
             _instance.StartCoroutine(_instance.Run(new List<string>(codes)));
         }
 

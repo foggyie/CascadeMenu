@@ -269,6 +269,7 @@ namespace CascadeMenu.Menu
             _waveMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveMenu>();
             _waveMenu.Initialize(this, _config);
             Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveNotify>().Initialize(_config);
+            CascadeMenu.Menu.Skins.PageLines.PopOut = PopOut;
             _menuState = new MenuState();
             _lastPageTag = _config.LastPageTag.Value;
             _lastPageTitle = _config.LastPageTitle.Value;
@@ -597,6 +598,7 @@ namespace CascadeMenu.Menu
             {
                 HandleToggleInput();
             }
+            if (_imguiPopout && !ImGuiBridge.IsOpen) _imguiPopout = false;
             EnforceOneMenu();
 
             // Runs even when the menu is closed so join/leave/master alerts are
@@ -847,7 +849,7 @@ namespace CascadeMenu.Menu
         {
             if (_config == null || !_config.SetupDone.Value) return; // welcome screen uses the window
             int style = Mathf.Clamp(_config.MenuStyle.Value, 0, 3);
-            if (style != 2 && ImGuiBridge.IsOpen) ImGuiBridge.SetOpen(false);
+            if (style != 2 && ImGuiBridge.IsOpen && !_imguiPopout) ImGuiBridge.SetOpen(false);
             if (style != 3 && _waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
             if (style != 0 && _open && !_welcomeActive) CloseMenu();
             if (style != 1 && _handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
@@ -1627,8 +1629,30 @@ namespace CascadeMenu.Menu
         /// by the binding cache; this only refreshes the few widgets that keep
         /// their own state, plus the 3D pointer.
         /// </summary>
+        // True while Dear ImGui is open as a pop-out beside the Wave or handheld menu.
+        private bool _imguiPopout;
+
+        /// <summary>
+        /// Opens <paramref name="page"/> in the Dear ImGui window next to the
+        /// Wave or handheld menu, for things too big for them (typing, colour
+        /// pickers, pictures, long lists). The simple menu stays open.
+        /// </summary>
+        internal void PopOut(CascadePage page)
+        {
+            if (_config == null) return;
+            if (!ImGuiBridge.Ensure(this, _config))
+            {
+                ShowToast("Full view unavailable", ImGuiBridge.Problem ?? "Dear ImGui could not start on this PC.");
+                return;
+            }
+            _imguiPopout = true;
+            if (!ImGuiBridge.IsOpen) ImGuiBridge.Toggle(this, _config);
+            if (page != null) ImGuiBridge.Navigate(page.Tag as string, page.Title);
+        }
+
         internal void SetMenuStyle(int style)
         {
+            _imguiPopout = false;
             if (_config == null) return;
             style = Mathf.Clamp(style, 0, 3);
             _config.MenuStyle.Value = style;

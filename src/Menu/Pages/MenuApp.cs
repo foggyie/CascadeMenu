@@ -16,6 +16,7 @@ using CascadeMenu.Mods.Player;
 using CascadeMenu.Mods.Snake;
 using CascadeMenu.Mods.Tools;
 using CascadeMenu.Mods.Visual;
+using CascadeMenu.Menu.Skins;
 
 namespace CascadeMenu.Menu
 {
@@ -763,6 +764,37 @@ namespace CascadeMenu.Menu
             // gets its own small section.
             AddRigOverlayToggle(rigs, menu, "Talking Players",
                 "Speaker list with each player's color while they talk");
+
+            visual.Section("ESP Preview", "A real gorilla rig in its own window with your ESP drawn on it, so you can see what each setting looks like")
+                .Button("ESP preview window", "Open or close the preview. On PC: drag the picture to turn the gorilla, scroll to resize, click the chips to switch parts", "Open / Close",
+                    EspPreview.Toggle, true)
+                .Dropdown("Preview gorilla", "Your own rig, or the nearest player in the room",
+                    new[] { "You", "Nearest player" },
+                    () => EspPreview.Target,
+                    value => EspPreview.Target = Mathf.Clamp(value, 0, 1))
+                .Slider("Turn gorilla", "Spin the gorilla in the preview", -180f, 180f,
+                    () => EspPreview.Turn,
+                    value => EspPreview.Turn = value,
+                    value => value.ToString("0") + " deg")
+                .Toggle("Show as infected", "Preview the infected colour and [INFECTED] tag",
+                    () => EspPreview.PretendInfected,
+                    value => EspPreview.PretendInfected = value)
+                .Button("Bring preview here", "VR: move the preview panel back beside you", "Move",
+                    EspPreview.BringHere, false)
+                .Toggle("Box", "Box ESP", () => config.EspEnabled.Value, value => config.EspEnabled.Value = value)
+                .Dropdown("Box style", "3D box, 3D corners or 2D box",
+                    new[] { "3D Box", "3D Corners", "2D Box" },
+                    () => Mathf.Clamp(config.EspBoxStyle.Value, 0, 2),
+                    value => config.EspBoxStyle.Value = Mathf.Clamp(value, 0, 2))
+                .Toggle("Skeleton", "Bone lines", () => config.EspSkeleton.Value, value => config.EspSkeleton.Value = value)
+                .Toggle("Tracers", "Lines to the player", () => config.EspTracers.Value, value => config.EspTracers.Value = value)
+                .Toggle("Chams", "Through-wall body colour", () => config.EspChams.Value, value => config.EspChams.Value = value)
+                .Toggle("Names", "Name above the head", () => config.EspNames.Value, value => config.EspNames.Value = value)
+                .Toggle("Marker", "Diamond above the head", () => config.EspMarker.Value, value => config.EspMarker.Value = value)
+                .Slider("Line thickness", "Thickness of every ESP line", 0.4f, 3f,
+                    () => config.EspLineWidth.Value,
+                    value => config.EspLineWidth.Value = value,
+                    value => value.ToString("0.00") + "x");
 
             visual.Section("ESP Panels", "Each visual mod has its own dedicated configuration panel")
                 .Button("Box ESP panel", "3D Box, Corner Brackets, 2D Billboard & thickness", "Open",
