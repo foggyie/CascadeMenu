@@ -84,15 +84,32 @@ namespace CascadeMenu.Mods.Experimental
             Transform headT = ModKit.Head;
             Vector3 head = headT != null ? headT.position : player.transform.position;
             Vector3 body = player.transform.position;
-            Vector3 moved = body - _lastBodyPos;
-            moved.y = 0f;
-            _bodySpeed = Mathf.Lerp(_bodySpeed, dt > 0f ? moved.magnitude / dt : 0f, 0.2f);
+            // Real speed from the physics body (the transform can lag a frame behind).
+            Rigidbody physics = player.playerRigidBody;
+            Vector3 velocity = physics != null ? physics.linearVelocity : (dt > 0f ? (body - _lastBodyPos) / dt : Vector3.zero);
+            velocity.y = 0f;
+            _bodySpeed = Mathf.Lerp(_bodySpeed, velocity.magnitude, 0.25f);
             _lastBodyPos = body;
 
-            Vector3 forward = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            // The gorilla's body faces where the head looks, not where the fly walks:
+            // put the hands in front of the body, or they end up beside or behind it.
+            Vector3 forward = headT != null ? headT.forward : Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.001f) forward = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float scale = Mathf.Max(0.05f, player.scale);
 
+            if (_swinging)
+            {
+                SwingArms(head, scale);
+                return;
+            }
+            if (_leaping)
+            {
+                LeapArms(head, scale);
+                return;
+            }
             if (_climbing)
             {
                 ClimbArms(dt, scale);
@@ -115,9 +132,9 @@ namespace CascadeMenu.Mods.Experimental
                 return;
             }
 
-            bool moving = _bodySpeed > 0.4f && _mind != Mind.Rest;
-            float stride = 0.55f * scale;
-            if (moving) _gait += dt * Mathf.Clamp(_bodySpeed / (stride * 2f), 0.6f, 3.5f);
+            bool moving = (_bodySpeed > 0.3f || _forward > 0.3f) && _mind != Mind.Rest;
+            float stride = 0.7f * scale;
+            if (moving) _gait += dt * Mathf.Clamp(Mathf.Max(_bodySpeed, _forward * _speed) / (stride * 2f), 0.8f, 3.5f);
 
             foreach (Arm arm in Both())
             {
@@ -149,7 +166,7 @@ namespace CascadeMenu.Mods.Experimental
                 {
                     float t = (phase - 0.5f) * 2f;
                     Vector3 from = arm.HasPlant ? arm.Planted : Ground(shoulder - forward * (stride * 0.4f), scale);
-                    Vector3 p = Vector3.Lerp(from, front, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.22f * scale);
+                    Vector3 p = Vector3.Lerp(from, front, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.32f * scale);
                     Pose(arm, p, forward, Vector3.up);
                     if (t > 0.95f) { arm.Planted = front; arm.HasPlant = true; }
                     else arm.HasPlant = false;
@@ -239,7 +256,7 @@ namespace CascadeMenu.Mods.Experimental
             bool trying = _flying || _ghosting || (_forward > 0.3f && _mind != Mind.Rest);
             Vector3 gone = here - _stuckFrom;
             // Climbing, flying and ghosting go up and down too; walking only counts sideways.
-            if (!_flying && !_climbing && !_ghosting) gone.y = 0f;
+            if (!_flying && !_climbing && !_ghosting && !_swinging && !_leaping) gone.y = 0f;
             if (!trying || gone.magnitude > 0.5f)
             {
                 _stuckFrom = here;
@@ -311,6 +328,7 @@ namespace CascadeMenu.Mods.Experimental
             if (!_avoidCollisions || Time.unscaledTime < _unstickUntil) { _avoidState = _avoidCollisions ? "unsticking" : "off"; return; }
             // Going through or over things on purpose: don't steer away from them.
             if (_ghosting) { _avoidState = "noclip"; return; }
+            if (_swinging || _leaping) { _avoidState = _swinging ? "swinging" : "leaping"; return; }
             if (_climbing || Time.unscaledTime < _mantleUntil) { _avoidState = "climbing"; return; }
             if (GoingToSomeone && _navMode.StartsWith("climbing")) { _avoidState = "heading for a wall to climb"; return; }
             bool going = _flying || _forward > 0.15f;

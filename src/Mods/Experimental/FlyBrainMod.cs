@@ -57,7 +57,7 @@ namespace CascadeMenu.Mods.Experimental
         private float _turnSpeed = 140f;
         private float _jump = 6.5f;
         private int _port = 47811;
-        private bool _turnView;
+        private bool _turnView = true;   // so the body faces where the fly goes (and the arms look right)
 
         // Senses (relative to the fly's heading; sector 0 straight ahead, going clockwise).
         private readonly float[] _size = new float[Sectors];
@@ -131,6 +131,12 @@ namespace CascadeMenu.Mods.Experimental
                 () => _canClimb, v => _canClimb = v));
             AddSetting(ModSetting.Slider("climbSpeed", "Climb speed", "How fast it goes up",
                 0.5f, 6f, () => _climbSpeed, v => _climbSpeed = v, v => v.ToString("0.0") + " m/s"));
+            AddSetting(ModSetting.Toggle("swing", "Swing on branches",
+                "Grabs the underside of branches overhead and swings like an ape, letting go at the top of the swing and catching the next one",
+                () => _canSwing, v => { _canSwing = v; if (!v) _swinging = false; }));
+            AddSetting(ModSetting.Toggle("leap", "Jump between trees",
+                "At an edge it looks across the gap for a branch, tree or ledge to land on and leaps there (works out the exact jump)",
+                () => _canLeap, v => _canLeap = v));
             AddSetting(ModSetting.Dropdown("noclip", "Go through walls (noclip)",
                 "When no path works it ghosts straight through, or always ghosts straight at whoever it goes to. Collisions come back once it's out in the open",
                 NoclipNames, () => _noclipMode, v => { _noclipMode = v; if (v == 0 && _ghosting) StopGhost(); }));
@@ -146,6 +152,7 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
             AddSetting(ModSetting.Info("looking", "Looking at", "Who it is focused on (or the strongest thing it sees), how far and which way", LookingText));
             AddSetting(ModSetting.Info("pathInfo", "Path", "How it is getting to who it's after", PathText));
+            AddSetting(ModSetting.Info("trees", "Trees", "Swinging on branches and leaping gaps", TreeText));
             AddSetting(ModSetting.Info("commands", "Body", "What the brain is telling the body right now, and how fast it is going", CommandsText));
             AddSetting(ModSetting.Info("neurons", "Brain activity", "The brain's own report (the program shows neuron firing rates)", () => Enabled ? _lastBrainActivity : "-"));
             AddSetting(ModSetting.Info("senses", "Fly eyes", "What each of the 8 directions sees: size + looming of players (|||||) and walls (W)", Senses));
@@ -180,6 +187,9 @@ namespace CascadeMenu.Mods.Experimental
             ClearSight();
             if (_ghosting) StopGhost();
             _climbing = false;
+            _swinging = false;
+            _leaping = false;
+            _swingsInARow = 0;
             _trail.Clear();
             if (_lineMaterial != null) UnityEngine.Object.Destroy(_lineMaterial);
             _lineMaterial = null;
@@ -221,6 +231,7 @@ namespace CascadeMenu.Mods.Experimental
                 else { _hasNav = false; UpdateGhost(player, false); }
                 CheckStuck(player);
                 Avoid(player);
+                TreeTravel(player);
             }
             Act(player, dt);
             UpdateArms(player, dt);
@@ -602,9 +613,17 @@ namespace CascadeMenu.Mods.Experimental
             {
                 Ghost(player, body, dt);
             }
+            else if (Swing(player, body, dt))
+            {
+                climbing = true;   // hanging: no walking, no jumping
+            }
             else if (_flying)
             {
                 Fly(player, body, heading, dt);
+            }
+            else if (_leaping)
+            {
+                climbing = true;   // ballistic: let the leap carry it
             }
             else if (Climb(player, body, heading, dt))
             {
