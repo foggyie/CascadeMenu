@@ -1419,12 +1419,22 @@ namespace CascadeMenu.ImGuiMenu
             Color accent = ImGuiStyleBuilder.Accent(_config);
             NVec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
             NVec4 dim = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+
+            // If every tab fits on one row, stretch them to fill the whole width
+            // so the tab bar spans the window; otherwise keep natural widths and wrap.
+            float natural = 0f;
+            for (int i = 0; i < ids.Count; i++) natural += ImGui.CalcTextSize(labels[i]).X + pad * 2f + (i > 0 ? 2f : 0f);
+            bool stretch = ids.Count > 0 && natural <= avail;
+            float stretchW = stretch ? Mathf.Floor((avail - (ids.Count - 1) * 2f) / ids.Count) : 0f;
+
             for (int i = 0; i < ids.Count; i++)
             {
-                float w = ImGui.CalcTextSize(labels[i]).X + pad * 2f;
+                float w = stretch
+                    ? (i == ids.Count - 1 ? avail - x : stretchW)
+                    : ImGui.CalcTextSize(labels[i]).X + pad * 2f;
                 if (i > 0)
                 {
-                    if (x + w > avail) x = 0f;
+                    if (!stretch && x + w > avail) x = 0f;
                     else ImGui.SameLine(startX + x, 0f);
                 }
                 if (x == 0f) ImGui.SetCursorPosX(startX);
@@ -1444,10 +1454,17 @@ namespace CascadeMenu.ImGuiMenu
                     draw.AddRectFilled(p, new NVec2(p.X + w, p.Y + h), ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.05f)), Mathf.Min(h * 0.3f, ImGui.GetStyle().FrameRounding));
                 NVec4 c = selected ? text : hovered ? NVec4.Lerp(dim, text, 0.6f) : dim;
                 float fy = p.Y + (h - ImGui.GetFontSize()) * 0.5f;
-                draw.AddText(new NVec2(p.X + pad, fy), ImGuiStyleBuilder.U32(new Color(c.X, c.Y, c.Z, c.W)), labels[i]);
+                // Centered when stretched to fill, left-aligned when wrapping.
+                float labelW = ImGui.CalcTextSize(labels[i]).X;
+                float fx = stretch ? p.X + (w - labelW) * 0.5f : p.X + pad;
+                draw.AddText(new NVec2(fx, fy), ImGuiStyleBuilder.U32(new Color(c.X, c.Y, c.Z, c.W)), labels[i]);
                 if (selected)
-                    draw.AddRectFilled(new NVec2(p.X + pad * 0.6f, p.Y + h + 1f), new NVec2(p.X + w - pad * 0.6f, p.Y + h + 3.5f),
+                {
+                    float barL = stretch ? p.X + 4f : p.X + pad * 0.6f;
+                    float barR = stretch ? p.X + w - 4f : p.X + w - pad * 0.6f;
+                    draw.AddRectFilled(new NVec2(barL, p.Y + h + 1f), new NVec2(barR, p.Y + h + 3.5f),
                         ImGuiStyleBuilder.U32(accent), Mathf.Min(2f, ImGui.GetStyle().FrameRounding));
+                }
                 x += w + 2f;
             }
             // A faint line under the tab rows.
