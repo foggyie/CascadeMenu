@@ -559,6 +559,7 @@ namespace CascadeMenu.Menu
         private void Update()
         {
             SubscribeTextInput();
+            SpoofState.Tick();
 
             // A rebind row is waiting for the next key press. The menu keeps
             // responding (pointer, scrolling, buttons) while we listen; only the

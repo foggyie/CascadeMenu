@@ -617,6 +617,17 @@ namespace CascadeMenu.Menu.Skins
                     else RoomScanner.ScanCommon();
                 }
             });
+            _entries.Add(new Entry
+            {
+                Label = RoomScanner.LobbyListening ? "STOP LIST" : "LIST ROOMS",
+                Tag = RoomScanner.LobbyListening ? "[" + RoomScanner.LobbyResults.Count + "]" : null,
+                TagKind = 3,
+                Click = () =>
+                {
+                    if (RoomScanner.LobbyListening) RoomScanner.StopLobby();
+                    else RoomScanner.ListLobby();
+                }
+            });
             for (int i = 0; i < RoomScanner.Results.Count && i < 8; i++)
             {
                 RoomScanner.Result r = RoomScanner.Results[i];

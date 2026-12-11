@@ -392,6 +392,7 @@ namespace CascadeMenu.Menu
             pages.Add(ThemesPage.Build(menu));
             pages.Add(GunLibPage.Build(menu, config));
             pages.Add(PlayerActions.BuildPlayersPage(menu));
+            pages.Add(MothershipPage.Build());
             pages.Add(BuildNotifications(menu, config));
             pages.Add(BuildFun(menu, config));
             pages.Add(SandboxPage.Build(menu));

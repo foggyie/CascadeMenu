@@ -77,6 +77,13 @@ namespace CascadeMenu.ImGuiMenu
             if (ImGui.Button("Scan common") && !RoomScanner.Running) Run(RoomScanner.ScanCommon);
             Tip("Scan common", string.Join(", ", RoomScanner.CommonCodes));
             ImGui.SameLine();
+            if (ImGui.Button(RoomScanner.LobbyListening ? "Stop list" : "List rooms"))
+            {
+                if (RoomScanner.LobbyListening) RoomScanner.StopLobby();
+                else Run(RoomScanner.ListLobby);
+            }
+            Tip("List rooms", "Photon's public room list without joining anything: code, players and max. Player names only exist inside a room, so this cannot show them.");
+            ImGui.SameLine();
             if (!inRoom) ImGui.BeginDisabled();
             if (ImGui.Button("Leave")) Run(() => net.ReturnToSinglePlayer());
             if (!inRoom) ImGui.EndDisabled();
@@ -121,6 +128,29 @@ namespace CascadeMenu.ImGuiMenu
                         ImGui.PopID();
                     }
                     if (!RoomScanner.Running && RoomScanner.Results.Count > 0 && ImGui.SmallButton("Clear results")) RoomScanner.Clear();
+                    ImGui.TreePop();
+                }
+            }
+            // Photon's own room list (no joining): code, players / max, open state and mode.
+            if (RoomScanner.LobbyListening || RoomScanner.LobbyResults.Count > 0)
+            {
+                bool lobby = ImGui.TreeNodeEx("Live rooms (" + RoomScanner.LobbyResults.Count + ")  -  " + RoomScanner.LobbyStatus + "##lobby",
+                    ImGuiTreeNodeFlags.DefaultOpen);
+                if (lobby)
+                {
+                    int shown = 0;
+                    for (int i = 0; i < RoomScanner.LobbyResults.Count && shown < 80; i++)
+                    {
+                        RoomScanner.LobbyRoom r = RoomScanner.LobbyResults[i];
+                        ImGui.PushID(500 + i);
+                        if (ImGui.SmallButton("Join")) JoinCode(r.Code);
+                        ImGui.SameLine();
+                        ImGui.TextWrapped(r.ToString());
+                        ImGui.PopID();
+                        shown++;
+                    }
+                    if (RoomScanner.LobbyResults.Count > shown)
+                        ImGui.TextDisabled("... " + (RoomScanner.LobbyResults.Count - shown) + " more room(s)");
                     ImGui.TreePop();
                 }
             }

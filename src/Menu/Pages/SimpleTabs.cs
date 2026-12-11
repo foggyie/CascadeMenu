@@ -67,6 +67,12 @@ namespace CascadeMenu.Menu
                 Pages = new[] { "Settings", "Home", "Themes", "Notifications", "About", "Controls" },
                 Categories = new string[0]
             },
+            new Tab
+            {
+                Name = "Mothership", Subtitle = "Gorilla Tag's own account backend", Icon = CascadeIcon.Cube,
+                Pages = new[] { "Mothership" },
+                Categories = new string[0]
+            },
         };
 
         /// <summary>The tab (by index) a mod category belongs to; leftovers go to Fun. -1 = never shown.</summary>

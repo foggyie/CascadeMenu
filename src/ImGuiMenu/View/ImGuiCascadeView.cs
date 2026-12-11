@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CascadeMenu.Menu;
+using CascadeMenu.Mods.Player;
 using CascadeMenu.UI;
 using ImGuiNET;
 using UnityEngine;
@@ -643,6 +644,7 @@ namespace CascadeMenu.ImGuiMenu
 
         private string PlayerName()
         {
+            if (SpoofState.NameActive) return SpoofState.DisplayName;
             string custom = _config != null ? _config.ImGuiName.Value : null;
             if (!string.IsNullOrEmpty(custom) && custom.Trim().Length > 0) return custom.Trim();
             try

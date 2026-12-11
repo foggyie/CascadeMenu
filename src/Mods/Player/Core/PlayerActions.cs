@@ -193,6 +193,30 @@ namespace CascadeMenu.Mods.Player
             return string.IsNullOrEmpty(platform) ? "Unknown" : platform;
         }
 
+        /// <summary>
+        /// The player's Mothership account ID, when their client published it in
+        /// CustomProperties["mothershipId"]. Your own ID is set locally by GT;
+        /// remote players only have one if they actually sent it.
+        /// </summary>
+        internal static string MothershipIdOf(NetPlayer player)
+        {
+            if (player == null) return string.Empty;
+            try
+            {
+                // The game reads the mothershipId Photon property live, so a
+                // player who publishes it shows up here without rejoining.
+                NetworkSystem network = NetworkSystem.Instance;
+                if (network != null)
+                {
+                    string live = network.GetPlayerMothershipId(player);
+                    if (!string.IsNullOrEmpty(live)) return live;
+                }
+            }
+            catch { }
+            try { return player.MothershipId ?? string.Empty; }
+            catch { return string.Empty; }
+        }
+
         /// <summary>Short friendly platform name: Steam, Quest, PICO or PC.</summary>
         internal static string NicePlatform(NetPlayer player)
         {
@@ -1696,6 +1720,19 @@ namespace CascadeMenu.Mods.Player
                     () => index < RoomScanner.Results.Count && RoomScanner.Results[index].Players > 0);
             }
 
+            CascadeSection lobbyList = page.Section("Live room list", "Photon's public room list without joining anything: code, players and max. Names only exist inside a room, so use the scanner above for those");
+            lobbyList
+                .Button("List public rooms", "Read the Photon lobby's room list (no room is joined, and you must not be in one)", "List", RoomScanner.ListLobby, true)
+                .Button("Stop listing", "Stop the live room-list updates", "Stop", RoomScanner.StopLobby, false)
+                .LiveLabel("Status", "What the room list is doing", () => RoomScanner.LobbyStatus, () => RoomScanner.LobbyListening);
+            for (int r = 0; r < 8; r++)
+            {
+                int index = r;
+                lobbyList.LiveLabel("Room " + (r + 1), "Code · players / max · mode",
+                    () => index < RoomScanner.LobbyResults.Count ? RoomScanner.LobbyResults[index].ToString() : "-",
+                    () => index < RoomScanner.LobbyResults.Count);
+            }
+
             page.Section("Tools", "Refresh the list or copy session data")
                 .Button("Refresh player list", "Re-scan the current room", "Refresh",
                     menu.RefreshPlayerList, false)
@@ -1767,6 +1804,40 @@ namespace CascadeMenu.Mods.Player
                 .Label("Distance", "Distance from your position", distance >= 0f ? distance.ToString("0.0") + " m" : "unknown")
                 .Label("Master client", "Current room host", master ? "Yes" : "No")
                 .Label("Player ID", "Tap Copy below for full UserId", ShortId(id));
+
+            page.Section("Mothership", "Gorilla Tag's own backend account for this player")
+                .LiveLabel("Mothership ID", "Published through the mothershipId player property",
+                    () =>
+                    {
+                        string ms = MothershipIdOf(player);
+                        return string.IsNullOrEmpty(ms) ? "not published" : ms;
+                    })
+                .Button("Copy Mothership ID", "Put their backend ID on the clipboard", "Copy",
+                    () =>
+                    {
+                        string ms = MothershipIdOf(player);
+                        if (string.IsNullOrEmpty(ms))
+                        {
+                            menu.ShowToast("Mothership", name + " has not published a Mothership ID.");
+                            return;
+                        }
+                        Copy(ms);
+                        menu.ShowToast("Mothership", "Copied " + name + "'s Mothership ID.");
+                    }, false)
+                .Button("Fetch their inventory", "Read their merged Mothership inventory (shown on the Mothership tab)", "Fetch",
+                    () =>
+                    {
+                        string ms = MothershipIdOf(player);
+                        if (string.IsNullOrEmpty(ms))
+                        {
+                            menu.ShowToast("Mothership", name + " has not published a Mothership ID.");
+                            return;
+                        }
+                        MothershipActions.MergedTarget = ms;
+                        MothershipActions.RefreshMergedInventory();
+                        menu.ShowToast("Mothership", "Fetching " + name + "'s inventory...");
+                    }, false)
+                .LiveLabel("Last result", "Shared with the Mothership tab", () => MothershipActions.MergedText);
 
             page.Section("Custom Properties & Mods", "Inspect all Photon custom properties on this player")
                 .Label("Detected mods", "Matched from known Gorilla Tag mod keys",
