@@ -14,10 +14,10 @@ namespace CascadeMenu.Mods.Fun
     /// Message of the Day and Welcome / Code of Conduct boards say for live
     /// stats, the players in your room or your own text. Only you see it.
     ///
-    /// Every board: the faces behind those two boards' texts and the
-    /// scoreboards are found first, then every other surface that uses the
-    /// same screen material, so all the boards around the map change together.
-    /// The computer screen is never touched.
+    /// Every board: the boards are drawn in one piece with their frames, so
+    /// instead of repainting meshes a flat panel the size of each board's text
+    /// area (the two boards, scoreboards, level screens) sits just behind the
+    /// text. Frames keep their look; the computer is never touched.
     ///
     /// Colours fade smoothly to a new pick (rainbow flows), and come from a
     /// colour wheel or presets. Everything is put back when the mod turns off.
@@ -69,12 +69,11 @@ namespace CascadeMenu.Mods.Fun
         }
 
         // What we changed, so it can be put back.
-        private readonly Dictionary<Renderer, Material[]> _savedMaterials = new Dictionary<Renderer, Material[]>();
         private readonly Dictionary<TMP_Text, SavedText> _savedText = new Dictionary<TMP_Text, SavedText>();
-        private readonly List<Renderer> _boards = new List<Renderer>();
+        private readonly List<GameObject> _panels = new List<GameObject>();
+        private float _padding = 0.03f;
         private readonly List<KeyValuePair<TMP_Text, string>> _texts = new List<KeyValuePair<TMP_Text, string>>();    // text, key
         private readonly List<KeyValuePair<TMP_Text, string>> _headings = new List<KeyValuePair<TMP_Text, string>>(); // title, "MOTD" / "COC"
-        private readonly HashSet<string> _boardMaterials = new HashSet<string>();
         private Material _flat;
         private float _nextScan;
         private float _nextText;
@@ -83,7 +82,7 @@ namespace CascadeMenu.Mods.Fun
 
         // Smooth colours: what is shown now, fading toward the pick.
         private Color _boardShown;
-        private Color _boardOriginal = new Color(0.1f, 0.45f, 0.1f);
+        private readonly Color _boardOriginal = new Color(0.08f, 0.36f, 0.1f);
         private bool _boardStarted;
         private Color _textShown = Color.white;
         private bool _textStarted;
@@ -119,6 +118,9 @@ namespace CascadeMenu.Mods.Fun
             AddSetting(ModSetting.Slider("fade", "Colour fade",
                 "How long a colour change takes to blend in", 0f, 2f,
                 () => _fade, v => _fade = v, v => v <= 0.01f ? "instant" : v.ToString("0.00") + " s"));
+            AddSetting(ModSetting.Slider("padding", "Panel margin",
+                "How far the board colour reaches past the text area", 0f, 0.15f,
+                () => _padding, v => { _padding = v; _nextScan = 0f; }, v => Mathf.RoundToInt(v * 100f) + " cm"));
             AddSetting(ModSetting.Info("found", "Boards found", "Boards in the scene right now (only you see the changes)",
                 () => _found));
         }
@@ -134,12 +136,10 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnDisable()
         {
-            RestoreColors();
+            ClearPanels();
             RestoreText();
-            _boards.Clear();
             _texts.Clear();
             _headings.Clear();
-            _boardMaterials.Clear();
             if (_flat != null) UnityEngine.Object.Destroy(_flat);
             _flat = null;
         }
@@ -203,113 +203,23 @@ namespace CascadeMenu.Mods.Fun
                     _headings.Add(new KeyValuePair<TMP_Text, string>(text, "COC"));
             }
 
-            // Seeds: the faces behind those boards' texts, the scoreboards and level screens.
-            var anchors = new List<Vector3>();
-            foreach (KeyValuePair<TMP_Text, string> t in _texts) if (t.Key != null) anchors.Add(t.Key.transform.position);
-            foreach (KeyValuePair<TMP_Text, string> t in _headings) if (t.Key != null) anchors.Add(t.Key.transform.position);
+            // Every board with text gets a coloured panel behind its text area:
+            // the two boards, the scoreboards and the level screens.
+            var anchors = new List<Transform>();
+            foreach (KeyValuePair<TMP_Text, string> t in _texts) if (t.Key != null) anchors.Add(t.Key.transform);
+            foreach (KeyValuePair<TMP_Text, string> t in _headings) if (t.Key != null) anchors.Add(t.Key.transform);
             foreach (GorillaScoreBoard board in UnityEngine.Object.FindObjectsByType<GorillaScoreBoard>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 TextMeshPro text = board != null ? ScoreTextRef(board) : null;
-                if (text != null) anchors.Add(text.transform.position);
+                if (text != null) anchors.Add(text.transform);
             }
-
-            Renderer computerScreen = null;
-            try
-            {
-                GorillaNetworking.GorillaComputer computer = GorillaNetworking.GorillaComputer.instance;
-                if (computer != null) computerScreen = computer.computerScreenRenderer;
-            }
-            catch { }
-
-            MeshRenderer[] all = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            var seeds = new List<Renderer>();
             foreach (GorillaLevelScreen screen in UnityEngine.Object.FindObjectsByType<GorillaLevelScreen>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                Renderer r = screen != null ? screen.GetComponent<Renderer>() : null;
-                if (r != null) seeds.Add(r);
+                if (screen != null) anchors.Add(screen.transform);
             }
-            FindFaces(all, anchors, computerScreen, seeds);
-
-            // Every other board: anything board-sized using the same screen material.
-            // Only single-material faces count, so a frame's wood or metal never spreads.
-            _boardMaterials.Clear();
-            foreach (Renderer seed in seeds)
-            {
-                Material[] mats = OriginalMaterials(seed);
-                if (mats.Length == 1 && mats[0] != null) _boardMaterials.Add(BaseName(mats[0]));
-            }
-            _boards.Clear();
-            int matched = 0;
-            foreach (MeshRenderer r in all)
-            {
-                if (r == null || r == computerScreen || r.GetComponent<TMP_Text>() != null) continue;
-                bool board = seeds.Contains(r);
-                if (!board)
-                {
-                    float size = r.bounds.size.magnitude;
-                    if (size < 0.2f || size > 8f) continue;
-                    foreach (Material m in OriginalMaterials(r))
-                    {
-                        if (m != null && _boardMaterials.Contains(BaseName(m))) { board = true; break; }
-                    }
-                }
-                if (board)
-                {
-                    _boards.Add(r);
-                    if (!seeds.Contains(r)) matched++;
-                }
-            }
-            if (matched > 80)
-            {
-                // The material is used all over the map, so it is not just boards: keep the seeds only.
-                RestoreColors();
-                _boards.Clear();
-                _boards.AddRange(seeds);
-            }
-
-            _found = _boards.Count + " boards · text: " + (keys.Count > 0 ? string.Join(", ", keys) : "none") +
+            BuildPanels(anchors);
+            _found = _panels.Count + " boards · text: " + (keys.Count > 0 ? string.Join(", ", keys) : "none") +
                      " · " + _headings.Count + " titles";
-        }
-
-        private Material[] OriginalMaterials(Renderer r)
-        {
-            Material[] saved;
-            return _savedMaterials.TryGetValue(r, out saved) ? saved : r.sharedMaterials;
-        }
-
-        private static string BaseName(Material m)
-        {
-            return m.name.Replace(" (Instance)", string.Empty).Trim();
-        }
-
-        private static void FindFaces(MeshRenderer[] all, List<Vector3> anchors, Renderer computerScreen, List<Renderer> into)
-        {
-            var best = new Renderer[anchors.Count];
-            var bestSize = new float[anchors.Count];
-            for (int a = 0; a < anchors.Count; a++) bestSize[a] = float.MaxValue;
-
-            foreach (MeshRenderer r in all)
-            {
-                if (r == null || r == computerScreen || r.GetComponent<TMP_Text>() != null) continue;
-                Bounds bounds = r.bounds;
-                float size = bounds.size.magnitude;
-                if (size < 0.4f || size > 5f) continue;
-                Bounds near = bounds;
-                near.Expand(0.12f);
-                for (int a = 0; a < anchors.Count; a++)
-                {
-                    // The smallest board-sized surface around the text is the screen face.
-                    if (size < bestSize[a] && near.Contains(anchors[a]))
-                    {
-                        best[a] = r;
-                        bestSize[a] = size;
-                    }
-                }
-            }
-            foreach (Renderer r in best)
-            {
-                if (r != null && !into.Contains(r)) into.Add(r);
-            }
         }
 
         private bool Wanted(string key)
@@ -326,84 +236,152 @@ namespace CascadeMenu.Mods.Fun
         }
 
         // ------------------------------------------------------------------
-        // Board colour (every board)
+        // Board colour (every board): a panel just behind each board's text
         // ------------------------------------------------------------------
+
+        /// <summary>
+        /// The boards are drawn as one piece with their frames (one shared
+        /// texture), so recolouring the mesh would paint the frames too. Instead a
+        /// flat panel the size of the board's text area sits a hair behind the text.
+        /// </summary>
+        private void BuildPanels(List<Transform> anchors)
+        {
+            ClearPanels();
+            if (anchors.Count == 0) return;
+
+            // Every text on the map that could belong to a board (3D text and canvas text).
+            var texts = new List<RectTransform>();
+            foreach (TMP_Text t in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (t != null) texts.Add(t.rectTransform);
+            foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (t != null) texts.Add(t.rectTransform);
+
+            Transform computer = null;
+            try
+            {
+                GorillaNetworking.GorillaComputer c = GorillaNetworking.GorillaComputer.instance;
+                if (c != null && c.computerScreenRenderer != null) computer = c.computerScreenRenderer.transform;
+            }
+            catch { }
+
+            var corners = new Vector3[4];
+            var made = new List<KeyValuePair<Transform, Rect>>();
+            foreach (Transform anchor in anchors)
+            {
+                if (anchor == null) continue;
+                Vector3 origin = anchor.position, right = anchor.right, up = anchor.up, normal = anchor.forward;
+                if (computer != null && Vector3.Distance(origin, computer.position) < 0.6f) continue;
+
+                // Already covered by a panel on the same board.
+                bool covered = false;
+                foreach (KeyValuePair<Transform, Rect> m in made)
+                {
+                    if (Vector3.Dot(m.Key.forward, normal) < 0.97f) continue;
+                    Vector3 d = origin - m.Key.position;
+                    if (Mathf.Abs(Vector3.Dot(d, m.Key.forward)) > 0.06f) continue;
+                    if (m.Value.Contains(new Vector2(Vector3.Dot(d, m.Key.right), Vector3.Dot(d, m.Key.up)))) { covered = true; break; }
+                }
+                if (covered) continue;
+
+                float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+                foreach (RectTransform rt in texts)
+                {
+                    if (rt == null) continue;
+                    Vector3 d = rt.position - origin;
+                    if (d.sqrMagnitude > 0.85f * 0.85f) continue;
+                    if (Mathf.Abs(Vector3.Dot(rt.forward, normal)) < 0.97f) continue;   // same facing
+                    if (Mathf.Abs(Vector3.Dot(d, normal)) > 0.06f) continue;           // same plane
+                    if (computer != null && Vector3.Distance(rt.position, computer.position) < 0.6f) continue;
+                    rt.GetWorldCorners(corners);
+                    for (int c = 0; c < 4; c++)
+                    {
+                        Vector3 p = corners[c] - origin;
+                        float x = Vector3.Dot(p, right), y = Vector3.Dot(p, up);
+                        minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x);
+                        minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                    }
+                }
+                if (minX > maxX) continue;
+                float pad = _padding;
+                minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+                float w = maxX - minX, h = maxY - minY;
+                if (w < 0.05f || h < 0.05f || w > 3.5f || h > 3.5f) continue;
+
+                GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "CascadeBoardPanel";
+                UnityEngine.Object.Destroy(quad.GetComponent<Collider>());
+                quad.transform.rotation = anchor.rotation;
+                // Text is read from its -Z side, so "behind the text" is +Z.
+                quad.transform.position = origin + right * ((minX + maxX) * 0.5f) + up * ((minY + maxY) * 0.5f) + normal * 0.0012f;
+                quad.transform.localScale = new Vector3(w, h, 1f);
+                var renderer = quad.GetComponent<MeshRenderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.sharedMaterial = PanelMaterial();
+                quad.SetActive(_boardColor != 0 || _boardStarted);
+                _panels.Add(quad);
+                made.Add(new KeyValuePair<Transform, Rect>(anchor, Rect.MinMaxRect(minX, minY, maxX, maxY)));
+            }
+        }
+
+        private Material PanelMaterial()
+        {
+            if (_flat == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                _flat = new Material(shader) { name = "Cascade Board" };
+                SetFlat(_boardShown);
+            }
+            return _flat;
+        }
+
+        private void SetFlat(Color color)
+        {
+            if (_flat == null) return;
+            if (_flat.HasProperty("_BaseColor")) _flat.SetColor("_BaseColor", color);
+            if (_flat.HasProperty("_Color")) _flat.SetColor("_Color", color);
+        }
+
+        private void ClearPanels()
+        {
+            foreach (GameObject panel in _panels) if (panel != null) UnityEngine.Object.Destroy(panel);
+            _panels.Clear();
+        }
 
         private void UpdateBoardColor(float t)
         {
             bool want = _boardColor != 0;
-            if (!want && _savedMaterials.Count == 0) { _boardStarted = false; return; }
+            if (!want && !_boardStarted) { ShowPanels(false); return; }
 
             if (!_boardStarted)
             {
-                _boardOriginal = OriginalColor();
+                // Fade in from the boards' green.
                 _boardShown = _boardOriginal;
                 _boardStarted = true;
             }
             Color target = want ? PickColor(_boardColor, _boardWheel) : _boardOriginal;
             _boardShown = Color.Lerp(_boardShown, target, t);
+            PanelMaterial();
+            SetFlat(_boardShown);
+            ShowPanels(true);
 
-            // Faded back to the game's look: hand the real materials back.
+            // Faded back to the game's look: take the panels away.
             if (!want && Close(_boardShown, _boardOriginal))
             {
-                RestoreColors();
                 _boardStarted = false;
-                return;
-            }
-
-            if (_flat == null)
-            {
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                if (shader == null) return;
-                _flat = new Material(shader) { name = "Cascade Board" };
-            }
-            if (_flat.HasProperty("_BaseColor")) _flat.SetColor("_BaseColor", _boardShown);
-            if (_flat.HasProperty("_Color")) _flat.SetColor("_Color", _boardShown);
-
-            for (int i = 0; i < _boards.Count; i++)
-            {
-                Renderer r = _boards[i];
-                if (r == null) continue;
-                Material[] current = r.sharedMaterials;
-                bool allOurs = current.Length > 0;
-                foreach (Material m in current) allOurs &= m == _flat;
-                if (allOurs) continue;
-                // The game swaps some board materials itself: remember its latest ones.
-                _savedMaterials[r] = current;
-                var flat = new Material[Mathf.Max(1, current.Length)];
-                for (int m = 0; m < flat.Length; m++) flat[m] = _flat;
-                r.sharedMaterials = flat;
+                ShowPanels(false);
             }
         }
 
-        /// <summary>The boards' own colour, so a fade starts from what you saw.</summary>
-        private Color OriginalColor()
+        private void ShowPanels(bool show)
         {
-            foreach (Renderer r in _boards)
-            {
-                if (r == null) continue;
-                foreach (Material m in OriginalMaterials(r))
-                {
-                    if (m == null) continue;
-                    if (m.HasProperty("_BaseColor")) return m.GetColor("_BaseColor");
-                    if (m.HasProperty("_Color")) return m.GetColor("_Color");
-                }
-            }
-            return _boardOriginal;
+            foreach (GameObject panel in _panels)
+                if (panel != null && panel.activeSelf != show) panel.SetActive(show);
         }
 
         private static bool Close(Color a, Color b)
         {
             return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.02f;
-        }
-
-        private void RestoreColors()
-        {
-            foreach (KeyValuePair<Renderer, Material[]> pair in _savedMaterials)
-            {
-                if (pair.Key != null) pair.Key.sharedMaterials = pair.Value;
-            }
-            _savedMaterials.Clear();
         }
 
         // ------------------------------------------------------------------
