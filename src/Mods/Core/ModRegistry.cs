@@ -1070,6 +1070,16 @@ namespace CascadeMenu.Mods.Core
                         () => setting.Press(), false);
                     break;
 
+                case ModSettingKind.Color:
+                    section.ColorWheel(setting.Title, setting.Description,
+                        () => setting.GetColor(),
+                        color =>
+                        {
+                            setting.SetColor(color);
+                            MarkSettingsDirty(mod);
+                        });
+                    break;
+
                 case ModSettingKind.Text:
                     section.TextField(setting.Title, setting.Description,
                         "Type here...", 200,

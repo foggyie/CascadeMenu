@@ -24,7 +24,10 @@ namespace CascadeMenu.Mods.Core
         Info = 5,
 
         /// <summary>A button that runs an action (not saved).</summary>
-        Button = 6
+        Button = 6,
+
+        /// <summary>A colour picked on a colour wheel, saved as #RRGGBB.</summary>
+        Color = 7
     }
 
     /// <summary>
@@ -186,6 +189,36 @@ namespace CascadeMenu.Mods.Core
                 0f, 0f, 0, 0, null, null, highlight ?? (() => false), null, null, null, null, null, get, null);
         }
 
+        /// <summary>A colour wheel (hue ring + brightness), saved as #RRGGBB.</summary>
+        public static ModSetting Color(
+            string key,
+            string title,
+            string description,
+            Func<UnityEngine.Color> get,
+            Action<UnityEngine.Color> set)
+        {
+            Func<string> getText = () => "#" + UnityEngine.ColorUtility.ToHtmlStringRGB(get != null ? get() : UnityEngine.Color.white);
+            Action<string> setText = value =>
+            {
+                UnityEngine.Color color;
+                if (set != null && UnityEngine.ColorUtility.TryParseHtmlString(value, out color)) set(color);
+            };
+            return new ModSetting(key, title, description, ModSettingKind.Color,
+                0f, 0f, 0, 0, null, null, null, null, null, null, null, null, getText, setText);
+        }
+
+        /// <summary>A Color setting's value.</summary>
+        public UnityEngine.Color GetColor()
+        {
+            UnityEngine.Color color;
+            return UnityEngine.ColorUtility.TryParseHtmlString(GetText(), out color) ? color : UnityEngine.Color.white;
+        }
+
+        public void SetColor(UnityEngine.Color color)
+        {
+            SetText("#" + UnityEngine.ColorUtility.ToHtmlStringRGB(color));
+        }
+
         /// <summary>A button row: <paramref name="label"/> is the text on the button.</summary>
         public static ModSetting Button(
             string key,
@@ -281,6 +314,7 @@ namespace CascadeMenu.Mods.Core
                 case ModSettingKind.Stepper:
                     return GetInt().ToString(CultureInfo.InvariantCulture);
                 case ModSettingKind.Text:
+                case ModSettingKind.Color:
                     return GetText();
                 default:
                     return GetFloat().ToString("R", CultureInfo.InvariantCulture);
@@ -299,6 +333,7 @@ namespace CascadeMenu.Mods.Core
                     if (bool.TryParse(value.Trim(), out flag)) SetBool(flag);
                     break;
                 case ModSettingKind.Text:
+                case ModSettingKind.Color:
                     SetText(value);
                     break;
                 case ModSettingKind.Dropdown:
