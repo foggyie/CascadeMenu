@@ -123,6 +123,9 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Toggle("arms", "Move arms",
                 "The gorilla's arms walk (plant, push, swing), flap while flying and rest on the ground. Everyone sees it",
                 () => _animateArms, v => { _animateArms = v; if (!v) ReleaseArms(); }));
+            AddSetting(ModSetting.Toggle("avoid", "Avoid bumping into things",
+                "Looks ahead along its path and steers around walls, trees and rocks before it hits them (flying, it climbs over)",
+                () => _avoidCollisions, v => _avoidCollisions = v));
             AddSetting(ModSetting.Toggle("sight", "Show what it sees",
                 "Lines only you see: its 8 eye directions (red = threat, blue = target, yellow = wall), a line to who it's after and its heading",
                 () => _showSight, v => { _showSight = v; if (!v) ClearSight(); }));
@@ -199,6 +202,7 @@ namespace CascadeMenu.Mods.Experimental
                 if (_brain == 0 || Time.unscaledTime - _lastReply > 1f) Reflexes();
                 Override(player);
                 CheckStuck(player);
+                Avoid(player);
             }
             Act(player, dt);
             UpdateArms(player, dt);
@@ -610,6 +614,7 @@ namespace CascadeMenu.Mods.Experimental
             }
             // Keep off walls in front.
             if (_wall[0] > 0.75f) climb = Mathf.Max(climb, 2.5f);
+            if (_avoidClimb) climb = Mathf.Max(climb, 3.5f);
 
             float speed = Mathf.Max(0.35f, Mathf.Abs(_forward)) * _flySpeed;
             Vector3 want3 = heading * speed + Vector3.up * climb;

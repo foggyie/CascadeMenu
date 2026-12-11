@@ -283,6 +283,105 @@ namespace CascadeMenu.Mods.Experimental
         }
 
         // ====================================================================
+        // Avoiding things before it hits them
+        // ====================================================================
+
+        private bool _avoidCollisions = true;
+        private bool _avoidClimb;
+        private string _avoidState = "clear";
+        private readonly RaycastHit[] _castHits = new RaycastHit[16];
+
+        /// <summary>
+        /// Looks ahead along where it is going with a body-sized probe (chest and
+        /// feet). If something is in the way it picks the most open direction
+        /// closest to where it wanted to go and steers there, slowing down the
+        /// tighter it gets. Flying, it climbs over instead. Players don't count
+        /// (it wants to reach them), nor does your own body.
+        /// </summary>
+        private void Avoid(GTPlayer player)
+        {
+            _avoidClimb = false;
+            if (!_avoidCollisions || Time.unscaledTime < _unstickUntil) { _avoidState = _avoidCollisions ? "unsticking" : "off"; return; }
+            bool going = _flying || _forward > 0.15f;
+            if (!going) { _avoidState = "clear"; return; }
+
+            float scale = Mathf.Max(0.05f, player.scale);
+            Transform headT = ModKit.Head;
+            Vector3 head = headT != null ? headT.position : player.transform.position;
+            Vector3 chest = head - Vector3.up * 0.3f * scale;
+            Vector3 feet = chest;
+            if (player.bodyCollider != null) feet.y = player.bodyCollider.bounds.min.y + 0.3f * scale;
+
+            float speed = _flying ? _flySpeed * Mathf.Max(0.35f, Mathf.Abs(_forward)) : Mathf.Max(_bodySpeed, _forward * _speed);
+            float look = Mathf.Clamp(0.9f + speed * 0.55f, 1.2f, 5f) * scale;
+            float radius = 0.28f * scale;
+
+            float ahead = Clearance(player, chest, feet, _yaw, look, radius);
+            if (ahead >= look)
+            {
+                _avoidState = "clear";
+                return;
+            }
+
+            if (_flying)
+            {
+                // Over it rather than around it.
+                _avoidClimb = true;
+                _avoidState = "climbing over something";
+                if (ahead < look * 0.4f) _turn = Mathf.Clamp(_turn + (_random.NextDouble() < 0.5 ? -0.5f : 0.5f), -1f, 1f);
+                return;
+            }
+
+            // Where the brain wanted to go, then the most open direction nearest to it.
+            float wanted = _turn * 35f;
+            float bestOffset = 0f, bestScore = float.MinValue, bestClear = ahead;
+            for (int i = 1; i <= 10; i++)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float offset = side * i * 15f;
+                    float clear = Clearance(player, chest, feet, _yaw + offset, look, radius);
+                    float score = clear / look * 2f - Mathf.Abs(Mathf.DeltaAngle(offset, wanted)) / 180f;
+                    if (score > bestScore) { bestScore = score; bestOffset = offset; bestClear = clear; }
+                }
+                if (bestClear >= look && i >= 2) break;   // found a fully open way close by
+            }
+
+            float tight = Mathf.Clamp01(ahead / look);
+            _turn = Mathf.Sign(bestOffset) * Mathf.Clamp(Mathf.Abs(bestOffset) / 45f, 0.45f, 1f);
+            _forward = Mathf.Min(_forward, 0.15f + 0.85f * tight);
+            if (bestClear < look * 0.5f) _forward = Mathf.Min(_forward, 0.1f);   // boxed in: mostly turn on the spot
+            _avoidState = "steering " + (bestOffset > 0f ? "right " : "left ") + Mathf.RoundToInt(Mathf.Abs(bestOffset)) + "° around something " +
+                          ahead.ToString("0.0") + " m ahead";
+        }
+
+        /// <summary>How far a body-sized probe gets in that direction (chest and feet), up to <paramref name="look"/>.</summary>
+        private float Clearance(GTPlayer player, Vector3 chest, Vector3 feet, float yaw, float look, float radius)
+        {
+            Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            return Mathf.Min(Probe(player, chest, dir, look, radius), Probe(player, feet, dir, look, radius, true));
+        }
+
+        private float Probe(GTPlayer player, Vector3 from, Vector3 dir, float look, float radius, bool low = false)
+        {
+            int count = Physics.SphereCastNonAlloc(from, radius, dir, _castHits, look,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = look;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _castHits[i];
+                if (hit.collider == null || hit.distance <= 0f) continue;   // started inside: ourselves
+                Transform t = hit.collider.transform;
+                if (t.IsChildOf(player.transform)) continue;
+                if (hit.collider.GetComponentInParent<VRRig>() != null) continue;
+                // Near the feet, ground you can walk up is not in the way.
+                if (low && Vector3.Dot(hit.normal, Vector3.up) > 0.6f) continue;
+                if (hit.distance < nearest) nearest = hit.distance;
+            }
+            return nearest;
+        }
+
+        // ====================================================================
         // Sight lines (only you see them)
         // ====================================================================
 
@@ -399,6 +498,7 @@ namespace CascadeMenu.Mods.Experimental
             string walk = _forward < -0.05f ? "back " + Mathf.RoundToInt(-_forward * 100f) + "%" : "walk " + Mathf.RoundToInt(_forward * 100f) + "%";
             return (_flying ? "FLYING · " : string.Empty) + walk + " · turn " + turn + (_jumpNow ? " · JUMP" : string.Empty) +
                    " · " + _bodySpeed.ToString("0.0") + " m/s" + (_grounded ? "" : " · airborne") +
+                   " · path: " + _avoidState +
                    (_stuckTotal > 0 ? " · got stuck " + _stuckTotal + "x" : string.Empty);
         }
     }
