@@ -36,7 +36,7 @@ namespace CascadeMenu.Mods.Experimental
     /// </summary>
     [PluginToggleable]
     [ModCategory("Experimental")]
-    public sealed class FlyBrainMod : Mod
+    public sealed partial class FlyBrainMod : Mod
     {
         private const int Sectors = 8;
         private static readonly string[] BrainNames = { "Built-in fly reflexes", "Fly brain program (tools\\flybrain)" };
@@ -120,11 +120,20 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Toggle("view", "Turn my view (PC)",
                 "On PC, turn the camera with the fly. Off: the fly walks its own way while you look around (always off in VR)",
                 () => _turnView, v => _turnView = v));
+            AddSetting(ModSetting.Toggle("arms", "Move arms",
+                "The gorilla's arms walk (plant, push, swing), flap while flying and rest on the ground. Everyone sees it",
+                () => _animateArms, v => { _animateArms = v; if (!v) ReleaseArms(); }));
+            AddSetting(ModSetting.Toggle("sight", "Show what it sees",
+                "Lines only you see: its 8 eye directions (red = threat, blue = target, yellow = wall), a line to who it's after and its heading",
+                () => _showSight, v => { _showSight = v; if (!v) ClearSight(); }));
             AddSetting(ModSetting.Slider("port", "Program port", "UDP port the fly brain program listens on (it answers on the next one)",
                 1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); }, v => Mathf.RoundToInt(v).ToString()));
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
             AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
-            AddSetting(ModSetting.Info("senses", "Fly eyes", "Looming per direction (front, right, back, left)", Senses));
+            AddSetting(ModSetting.Info("looking", "Looking at", "Who it is focused on (or the strongest thing it sees), how far and which way", LookingText));
+            AddSetting(ModSetting.Info("commands", "Body", "What the brain is telling the body right now, and how fast it is going", CommandsText));
+            AddSetting(ModSetting.Info("neurons", "Brain activity", "The brain's own report (the program shows neuron firing rates)", () => Enabled ? _lastBrainActivity : "-"));
+            AddSetting(ModSetting.Info("senses", "Fly eyes", "What each of the 8 directions sees: size + looming of players (|||||) and walls (W)", Senses));
         }
 
         public override void OnEnable()
@@ -143,11 +152,19 @@ namespace CascadeMenu.Mods.Experimental
             _curiosity = 0.6f;
             _energy = 1f;
             _flying = false;
+            _stuckTotal = 0;
+            _stuckCount = 0;
+            _unstickUntil = 0f;
+            _progressTarget = null;
         }
 
         public override void OnDisable()
         {
             CloseLink();
+            ReleaseArms();
+            ClearSight();
+            if (_lineMaterial != null) UnityEngine.Object.Destroy(_lineMaterial);
+            _lineMaterial = null;
         }
 
         // ------------------------------------------------------------------
@@ -159,6 +176,8 @@ namespace CascadeMenu.Mods.Experimental
             {
                 if (!_pausedPublic) ModKit.Notify("Fly Brain", why);
                 _pausedPublic = true;
+                ReleaseArms();
+                ClearSight();
                 return;
             }
             if (_pausedPublic)
@@ -179,8 +198,11 @@ namespace CascadeMenu.Mods.Experimental
                 if (_brain == 1) Exchange();
                 if (_brain == 0 || Time.unscaledTime - _lastReply > 1f) Reflexes();
                 Override(player);
+                CheckStuck(player);
             }
             Act(player, dt);
+            UpdateArms(player, dt);
+            UpdateSight(player);
         }
 
         /// <summary>Private room or not in a room at all. Public lobbies: paused.</summary>
@@ -404,6 +426,9 @@ namespace CascadeMenu.Mods.Experimental
             Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
             _grounded = player.BodyOnGround;
             Array.Clear(_size, 0, Sectors);
+            Vector3 feet = me;
+            if (player.bodyCollider != null) feet.y = player.bodyCollider.bounds.min.y + 0.25f * Mathf.Max(0.05f, player.scale);
+            else feet.y -= 0.7f;
 
             GorillaTagManager game = GorillaGameManager.instance as GorillaTagManager;
 
@@ -442,11 +467,16 @@ namespace CascadeMenu.Mods.Experimental
                 _loom[s] = Mathf.Clamp01(Mathf.Max(0f, _size[s] - _prevSize[s]) / step * 0.5f);
                 _prevSize[s] = _size[s];
 
-                // Walls: 1 = touching, 0 = nothing within 4 m.
+                // Walls: 1 = touching, 0 = nothing within 4 m. Checked at head height
+                // and near the feet, so low things (logs, ledges, rocks) count too.
                 Vector3 dir = Quaternion.Euler(0f, _yaw + s * 45f, 0f) * Vector3.forward;
                 RaycastHit hit;
-                _wall[s] = Physics.Raycast(me, dir, out hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                float wall = Physics.Raycast(me, dir, out hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                     ? 1f - hit.distance / 4f : 0f;
+                if (Physics.Raycast(feet, dir, out hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                    Vector3.Dot(hit.normal, Vector3.up) < 0.6f)   // a slope you can walk up isn't a wall
+                    wall = Mathf.Max(wall, 1f - hit.distance / 4f);
+                _wall[s] = wall;
             }
         }
 
@@ -698,8 +728,15 @@ namespace CascadeMenu.Mods.Experimental
         private string Senses()
         {
             if (!Enabled) return "-";
-            return "front " + Bar(_loom[0] + _size[0]) + "  right " + Bar(_loom[2] + _size[2]) +
-                   "  back " + Bar(_loom[4] + _size[4]) + "  left " + Bar(_loom[6] + _size[6]);
+            string[] names = { "F", "FR", "R", "BR", "B", "BL", "L", "FL" };
+            var sb = new StringBuilder();
+            for (int s = 0; s < Sectors; s++)
+            {
+                if (s > 0) sb.Append("  ");
+                sb.Append(names[s]).Append(' ').Append(Bar(_loom[s] + _size[s]));
+                if (_wall[s] > 0.5f) sb.Append('W');
+            }
+            return sb.ToString();
         }
 
         private static string Bar(float v)
