@@ -73,6 +73,7 @@ namespace CascadeMenu.Mods.Core
                 "SnakeStatusOverlay", "SnakePathVisualizerMod", "SnakeStatsTrackerMod", "SnakeBestBeatNotifierMod");
             Put("World", "Media & Mirror", null, "MediaPlayerMod", "MirrorHdMod");
             Put("World", "Weather", null, "WeatherControlMod");
+            Put("World", "Cutscenes", null, "SkipCutscenesMod");
 
             // ---- Fun ----------------------------------------------------------
             Put("Fun", "Trails", null, "MotionTrailMod", "HandTrailMod", "RainbowTrailMod", "BreadcrumbsMod");
@@ -119,7 +120,7 @@ namespace CascadeMenu.Mods.Core
                 "NativeSizeLockMod", "SizeChangerMaxMod", "SizeChangerMinMod", "ForcePlayerSizeMod", "SizeChangerInfoOverlay",
                 "SizeChangerTeleportMod", "SizeChangerListMod");
             Put("Game", "Safety", null, "LocalRigGuardMod", "SafeQuitBoxMod", "CatchAssistMod");
-            Put("Game", "Gadgets", null, "InstantPlatformGadgetMod", "NetworkTriggersMod");
+            Put("Game", "Gadgets", null, "ItemSpawnerMod", "InstantPlatformGadgetMod", "NetworkTriggersMod");
             Put("Game", "Built-in", null, "FreezeMovementMod", "SwimAnywhereMod", "TagReachMod", "SitOutMod");
             Put("Game", "Master", null, "MasterTagTargetGunMod", "MasterHitTargetsMod", "MasterRoomAccessMod", "MasterTagAllMod", "MasterUntagAllMod", "MasterRestartRoundMod", "MasterSwitchModeMod", "MasterTagCooldownMod");
 

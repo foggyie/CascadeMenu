@@ -52,6 +52,9 @@ The module tabs now contain real gameplay features: a toggleable hand-link block
 - **Fly Brain Plays** (Experimental tab, private rooms only): a fruit fly brain moves your gorilla. The gorilla's surroundings become fly-style vision (size and looming of players in 8 directions, walls), and a brain answers walk / turn / jump. It uses built-in fly reflexes, or `tools\flybrain\flybrain.py`, which can run the whole FlyWire connectome as a spiking model (Shiu et al. 2024). See `tools\flybrain\README.md`.
 - **Size Lock (Unlimited)** (Player tab, Game, Size): the December 2026 size zones and size buttons wear off after a while. This keeps the size a zone gives you, or a size you pick, until you turn it off.
 - **Hide VIM / Appreciation Week** (Visual, Clean Up): hides the VIM gift screens, help page, gift watch and gift aura, plus signs about VIM or appreciation week. Only on your screen.
+- **Remove Gumdrops** (Visual, Clean Up): switches off the 2026 holiday forest gumdrops (or every map's). Only on your game.
+- **Item Spawners** (Player tab, Game, Gadgets): lists the December 2026 item spawners in your map; pick one, go to it, or have it put its item in your hand. The game's cooldown still applies.
+- **Skip Cutscenes** (World, Cutscenes): skips cutscenes the game marks as skippable, now or every time. Only on your game.
 - The VR menus (Cascade window, Glass Handheld, Wave, Dear ImGui) shrink and come closer when you are small, so they stay in reach.
 - **Profiler tab**: live per-frame cost for Name Tags, the Player HUD, the gun and Construction, with reset and log actions.
 - macOS window chrome, traffic lights, titlebar, collapsible sidebar, back/forward history and sidebar search filtering.
