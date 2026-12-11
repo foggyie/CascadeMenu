@@ -234,8 +234,16 @@ namespace CascadeMenu.Mods.Experimental
                 TreeTravel(player);
             }
             Act(player, dt);
-            UpdateArms(player, dt);
             UpdateSight(player);
+        }
+
+        /// <summary>Arms after the game's own updates (as Walk Sim does), so its hand code doesn't undo them.</summary>
+        public override void LateUpdate()
+        {
+            if (_pausedPublic) return;
+            GTPlayer player = ModKit.Player;
+            if (player == null) return;
+            UpdateArms(player, Mathf.Clamp(Time.deltaTime, 0.0001f, 0.1f));
         }
 
         /// <summary>Private room or not in a room at all. Public lobbies: paused.</summary>

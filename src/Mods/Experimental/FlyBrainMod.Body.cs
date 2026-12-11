@@ -34,7 +34,13 @@ namespace CascadeMenu.Mods.Experimental
             public Transform Target;
             public Vector3 Planted;      // where the hand is on the ground during the push
             public bool HasPlant;
+            // The game's hand controller (on PC the visible arm follows it too).
+            public Transform Controller;
+            public Vector3 ControllerLocalPos;
+            public Quaternion ControllerLocalRot;
         }
+
+        private static float _armScale = 1f;
 
         private readonly Arm _leftArm = new Arm { Left = true };
         private readonly Arm _rightArm = new Arm { Left = false };
@@ -75,8 +81,8 @@ namespace CascadeMenu.Mods.Experimental
             if (rig == null || rig.leftHand == null || rig.rightHand == null) return;
             if (!_armsCaptured)
             {
-                Capture(_leftArm, rig.leftHand);
-                Capture(_rightArm, rig.rightHand);
+                Capture(_leftArm, rig.leftHand, SafeController(player, true));
+                Capture(_rightArm, rig.rightHand, SafeController(player, false));
                 _armsCaptured = true;
                 _lastBodyPos = player.transform.position;
             }
@@ -99,6 +105,7 @@ namespace CascadeMenu.Mods.Experimental
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float scale = Mathf.Max(0.05f, player.scale);
+            _armScale = scale;
 
             if (_swinging)
             {
@@ -199,10 +206,27 @@ namespace CascadeMenu.Mods.Experimental
             float sign = arm.Left ? -1f : 1f;
             Quaternion rot = Quaternion.LookRotation(along.normalized, up) * Quaternion.Euler(0f, sign * -12f, 0f);
             arm.Target.SetPositionAndRotation(position, rot);
+            // The physics hand follows the same path but hovers off the surface:
+            // in Gorilla Tag a hand touching a surface stops your movement.
+            // (In VR the tracked controller overrides this, which is fine.)
+            if (arm.Controller != null && !UnityEngine.XR.XRSettings.isDeviceActive)
+                arm.Controller.SetPositionAndRotation(position + up.normalized * (0.1f * _armScale), rot);
         }
 
-        private static void Capture(Arm arm, VRMap map)
+        private static Transform SafeController(GTPlayer player, bool left)
         {
+            try { return player.GetControllerTransform(left); }
+            catch { return null; }
+        }
+
+        private static void Capture(Arm arm, VRMap map, Transform controller)
+        {
+            arm.Controller = controller;
+            if (controller != null)
+            {
+                arm.ControllerLocalPos = controller.localPosition;
+                arm.ControllerLocalRot = controller.localRotation;
+            }
             arm.Map = map;
             arm.Saved = map.overrideTarget;
             if (arm.Target == null)
@@ -222,6 +246,8 @@ namespace CascadeMenu.Mods.Experimental
             foreach (Arm arm in Both())
             {
                 if (arm.Map != null && arm.Map.overrideTarget == arm.Target) arm.Map.overrideTarget = arm.Saved;
+                if (arm.Controller != null) arm.Controller.SetLocalPositionAndRotation(arm.ControllerLocalPos, arm.ControllerLocalRot);
+                arm.Controller = null;
                 arm.Map = null;
                 arm.Saved = null;
                 arm.HasPlant = false;
