@@ -36,7 +36,7 @@ namespace CascadeMenu.Mods.Fun
         private const int RainbowIndex = 11;
         private const int CustomIndex = 12;
 
-        private static readonly string[] BoardNames = { "Welcome board", "Code of Conduct board", "Both boards" };
+        private static readonly string[] BoardNames = { "Message of the Day board", "Welcome / Code of Conduct board", "Both boards" };
         private static readonly string[] ContentNames = { "Game default", "Live stats", "Players in room", "Custom text" };
 
         private int _boardColor = 3;
@@ -55,10 +55,21 @@ namespace CascadeMenu.Mods.Fun
 
         // What we changed, so it can be put back.
         private readonly Dictionary<Renderer, Material[]> _savedMaterials = new Dictionary<Renderer, Material[]>();
-        private readonly Dictionary<TMP_Text, string> _savedText = new Dictionary<TMP_Text, string>();
+        private sealed class SavedText
+        {
+            public string Text;
+            public Color Color;
+            public bool Gradient;
+            public bool OverrideTags;
+            public bool Rich;
+            public Material Material;
+            public Material Instance;   // our copy with a white face colour
+        }
+
+        private readonly Dictionary<TMP_Text, SavedText> _savedText = new Dictionary<TMP_Text, SavedText>();
         private readonly List<Renderer> _boards = new List<Renderer>();
         private readonly List<KeyValuePair<TMP_Text, string>> _texts = new List<KeyValuePair<TMP_Text, string>>(); // text, key
-        private readonly List<TMP_Text> _headings = new List<TMP_Text>();
+        private readonly List<KeyValuePair<TMP_Text, string>> _headings = new List<KeyValuePair<TMP_Text, string>>(); // title, "MOTD" / "COC"
         private Material _flat;
         private float _nextScan;
         private float _nextApply;
@@ -141,13 +152,6 @@ namespace CascadeMenu.Mods.Fun
 
         private void Scan()
         {
-            _boards.Clear();
-            foreach (GorillaLevelScreen screen in UnityEngine.Object.FindObjectsByType<GorillaLevelScreen>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-            {
-                Renderer r = screen != null ? screen.GetComponent<Renderer>() : null;
-                if (r != null) _boards.Add(r);
-            }
-
             _texts.Clear();
             var keys = new List<string>();
             foreach (PlayFabTitleDataTextDisplay display in UnityEngine.Object.FindObjectsByType<PlayFabTitleDataTextDisplay>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -160,19 +164,71 @@ namespace CascadeMenu.Mods.Fun
                 if (!keys.Contains(key)) keys.Add(key);
             }
 
-            // The "WELCOME TO GORILLA TAG" title is plain text next to the board.
+            // The board titles are plain text: "MESSAGE OF THE DAY" and "WELCOME TO GORILLA TAG".
             _headings.Clear();
             foreach (TMP_Text text in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (text == null) continue;
-                string current = _savedText.TryGetValue(text, out string saved) ? saved : text.text;
-                if (!string.IsNullOrEmpty(current) && current.IndexOf("WELCOME TO GORILLA TAG", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                    current.Length < 80)
-                    _headings.Add(text);
+                string current = _savedText.TryGetValue(text, out SavedText saved) ? saved.Text : text.text;
+                if (string.IsNullOrEmpty(current) || current.Length > 80) continue;
+                if (current.IndexOf("MESSAGE OF THE DAY", StringComparison.OrdinalIgnoreCase) >= 0)
+                    _headings.Add(new KeyValuePair<TMP_Text, string>(text, "MOTD"));
+                else if (current.IndexOf("WELCOME TO GORILLA TAG", StringComparison.OrdinalIgnoreCase) >= 0)
+                    _headings.Add(new KeyValuePair<TMP_Text, string>(text, "COC"));
             }
 
+            // Board faces: the surface right behind each board's text (never the computer).
+            _boards.Clear();
+            foreach (GorillaLevelScreen screen in UnityEngine.Object.FindObjectsByType<GorillaLevelScreen>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                Renderer r = screen != null ? screen.GetComponent<Renderer>() : null;
+                if (r != null && !_boards.Contains(r)) _boards.Add(r);
+            }
+            var anchors = new List<Vector3>();
+            foreach (KeyValuePair<TMP_Text, string> t in _texts) if (t.Key != null) anchors.Add(t.Key.transform.position);
+            foreach (KeyValuePair<TMP_Text, string> t in _headings) if (t.Key != null) anchors.Add(t.Key.transform.position);
+            if (anchors.Count > 0) FindFaces(anchors);
+
             _found = _boards.Count + " board faces · text: " + (keys.Count > 0 ? string.Join(", ", keys) : "none") +
-                     (_headings.Count > 0 ? " · welcome title" : string.Empty);
+                     " · " + _headings.Count + " titles";
+        }
+
+        private void FindFaces(List<Vector3> anchors)
+        {
+            Renderer computerScreen = null;
+            try
+            {
+                GorillaNetworking.GorillaComputer computer = GorillaNetworking.GorillaComputer.instance;
+                if (computer != null) computerScreen = computer.computerScreenRenderer;
+            }
+            catch { }
+
+            var best = new Renderer[anchors.Count];
+            var bestSize = new float[anchors.Count];
+            for (int a = 0; a < anchors.Count; a++) bestSize[a] = float.MaxValue;
+
+            foreach (MeshRenderer r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (r == null || r == computerScreen || r.GetComponent<TMP_Text>() != null) continue;
+                Bounds bounds = r.bounds;
+                float size = bounds.size.magnitude;
+                if (size < 0.4f || size > 5f) continue;
+                Bounds near = bounds;
+                near.Expand(0.12f);
+                for (int a = 0; a < anchors.Count; a++)
+                {
+                    // The smallest board-sized surface around the text is the screen face.
+                    if (size < bestSize[a] && near.Contains(anchors[a]))
+                    {
+                        best[a] = r;
+                        bestSize[a] = size;
+                    }
+                }
+            }
+            for (int a = 0; a < best.Length; a++)
+            {
+                if (best[a] != null && !_boards.Contains(best[a])) _boards.Add(best[a]);
+            }
         }
 
         private bool Wanted(string key)
@@ -245,36 +301,79 @@ namespace CascadeMenu.Mods.Fun
                 RestoreText();
                 return;
             }
-            string hex = "#" + ColorUtility.ToHtmlStringRGB(PickColor(_textColor == 0 ? 9 : _textColor, _textHex));
-            string body = "<color=" + hex + ">" + BuildBody() + "</color>";
+            Color color = PickColor(_textColor == 0 ? 9 : _textColor, _textHex);
+            string body = BuildBody();
             for (int i = 0; i < _texts.Count; i++)
             {
                 TMP_Text text = _texts[i].Key;
                 if (text == null || !Wanted(_texts[i].Value)) continue;
-                Set(text, body);
+                Set(text, body, color);
             }
-            if (_which != 1 && !string.IsNullOrEmpty(_heading))
+            if (!string.IsNullOrEmpty(_heading))
             {
-                string heading = "<color=" + hex + ">" + _heading.Replace("\\n", "\n") + "</color>";
+                string heading = _heading.Replace("\\n", "\n");
                 for (int i = 0; i < _headings.Count; i++)
                 {
-                    if (_headings[i] != null) Set(_headings[i], heading);
+                    TMP_Text text = _headings[i].Key;
+                    if (text != null && Wanted(_headings[i].Value)) Set(text, heading, color);
                 }
             }
         }
 
-        private void Set(TMP_Text text, string value)
+        /// <summary>
+        /// Sets a board text and its colour. The colour goes on the text itself (and
+        /// a white copy of its font material), because some boards ignore colour tags.
+        /// </summary>
+        private void Set(TMP_Text text, string value, Color color)
         {
-            if (!_savedText.ContainsKey(text)) _savedText[text] = text.text;
-            else if (text.text != value && text.text != _savedText[text]) _savedText[text] = text.text; // the game updated it
+            SavedText saved;
+            if (!_savedText.TryGetValue(text, out saved))
+            {
+                saved = new SavedText
+                {
+                    Text = text.text,
+                    Color = text.color,
+                    Gradient = text.enableVertexGradient,
+                    OverrideTags = text.overrideColorTags,
+                    Rich = text.richText,
+                    Material = text.fontSharedMaterial
+                };
+                _savedText[text] = saved;
+            }
+            else if (text.text != value && text.text != saved.Text)
+            {
+                saved.Text = text.text; // the game updated it meanwhile
+            }
+
+            if (saved.Instance == null && saved.Material != null)
+            {
+                saved.Instance = new Material(saved.Material) { name = "Cascade Board Text" };
+                if (saved.Instance.HasProperty(ShaderUtilities.ID_FaceColor)) saved.Instance.SetColor(ShaderUtilities.ID_FaceColor, Color.white);
+            }
+            if (saved.Instance != null && text.fontSharedMaterial != saved.Instance) text.fontSharedMaterial = saved.Instance;
+            if (text.enableVertexGradient) text.enableVertexGradient = false;
+            if (text.overrideColorTags) text.overrideColorTags = false;
+            if (!text.richText) text.richText = true;   // the player list colours each name
+            if (text.color != color) text.color = color;
             if (text.text != value) text.text = value;
         }
 
         private void RestoreText()
         {
-            foreach (KeyValuePair<TMP_Text, string> pair in _savedText)
+            foreach (KeyValuePair<TMP_Text, SavedText> pair in _savedText)
             {
-                if (pair.Key != null) pair.Key.text = pair.Value;
+                TMP_Text text = pair.Key;
+                SavedText saved = pair.Value;
+                if (text != null)
+                {
+                    if (saved.Material != null) text.fontSharedMaterial = saved.Material;
+                    text.enableVertexGradient = saved.Gradient;
+                    text.overrideColorTags = saved.OverrideTags;
+                    text.richText = saved.Rich;
+                    text.color = saved.Color;
+                    text.text = saved.Text;
+                }
+                if (saved.Instance != null) UnityEngine.Object.Destroy(saved.Instance);
             }
             _savedText.Clear();
         }
