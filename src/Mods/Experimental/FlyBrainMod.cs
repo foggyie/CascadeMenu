@@ -40,10 +40,19 @@ namespace CascadeMenu.Mods.Experimental
     {
         private const int Sectors = 8;
         private static readonly string[] BrainNames = { "Built-in fly reflexes", "Fly brain program (tools\\flybrain)" };
-        private static readonly string[] MoodNames = { "Auto (run if not it, chase if it)", "Always run away", "Always chase" };
+        private static readonly string[] MoodNames =
+        {
+            "Own mind (AI: decides by itself)", "Auto (run if not it, chase if it)", "Always run away", "Always chase"
+        };
+
+        /// <summary>What the fly has decided to do (Own mind).</summary>
+        private enum Mind { Wander, Approach, Chase, Flee, Rest }
+        private static readonly string[] MindNames = { "wandering", "going to say hi", "hunting", "fleeing", "resting" };
 
         private int _brain;
         private int _mood;
+        private bool _canFly = true;
+        private float _flySpeed = 7f;
         private float _speed = 4f;
         private float _turnSpeed = 140f;
         private float _jump = 6.5f;
@@ -65,6 +74,18 @@ namespace CascadeMenu.Mods.Experimental
         private float _lastJump;
         private string _lastBrainActivity = "-";
 
+        // Own mind: drives that build up and fade, and the decision they lead to.
+        private Mind _mind = Mind.Wander;
+        private float _mindUntil;
+        private VRRig _target;
+        private float _fear, _curiosity, _energy = 1f;
+        private bool _flying;
+        private float _flyUntil;
+        private float _hangUntil;
+        private float _wanderTurn, _nextWanderTurn;
+        private bool _iAmIt;
+        private readonly System.Random _random = new System.Random();
+
         // External brain link.
         private UdpClient _udp;
         private IPEndPoint _brainEnd;
@@ -85,6 +106,11 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Dropdown("mood", "Goal",
                 "What other gorillas mean to the fly: a threat to escape or a target to chase",
                 MoodNames, () => _mood, v => _mood = v));
+            AddSetting(ModSetting.Toggle("fly", "Can fly",
+                "Flies fly: it takes off to reach people far away or up high, and to escape (costs energy)",
+                () => _canFly, v => _canFly = v));
+            AddSetting(ModSetting.Slider("flySpeed", "Fly speed", "Top speed in the air",
+                2f, 14f, () => _flySpeed, v => _flySpeed = v, v => v.ToString("0.0") + " m/s"));
             AddSetting(ModSetting.Slider("speed", "Walk speed", "Top speed when the brain says walk",
                 1f, 9f, () => _speed, v => _speed = v, v => v.ToString("0.0") + " m/s"));
             AddSetting(ModSetting.Slider("turn", "Turn speed", "How fast the fly turns",
@@ -97,6 +123,7 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Slider("port", "Program port", "UDP port the fly brain program listens on (it answers on the next one)",
                 1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); }, v => Mathf.RoundToInt(v).ToString()));
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
+            AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
             AddSetting(ModSetting.Info("senses", "Fly eyes", "Looming per direction (front, right, back, left)", Senses));
         }
 
@@ -109,6 +136,13 @@ namespace CascadeMenu.Mods.Experimental
             _jumpNow = false;
             _pausedPublic = false;
             _lastBrainActivity = "-";
+            _mind = Mind.Wander;
+            _mindUntil = 0f;
+            _target = null;
+            _fear = 0f;
+            _curiosity = 0.6f;
+            _energy = 1f;
+            _flying = false;
         }
 
         public override void OnDisable()
@@ -140,9 +174,11 @@ namespace CascadeMenu.Mods.Experimental
             if (Time.unscaledTime >= _nextSense)
             {
                 _nextSense = Time.unscaledTime + 1f / 30f;
+                Think(player, 1f / 30f);
                 Sense(player, 1f / 30f);
                 if (_brain == 1) Exchange();
                 if (_brain == 0 || Time.unscaledTime - _lastReply > 1f) Reflexes();
+                Override(player);
             }
             Act(player, dt);
         }
@@ -160,6 +196,206 @@ namespace CascadeMenu.Mods.Experimental
         }
 
         // ------------------------------------------------------------------
+        // Own mind: drives and decisions
+        // ------------------------------------------------------------------
+
+        private static bool IsIt(GorillaTagManager game, VRRig rig)
+        {
+            return game != null && rig != null && rig.Creator != null && game.LocalIsTagged(rig.Creator);
+        }
+
+        /// <summary>
+        /// Fear rises when something dangerous looms or comes close, curiosity
+        /// builds while nothing happens, energy drains running and flying and
+        /// comes back resting. Every few seconds (or right away when scared) it
+        /// picks what to do from those, like an animal: wander, go up to someone,
+        /// hunt them (when it is "it"), flee, or rest.
+        /// </summary>
+        private void Think(GTPlayer player, float step)
+        {
+            GorillaTagManager game = GorillaGameManager.instance as GorillaTagManager;
+            NetPlayer local = PlayerActions.LocalPlayer();
+            _iAmIt = game != null && local != null && game.LocalIsTagged(local);
+
+            if (_mood != 0)
+            {
+                _chase = _mood == 3 || (_mood == 1 && _iAmIt);
+                return;
+            }
+
+            Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
+            List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+
+            // Danger: the closest tagger (anyone at all outside tag games is only mildly scary).
+            float danger = 0f;
+            foreach (VRRig rig in rigs)
+            {
+                if (rig == null || !rig.gameObject.activeInHierarchy) continue;
+                if (game == null || _iAmIt || !IsIt(game, rig)) continue;
+                float d = Vector3.Distance(rig.transform.position, me);
+                danger = Mathf.Max(danger, Mathf.Clamp01((9f - d) / 9f));
+            }
+            // Looming only frightens when the eyes are watching threats, not the one it chose to go to.
+            float loomAll = 0f;
+            if (!_chase) for (int s = 0; s < Sectors; s++) loomAll += _loom[s];
+            _fear = Mathf.Max(_fear - step * 0.12f, Mathf.Clamp01(danger + loomAll * 0.8f));
+
+            bool moving = _mind != Mind.Rest;
+            _energy = Mathf.Clamp01(_energy + step * (_flying ? -0.07f : moving ? -0.012f : 0.09f));
+            if (_mind == Mind.Wander || _mind == Mind.Rest) _curiosity += step * (0.06f + 0.06f * (float)_random.NextDouble());
+
+            if (_target != null && (!_target.gameObject.activeInHierarchy)) _target = null;
+
+            float now = Time.unscaledTime;
+            Mind next = _mind;
+            bool urgent = false;
+            if (_iAmIt && game != null)
+            {
+                // It: hunt the closest player still to tag.
+                if (_mind != Mind.Chase || _target == null || IsIt(game, _target))
+                {
+                    _target = Closest(rigs, me, r => !IsIt(game, r));
+                    urgent = true;
+                }
+                next = _target != null ? Mind.Chase : Mind.Wander;
+            }
+            else if (_fear > 0.45f)
+            {
+                next = Mind.Flee;
+                urgent = _mind != Mind.Flee;
+            }
+            else if (now >= _mindUntil || (_mind == Mind.Flee && _fear < 0.2f) || (_mind == Mind.Chase && !_iAmIt))
+            {
+                if (_energy < 0.25f) next = Mind.Rest;
+                else if (_mind == Mind.Rest && _energy < 0.7f) next = Mind.Rest;
+                else if (_curiosity > 1f && rigs.Count > 0)
+                {
+                    // Pick someone to go see, nearer ones more likely.
+                    _target = Pick(rigs, me);
+                    next = _target != null ? Mind.Approach : Mind.Wander;
+                    _curiosity = 0f;
+                }
+                else next = Mind.Wander;
+                urgent = true;
+            }
+
+            if (urgent || next != _mind)
+            {
+                if (next != _mind) _hangUntil = 0f;
+                _mind = next;
+                _mindUntil = now + (next == Mind.Approach ? 8f + 6f * (float)_random.NextDouble()
+                                  : next == Mind.Rest ? 4f
+                                  : 3f + 4f * (float)_random.NextDouble());
+            }
+            _chase = _mind == Mind.Approach || _mind == Mind.Chase;
+
+            // Flying: take off to reach someone far away or up high, or to escape; land when close or tired.
+            if (!_canFly)
+            {
+                _flying = false;
+                return;
+            }
+            if (_target != null && _chase)
+            {
+                Vector3 to = _target.transform.position - me;
+                float flat = new Vector2(to.x, to.z).magnitude;
+                if (!_flying && _energy > 0.35f && (flat > 9f || to.y > 1.5f)) { _flying = true; _flyUntil = now + 6f; }
+                if (_flying && ((flat < 2.5f && Mathf.Abs(to.y) < 1.5f) || _energy < 0.12f || now > _flyUntil)) _flying = false;
+            }
+            else if (_mind == Mind.Flee && _fear > 0.75f && _energy > 0.4f && !_flying)
+            {
+                _flying = true;          // escape takeoff, like the giant fiber
+                _flyUntil = now + 1.8f;
+            }
+            else if (_flying && (now > _flyUntil || _energy < 0.12f))
+            {
+                _flying = false;
+            }
+        }
+
+        private static VRRig Closest(List<VRRig> rigs, Vector3 me, Func<VRRig, bool> wanted)
+        {
+            VRRig best = null;
+            float bestDistance = float.MaxValue;
+            foreach (VRRig rig in rigs)
+            {
+                if (rig == null || !rig.gameObject.activeInHierarchy || !wanted(rig)) continue;
+                float d = Vector3.Distance(rig.transform.position, me);
+                if (d < bestDistance) { bestDistance = d; best = rig; }
+            }
+            return best;
+        }
+
+        private VRRig Pick(List<VRRig> rigs, Vector3 me)
+        {
+            float total = 0f;
+            var weights = new List<KeyValuePair<VRRig, float>>();
+            foreach (VRRig rig in rigs)
+            {
+                if (rig == null || !rig.gameObject.activeInHierarchy) continue;
+                float d = Vector3.Distance(rig.transform.position, me);
+                if (d > 60f) continue;
+                float w = 1f / (2f + d);
+                weights.Add(new KeyValuePair<VRRig, float>(rig, w));
+                total += w;
+            }
+            float roll = (float)_random.NextDouble() * total;
+            foreach (KeyValuePair<VRRig, float> pair in weights)
+            {
+                roll -= pair.Value;
+                if (roll <= 0f) return pair.Key;
+            }
+            return weights.Count > 0 ? weights[weights.Count - 1].Key : null;
+        }
+
+        /// <summary>The mind's say over the brain's motor output: rest, hang around, wander, steer in flight.</summary>
+        private void Override(GTPlayer player)
+        {
+            if (_mood != 0) return;
+            float now = Time.unscaledTime;
+            switch (_mind)
+            {
+                case Mind.Rest:
+                    _forward = 0f;
+                    _turn = 0f;
+                    _jumpNow = false;
+                    break;
+                case Mind.Wander:
+                    if (now >= _nextWanderTurn)
+                    {
+                        _nextWanderTurn = now + 1f + 2.5f * (float)_random.NextDouble();
+                        _wanderTurn = ((float)_random.NextDouble() * 2f - 1f) * 0.6f;
+                    }
+                    if (_wall[0] < 0.6f) _turn = Mathf.Clamp(_turn + _wanderTurn, -1f, 1f);
+                    _forward = Mathf.Max(_forward, 0.4f);
+                    break;
+                case Mind.Approach:
+                    if (_target == null) break;
+                    // Arrived: hang around in front of them for a bit, then lose interest.
+                    Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
+                    if (Vector3.Distance(_target.transform.position, me) < 2.2f)
+                    {
+                        if (_hangUntil <= 0f) _hangUntil = now + 2f + 2f * (float)_random.NextDouble();
+                        _forward = 0f;
+                        _jumpNow = false;
+                        if (now > _hangUntil) _mindUntil = 0f;
+                    }
+                    break;
+            }
+        }
+
+        private string MindText()
+        {
+            if (!Enabled) return "-";
+            if (_mood != 0) return "Goal is fixed (pick Own mind to let it decide)";
+            string who = _target != null && _target.Creator != null && (_mind == Mind.Approach || _mind == Mind.Chase)
+                ? " " + PlayerActions.SafeName(_target.Creator) : string.Empty;
+            return MindNames[(int)_mind] + who + (_flying ? " (flying)" : string.Empty) +
+                   " · fear " + Mathf.RoundToInt(_fear * 100f) + "% · curiosity " + Mathf.RoundToInt(Mathf.Min(1f, _curiosity) * 100f) +
+                   "% · energy " + Mathf.RoundToInt(_energy * 100f) + "%";
+        }
+
+        // ------------------------------------------------------------------
         // Eyes
         // ------------------------------------------------------------------
 
@@ -170,17 +406,27 @@ namespace CascadeMenu.Mods.Experimental
             Array.Clear(_size, 0, Sectors);
 
             GorillaTagManager game = GorillaGameManager.instance as GorillaTagManager;
-            NetPlayer local = PlayerActions.LocalPlayer();
-            bool iAmIt = game != null && local != null && game.LocalIsTagged(local);
-            _chase = _mood == 2 || (_mood == 0 && iAmIt);
 
             List<VRRig> rigs = PlayerActions.GetRemoteRigs();
             foreach (VRRig rig in rigs)
             {
                 if (rig == null || !rig.gameObject.activeInHierarchy) continue;
-                // Chasing: only players still to tag matter. Running: only taggers (or everyone outside tag games).
-                bool theyAreIt = game != null && rig.Creator != null && game.LocalIsTagged(rig.Creator);
-                if (game != null && (_chase ? theyAreIt : !theyAreIt)) continue;
+                if (_mood == 0 && (_mind == Mind.Approach || _mind == Mind.Chase))
+                {
+                    // Own mind with a goal: the eyes fixate on the one it picked.
+                    if (rig != _target) continue;
+                }
+                else if (_mood == 0)
+                {
+                    // Wandering, resting or fleeing: the dangerous ones (or everyone outside tag games).
+                    if (game != null && !IsIt(game, rig)) continue;
+                }
+                else
+                {
+                    // Chasing: only players still to tag matter. Running: only taggers.
+                    bool theyAreIt = IsIt(game, rig);
+                    if (game != null && (_chase ? theyAreIt : !theyAreIt)) continue;
+                }
 
                 Vector3 to = rig.transform.position - me;
                 float distance = to.magnitude;
@@ -276,7 +522,11 @@ namespace CascadeMenu.Mods.Experimental
             Rigidbody body = player.playerRigidBody;
             if (body == null) return;
 
-            if (Mathf.Abs(_forward) > 0.05f)
+            if (_flying)
+            {
+                Fly(player, body, heading, dt);
+            }
+            else if (Mathf.Abs(_forward) > 0.05f)
             {
                 Vector3 v = body.linearVelocity;
                 Vector3 flat = new Vector3(v.x, 0f, v.z);
@@ -287,7 +537,7 @@ namespace CascadeMenu.Mods.Experimental
                 body.linearVelocity = new Vector3(flat.x, v.y, flat.z);
             }
 
-            if (_jumpNow && _grounded && _jump > 0f && Time.unscaledTime - _lastJump > 0.6f)
+            if (!_flying && _jumpNow && _grounded && _jump > 0f && Time.unscaledTime - _lastJump > 0.6f)
             {
                 _lastJump = Time.unscaledTime;
                 Vector3 v = body.linearVelocity;
@@ -303,6 +553,37 @@ namespace CascadeMenu.Mods.Experimental
                 Vector3 pivot = head != null ? head.position : player.transform.position;
                 player.turnParent.transform.RotateAround(pivot, Vector3.up, Mathf.Clamp(delta, -_turnSpeed * dt, _turnSpeed * dt));
             }
+        }
+
+        /// <summary>
+        /// In the air the fly sets its own velocity (so gravity doesn't win):
+        /// forward along its heading, and up or down toward the one it is
+        /// flying at (or simply up and away when escaping).
+        /// </summary>
+        private void Fly(GTPlayer player, Rigidbody body, Vector3 heading, float dt)
+        {
+            Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
+            float climb;
+            if (_target != null && _chase)
+            {
+                Vector3 to = _target.transform.position - me;
+                climb = Mathf.Clamp((to.y + 0.3f) * 2f, -4f, 4f);
+                // In the air its eyes are good enough to aim straight at them.
+                float want = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                float off = Mathf.DeltaAngle(_yaw, want);
+                _yaw = Mathf.Repeat(_yaw + Mathf.Clamp(off, -_turnSpeed * 1.5f * dt, _turnSpeed * 1.5f * dt), 360f);
+                heading = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            }
+            else
+            {
+                climb = 3f;   // escape: up and away
+            }
+            // Keep off walls in front.
+            if (_wall[0] > 0.75f) climb = Mathf.Max(climb, 2.5f);
+
+            float speed = Mathf.Max(0.35f, Mathf.Abs(_forward)) * _flySpeed;
+            Vector3 want3 = heading * speed + Vector3.up * climb;
+            body.linearVelocity = Vector3.MoveTowards(body.linearVelocity, want3, 14f * dt);
         }
 
         // ------------------------------------------------------------------
@@ -336,6 +617,8 @@ namespace CascadeMenu.Mods.Experimental
                     sb.Append("t=").Append(Time.unscaledTime.ToString("0.000", CultureInfo.InvariantCulture));
                     sb.Append(";chase=").Append(_chase ? '1' : '0');
                     sb.Append(";ground=").Append(_grounded ? '1' : '0');
+                    sb.Append(";fly=").Append(_flying ? '1' : '0');
+                    sb.Append(";mind=").Append(_mood == 0 ? MindNames[(int)_mind].Replace(' ', '_') : "fixed");
                     Append(sb, "size", _size);
                     Append(sb, "loom", _loom);
                     Append(sb, "wall", _wall);

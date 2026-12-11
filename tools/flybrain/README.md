@@ -16,9 +16,29 @@ It only plays in private rooms, or when you're not in a room. In a public lobby 
 
 | Goal | What it reacts to |
 |---|---|
+| Own mind (default) | It decides by itself, see below. |
 | Run | Taggers are threats to escape. |
 | Chase | Untagged players are targets to fixate on. |
 | Auto | Picks Run or Chase from whether you're tagged. |
+
+**Own mind** gives the fly three drives that rise and fall. The menu's **Mind** line shows them, plus what it's doing and who it's going for.
+- **Fear** rises when a tagger comes close or something looms.
+- **Curiosity** builds up while nothing is happening.
+- **Energy** drains while it walks and especially flies, and comes back while it rests.
+
+Every few seconds, or straight away when scared, it decides what to do:
+
+| Decision | When | What it does |
+|---|---|---|
+| Wander | Nothing else is pulling at it | Walks around with random turns. |
+| Go say hi | Curiosity is full | Picks a player (closer ones more often), walks or flies over, hangs around them for a few seconds, then loses interest. |
+| Hunt | It's tagged | Goes after the closest player who isn't tagged yet. |
+| Flee | Fear takes over | Runs from taggers. If it's very scared, it takes off and flies away. |
+| Rest | Energy is low | Stops until it has recovered. |
+
+**Flying:** with **Can fly** on, it takes off to reach someone more than about 9 m away or up high, flies straight at them, and lands when it gets close or runs out of energy.
+
+Whichever brain is in control still does the steering and the escape jump. The drives only choose who it looks at and whether it walks, flies or rests.
 
 ## Brain 1: built-in fly reflexes (no setup)
 

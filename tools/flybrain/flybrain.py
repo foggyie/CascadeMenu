@@ -58,8 +58,10 @@ def parse_senses(text):
                 except ValueError:
                     values.append(0.0)
             out[key] = (values + [0.0] * SECTORS)[:SECTORS]
-        elif key in ("chase", "ground"):
+        elif key in ("chase", "ground", "fly"):
             out[key] = value == "1"
+        elif key == "mind":
+            out[key] = value.replace("_", " ")
     return out
 
 
@@ -363,7 +365,9 @@ def serve(brain, port):
         now = time.time()
         if now - last_print > 1.0:
             last_print = now
-            print("%s | fwd %+.2f turn %+.2f jump %d | %.0f ms" % (info, forward, turn, jump, took))
+            mind = senses.get("mind", "")
+            flying = " (flying)" if senses.get("fly") else ""
+            print("[%s%s] %s | fwd %+.2f turn %+.2f jump %d | %.0f ms" % (mind, flying, info, forward, turn, jump, took))
 
 
 def main():
