@@ -123,6 +123,17 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Toggle("arms", "Move arms",
                 "The gorilla's arms walk (plant, push, swing), flap while flying and rest on the ground. Everyone sees it",
                 () => _animateArms, v => { _animateArms = v; if (!v) ReleaseArms(); }));
+            AddSetting(ModSetting.Toggle("path", "Smart path to players",
+                "Finds a way to whoever it goes to: straight there (leading them if they move), along their own footsteps, or a detour; climbs or flies when nothing else works",
+                () => _smartPath, v => _smartPath = v));
+            AddSetting(ModSetting.Toggle("climb", "Climb walls and trees",
+                "Like a real gorilla: goes up walls, trunks and cliffs in its way hand over hand, and pulls itself over the top",
+                () => _canClimb, v => _canClimb = v));
+            AddSetting(ModSetting.Slider("climbSpeed", "Climb speed", "How fast it goes up",
+                0.5f, 6f, () => _climbSpeed, v => _climbSpeed = v, v => v.ToString("0.0") + " m/s"));
+            AddSetting(ModSetting.Dropdown("noclip", "Go through walls (noclip)",
+                "When no path works it ghosts straight through, or always ghosts straight at whoever it goes to. Collisions come back once it's out in the open",
+                NoclipNames, () => _noclipMode, v => { _noclipMode = v; if (v == 0 && _ghosting) StopGhost(); }));
             AddSetting(ModSetting.Toggle("avoid", "Avoid bumping into things",
                 "Looks ahead along its path and steers around walls, trees and rocks before it hits them (flying, it climbs over)",
                 () => _avoidCollisions, v => _avoidCollisions = v));
@@ -134,6 +145,7 @@ namespace CascadeMenu.Mods.Experimental
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
             AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
             AddSetting(ModSetting.Info("looking", "Looking at", "Who it is focused on (or the strongest thing it sees), how far and which way", LookingText));
+            AddSetting(ModSetting.Info("pathInfo", "Path", "How it is getting to who it's after", PathText));
             AddSetting(ModSetting.Info("commands", "Body", "What the brain is telling the body right now, and how fast it is going", CommandsText));
             AddSetting(ModSetting.Info("neurons", "Brain activity", "The brain's own report (the program shows neuron firing rates)", () => Enabled ? _lastBrainActivity : "-"));
             AddSetting(ModSetting.Info("senses", "Fly eyes", "What each of the 8 directions sees: size + looming of players (|||||) and walls (W)", Senses));
@@ -166,6 +178,9 @@ namespace CascadeMenu.Mods.Experimental
             CloseLink();
             ReleaseArms();
             ClearSight();
+            if (_ghosting) StopGhost();
+            _climbing = false;
+            _trail.Clear();
             if (_lineMaterial != null) UnityEngine.Object.Destroy(_lineMaterial);
             _lineMaterial = null;
         }
@@ -181,6 +196,7 @@ namespace CascadeMenu.Mods.Experimental
                 _pausedPublic = true;
                 ReleaseArms();
                 ClearSight();
+                if (_ghosting) StopGhost();   // never noclip in a public lobby
                 return;
             }
             if (_pausedPublic)
@@ -201,6 +217,8 @@ namespace CascadeMenu.Mods.Experimental
                 if (_brain == 1) Exchange();
                 if (_brain == 0 || Time.unscaledTime - _lastReply > 1f) Reflexes();
                 Override(player);
+                if (_smartPath || _noclipMode == 2) Navigate(player);
+                else { _hasNav = false; UpdateGhost(player, false); }
                 CheckStuck(player);
                 Avoid(player);
             }
@@ -243,14 +261,21 @@ namespace CascadeMenu.Mods.Experimental
             NetPlayer local = PlayerActions.LocalPlayer();
             _iAmIt = game != null && local != null && game.LocalIsTagged(local);
 
+            Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
+            List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+
             if (_mood != 0)
             {
                 _chase = _mood == 3 || (_mood == 1 && _iAmIt);
+                // Fixed chase: go for the closest player still to tag (anyone outside tag games).
+                if (_chase && (_target == null || !_target.gameObject.activeInHierarchy || IsIt(game, _target) || Time.unscaledTime >= _mindUntil))
+                {
+                    _target = Closest(rigs, me, r => game == null || !IsIt(game, r));
+                    _mindUntil = Time.unscaledTime + 2f;
+                }
+                if (!_chase) _target = null;
                 return;
             }
-
-            Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
-            List<VRRig> rigs = PlayerActions.GetRemoteRigs();
 
             // Danger: the closest tagger (anyone at all outside tag games is only mildly scary).
             float danger = 0f;
@@ -437,6 +462,20 @@ namespace CascadeMenu.Mods.Experimental
             GorillaTagManager game = GorillaGameManager.instance as GorillaTagManager;
 
             List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+            if (GoingToSomeone)
+            {
+                // Going to someone: the eyes fixate on them, seen where the path leads
+                // (the next spot on the way), so the brain's own steering follows the path.
+                Vector3 real = _target.transform.position - me;
+                Vector3 lure = (_hasNav && _smartPath ? _navPoint : _target.transform.position) - me;
+                float d = real.magnitude;
+                if (d > 0.05f && d < 60f && lure.sqrMagnitude > 0.0001f)
+                {
+                    int sector = SectorOf(lure);
+                    _size[sector] = Mathf.Clamp01(2f * Mathf.Atan(0.25f / d) / Mathf.PI * 4f);
+                }
+                rigs = NoRigs;
+            }
             foreach (VRRig rig in rigs)
             {
                 if (rig == null || !rig.gameObject.activeInHierarchy) continue;
@@ -483,6 +522,8 @@ namespace CascadeMenu.Mods.Experimental
                 _wall[s] = wall;
             }
         }
+
+        private static readonly List<VRRig> NoRigs = new List<VRRig>();
 
         private int SectorOf(Vector3 to)
         {
@@ -556,9 +597,18 @@ namespace CascadeMenu.Mods.Experimental
             Rigidbody body = player.playerRigidBody;
             if (body == null) return;
 
-            if (_flying)
+            bool climbing = false;
+            if (_ghosting)
+            {
+                Ghost(player, body, dt);
+            }
+            else if (_flying)
             {
                 Fly(player, body, heading, dt);
+            }
+            else if (Climb(player, body, heading, dt))
+            {
+                climbing = true;
             }
             else if (Mathf.Abs(_forward) > 0.05f)
             {
@@ -571,7 +621,7 @@ namespace CascadeMenu.Mods.Experimental
                 body.linearVelocity = new Vector3(flat.x, v.y, flat.z);
             }
 
-            if (!_flying && _jumpNow && _grounded && _jump > 0f && Time.unscaledTime - _lastJump > 0.6f)
+            if (!_flying && !_ghosting && !climbing && _jumpNow && _grounded && _jump > 0f && Time.unscaledTime - _lastJump > 0.6f)
             {
                 _lastJump = Time.unscaledTime;
                 Vector3 v = body.linearVelocity;

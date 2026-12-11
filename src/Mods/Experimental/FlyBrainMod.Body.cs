@@ -93,7 +93,13 @@ namespace CascadeMenu.Mods.Experimental
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float scale = Mathf.Max(0.05f, player.scale);
 
-            if (_flying)
+            if (_climbing)
+            {
+                ClimbArms(dt, scale);
+                return;
+            }
+
+            if (_flying || _ghosting)
             {
                 // Wings: both arms out to the sides, flapping together.
                 _gait += dt * 6f;
@@ -230,9 +236,10 @@ namespace CascadeMenu.Mods.Experimental
 
             if (now > _stuckCountReset) _stuckCount = 0;
 
-            bool trying = _flying || (_forward > 0.3f && _mind != Mind.Rest);
+            bool trying = _flying || _ghosting || (_forward > 0.3f && _mind != Mind.Rest);
             Vector3 gone = here - _stuckFrom;
-            if (!_flying) gone.y = 0f;
+            // Climbing, flying and ghosting go up and down too; walking only counts sideways.
+            if (!_flying && !_climbing && !_ghosting) gone.y = 0f;
             if (!trying || gone.magnitude > 0.5f)
             {
                 _stuckFrom = here;
@@ -302,6 +309,10 @@ namespace CascadeMenu.Mods.Experimental
         {
             _avoidClimb = false;
             if (!_avoidCollisions || Time.unscaledTime < _unstickUntil) { _avoidState = _avoidCollisions ? "unsticking" : "off"; return; }
+            // Going through or over things on purpose: don't steer away from them.
+            if (_ghosting) { _avoidState = "noclip"; return; }
+            if (_climbing || Time.unscaledTime < _mantleUntil) { _avoidState = "climbing"; return; }
+            if (GoingToSomeone && _navMode.StartsWith("climbing")) { _avoidState = "heading for a wall to climb"; return; }
             bool going = _flying || _forward > 0.15f;
             if (!going) { _avoidState = "clear"; return; }
 
@@ -417,9 +428,18 @@ namespace CascadeMenu.Mods.Experimental
                 SetLine(_sightRays[s], eye, eye + dir * length, c);
             }
 
-            bool focused = _target != null && _target.gameObject.activeInHierarchy && (_mind == Mind.Approach || _mind == Mind.Chase) && _mood == 0;
+            bool focused = GoingToSomeone;
             _targetLine.enabled = focused;
-            if (focused) SetLine(_targetLine, eye, _target.transform.position, new Color(1f, 0.9f, 0.2f, 0.9f));
+            if (focused)
+            {
+                // Through the spot it is heading for, then on to them: the path it plans.
+                bool via = _hasNav && (_navPoint - _target.transform.position).sqrMagnitude > 0.25f;
+                _targetLine.positionCount = via ? 3 : 2;
+                _targetLine.SetPosition(0, eye);
+                if (via) _targetLine.SetPosition(1, _navPoint);
+                _targetLine.SetPosition(via ? 2 : 1, _target.transform.position);
+                _targetLine.startColor = _targetLine.endColor = _ghosting ? new Color(0.7f, 0.4f, 1f, 0.9f) : new Color(1f, 0.9f, 0.2f, 0.9f);
+            }
 
             Vector3 heading = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
             SetLine(_headingLine, eye - Vector3.up * 0.25f, eye - Vector3.up * 0.25f + heading * (0.6f + Mathf.Abs(_forward)), Color.white);
