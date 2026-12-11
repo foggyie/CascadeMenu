@@ -186,7 +186,8 @@ namespace CascadeMenu.Menu
                     var copy = new CascadeSection(section.Title, section.Description);
                     copy.Rows.AddRange(section.Rows);
                     // Several old pages: one sub-tab each. One page: keep its own sub-tabs.
-                    copy.Tab = many ? source.Title : section.Tab;
+                    // A section that names its own sub-tab keeps it.
+                    copy.Tab = many && string.IsNullOrEmpty(section.Tab) ? source.Title : section.Tab;
                     page.Sections.Add(copy);
                 }
             }

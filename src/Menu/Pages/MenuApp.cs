@@ -765,7 +765,9 @@ namespace CascadeMenu.Menu
             AddRigOverlayToggle(rigs, menu, "Talking Players",
                 "Speaker list with each player's color while they talk");
 
-            visual.Section("ESP Preview", "A real gorilla rig in its own window with your ESP drawn on it, so you can see what each setting looks like")
+            CascadeSection espPreview = visual.Section("ESP Preview", "A real gorilla rig in its own window with your ESP drawn on it, so you can see what each setting looks like");
+            espPreview.Tab = "ESP Preview"; // its own sub-tab, not buried under the mod list
+            espPreview
                 .Button("ESP preview window", "Open or close the preview. On PC: drag the picture to turn the gorilla, scroll to resize, click the chips to switch parts", "Open / Close",
                     EspPreview.Toggle, true)
                 .Dropdown("Preview gorilla", "Your own rig, or the nearest player in the room",
