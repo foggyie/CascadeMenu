@@ -196,7 +196,9 @@ namespace CascadeMenu.Mods.Fun
 
             // The board titles are plain text: "MESSAGE OF THE DAY" and "WELCOME TO GORILLA TAG".
             _headings.Clear();
-            foreach (TMP_Text text in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            // One search for every text, used for the titles and the signs below.
+            TMP_Text[] allTexts = UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (TMP_Text text in allTexts)
             {
                 if (text == null) continue;
                 string current = _savedText.TryGetValue(text, out SavedText saved) ? saved.Text : text.text;
@@ -223,7 +225,7 @@ namespace CascadeMenu.Mods.Fun
 
             // Every other text in the world marks a board or sign too (not players' name tags, not our menus).
             var signs = new List<Transform>();
-            foreach (TMP_Text t in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (TMP_Text t in allTexts)
                 if (t != null && t is TextMeshPro) signs.Add(t.transform);
             foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
@@ -241,6 +243,12 @@ namespace CascadeMenu.Mods.Fun
             {
                 _signature = signature;
                 BuildPanels(important, signs);
+            }
+            else
+            {
+                // Nothing changed: look again less often (each scan searches the whole scene,
+                // which shows as a small hitch in VR).
+                _nextScan = Time.unscaledTime + 12f;
             }
             _found = _panels.Count + " boards · text: " + (keys.Count > 0 ? string.Join(", ", keys) : "none") +
                      " · " + _headings.Count + " titles";

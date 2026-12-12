@@ -503,9 +503,7 @@ namespace CascadeMenu.Mods.Core
             switch (raw)
             {
                 case "Flight": return "Movement";
-                case "Performance":
-                case "Desktop": return "Tools";   // fewer tabs: both live under Tools
-                case "Snake": return "World";
+                case "Desktop": return "Tools";   // fewer tabs: Desktop is a card on Tools
                 default: return raw;
             }
         }

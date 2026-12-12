@@ -95,7 +95,7 @@ namespace CascadeMenu.Menu
             BuildSplashes(page);
             BuildWetAndGlow(page);
             BuildLightning(page);
-            // World mods: Snake, the city TV / speakers and the mirror, weather.
+            // World mods (World FX, Shaders, fog and weather switches), each in the tab it belongs to.
             ModRegistry.AppendLayout(page, menu, "World", true);
             return page;
         }

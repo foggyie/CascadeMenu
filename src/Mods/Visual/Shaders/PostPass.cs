@@ -497,12 +497,14 @@ namespace CascadeMenu.Mods.Visual.Shaders
             if (look.LightGlow > 0.001f && depth.IsValid() && CloudNoise.Texture != null)
             {
                 Vector3 glowEye = camera.camera != null ? camera.camera.transform.position : Vector3.zero;
-                glowCount = _glow.Collect(glowEye, 45f);
+                glowCount = _glow.Collect(glowEye, perf ? 30f : 45f);
+                // VR performance mode: the 6 nearest lamps only (the glow loops per pixel, per eye).
+                if (perf) glowCount = Mathf.Min(glowCount, 6);
             }
             GlowCount = glowCount;
             _final.SetVectorArray(IdGlowPos, _glow.Positions);
             _final.SetVectorArray(IdGlowCol, _glow.Colors);
-            _final.SetVector(IdGlowInfo, new Vector4(glowCount, Mathf.Clamp01(look.LightGlow) * 0.5f, Mathf.Clamp01(look.LightSmoke), Time.unscaledTime));
+            _final.SetVector(IdGlowInfo, new Vector4(glowCount, Mathf.Clamp01(look.LightGlow) * 0.5f, perf ? 0f : Mathf.Clamp01(look.LightSmoke), Time.unscaledTime));
             _final.SetVector(IdClouds, clouds.IsValid() ? CloudVector(look) : Vector4.zero);
             // No bloom: _BloomTex is a black texture (the final pass adds nothing).
             if (!bloom.IsValid()) bloom = renderGraph.defaultResources.blackTexture;

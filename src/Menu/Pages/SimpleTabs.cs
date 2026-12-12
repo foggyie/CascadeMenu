@@ -7,7 +7,7 @@ namespace CascadeMenu.Menu
 {
     /// <summary>
     /// Simple tabs (Settings → Appearance → Simple tabs, on by default): every
-    /// menu style shows the same main tabs — Movement, Visual, Fun, Client,
+    /// menu style shows the same main tabs — Movement, Visual, World, Fun, Client,
     /// Room, Enabled, Player, Settings, Mothership, Experimental — and the old pages become sub-tabs inside them.
     /// The old pages stay in the list (hidden) so links to them keep working.
     /// </summary>
@@ -24,6 +24,8 @@ namespace CascadeMenu.Menu
             public string[] Categories;
             /// <summary>One page that stays itself (keeps its tag and live refresh), just renamed.</summary>
             public bool Keep;
+            /// <summary>Pairs of (old page title, sub-tab name): pages that share one sub-tab.</summary>
+            public string[] Join;
         }
 
         internal static readonly Tab[] Tabs =
@@ -36,9 +38,16 @@ namespace CascadeMenu.Menu
             },
             new Tab
             {
-                Name = "Visual", Subtitle = "ESP, overlays, world and shaders", Icon = CascadeIcon.Eye,
-                Pages = new[] { "Visual", "World", "Overlays" },
-                Categories = new[] { "Visual", "World", "Overlays" }
+                Name = "Visual", Subtitle = "ESP, camera, filters and overlays", Icon = CascadeIcon.Eye,
+                Pages = new[] { "Visual", "Overlays" },
+                Categories = new[] { "Visual", "Overlays" }
+            },
+            new Tab
+            {
+                Name = "World", Subtitle = "Time, fog, shaders, weather and lightning", Icon = CascadeIcon.Palette,
+                Pages = new[] { "World" },
+                Categories = new[] { "World" },
+                Keep = true
             },
             new Tab
             {
@@ -49,8 +58,9 @@ namespace CascadeMenu.Menu
             new Tab
             {
                 Name = "Client", Subtitle = "Tools, performance and the PC side", Icon = CascadeIcon.Wrench,
-                Pages = new[] { "Tools", "Desktop", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console" },
-                Categories = new[] { "Tools", "Desktop", "Performance" }
+                Pages = new[] { "Tools", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console" },
+                Categories = new[] { "Tools", "Desktop", "Performance" },
+                Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" }
             },
             new Tab
             {
@@ -133,10 +143,21 @@ namespace CascadeMenu.Menu
                     if (string.Equals(c, category, StringComparison.OrdinalIgnoreCase)) return t;
                 }
             }
-            return 2;
+            return FunTab;
         }
 
-        /// <summary>Rebuilds the sidebar as the 7 tabs. Pages that fit nowhere go under Fun.</summary>
+        /// <summary>Where leftovers go (the Fun tab).</summary>
+        private static int FunTab
+        {
+            get
+            {
+                for (int t = 0; t < Tabs.Length; t++)
+                    if (Tabs[t].Name == "Fun") return t;
+                return 0;
+            }
+        }
+
+        /// <summary>Rebuilds the sidebar as the main tabs. Pages that fit nowhere go under Fun.</summary>
         internal static void Apply(List<CascadePage> pages)
         {
             var used = new HashSet<CascadePage>();
@@ -152,7 +173,7 @@ namespace CascadeMenu.Menu
                     sources.Add(source);
                     used.Add(source);
                 }
-                if (t == 2)
+                if (t == FunTab)
                 {
                     // Leftovers (new mod categories, ...) land in Fun.
                     foreach (CascadePage page in pages)
@@ -203,12 +224,25 @@ namespace CascadeMenu.Menu
                     copy.Rows.AddRange(section.Rows);
                     // Several old pages: one sub-tab each. One page: keep its own sub-tabs.
                     // A section that names its own sub-tab keeps it.
-                    copy.Tab = many && string.IsNullOrEmpty(section.Tab) ? source.Title : section.Tab;
+                    // Pages joined into one sub-tab (Join) share it.
+                    string joined = JoinedTab(tab, source.Title);
+                    if (joined != null) copy.Tab = joined;
+                    else copy.Tab = many && string.IsNullOrEmpty(section.Tab) ? source.Title : section.Tab;
                     page.Sections.Add(copy);
                 }
             }
             if (page.Sections.Count == 0) page.Section("Empty").Label("Nothing here", "No pages for this tab yet", "-");
             return page;
+        }
+
+        private static string JoinedTab(Tab tab, string pageTitle)
+        {
+            if (tab.Join == null) return null;
+            for (int i = 0; i + 1 < tab.Join.Length; i += 2)
+            {
+                if (string.Equals(tab.Join[i], pageTitle, StringComparison.OrdinalIgnoreCase)) return tab.Join[i + 1];
+            }
+            return null;
         }
     }
 }

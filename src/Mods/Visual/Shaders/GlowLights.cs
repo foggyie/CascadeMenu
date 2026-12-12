@@ -12,7 +12,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
     internal sealed class GlowLights
     {
         internal const int Max = 16;
-        private const float ScanEvery = 2f;
+        private const float ScanEvery = 5f;   // a whole-scene search; rarer = fewer VR hitches
 
         internal readonly Vector4[] Positions = new Vector4[Max];
         internal readonly Vector4[] Colors = new Vector4[Max];
