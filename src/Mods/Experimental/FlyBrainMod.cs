@@ -167,7 +167,7 @@ namespace CascadeMenu.Mods.Experimental
                 () => _showSight, v => { _showSight = v; if (!v) ClearSight(); }));
             AddSetting(ModSetting.Slider("port", "Program port", "UDP port the fly brain program listens on (it answers on the next one)",
                 1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); StopProgram(); }, v => Mathf.RoundToInt(v).ToString()));
-            AddSetting(ModSetting.Info("runsOn", "Runs on",
+            AddSetting(ModSetting.Info("runsOn", "Uses outside program",
                 "Note: the fly brain is a Python program (tools\\flybrain\\flybrain.py). Turning this on opens it in a cmd window; keep that window open. Needs Python 3",
                 () => "Python, in a cmd window"));
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
@@ -203,6 +203,7 @@ namespace CascadeMenu.Mods.Experimental
             _stuckCount = 0;
             _unstickUntil = 0f;
             _progressTarget = null;
+            ResetRunState();
         }
 
         public override void OnDisable()
@@ -265,8 +266,10 @@ namespace CascadeMenu.Mods.Experimental
                 if (_brain != 2) { EnsureProgram(); Exchange(); }
                 if (_brain == 2 || Time.unscaledTime - _lastReply > 1f) Reflexes();
                 Override(player);
+                RunAway(player);
                 if (_smartPath || _noclipMode == 2) Navigate(player);
                 else { _hasNav = false; UpdateGhost(player, false); }
+                Pursue(player);
                 CheckStuck(player);
                 Avoid(player);
                 TreeTravel(player);
@@ -322,6 +325,7 @@ namespace CascadeMenu.Mods.Experimental
 
             Vector3 me = player.headCollider != null ? player.headCollider.transform.position : player.transform.position;
             List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+            UpdateThreats(game, rigs, me);
 
             if (_mood != 0)
             {
@@ -343,7 +347,8 @@ namespace CascadeMenu.Mods.Experimental
                 if (rig == null || !rig.gameObject.activeInHierarchy) continue;
                 if (game == null || _iAmIt || !IsIt(game, rig)) continue;
                 float d = Vector3.Distance(rig.transform.position, me);
-                danger = Mathf.Max(danger, Mathf.Clamp01((9f - d) / 9f));
+                // Tag: it gets nervous from about 14 m and is terrified up close.
+                danger = Mathf.Max(danger, Mathf.Clamp01((14f - d) / 11f));
             }
             // Looming only frightens when the eyes are watching threats, not the one it chose to go to.
             float loomAll = 0f;
@@ -501,7 +506,8 @@ namespace CascadeMenu.Mods.Experimental
             if (_mood != 0) return "Goal is fixed (pick Own mind to let it decide)";
             string who = _target != null && _target.Creator != null && (_mind == Mind.Approach || _mind == Mind.Chase)
                 ? " " + PlayerActions.SafeName(_target.Creator) : string.Empty;
-            return MindNames[(int)_mind] + who + (_flying ? " (flying)" : string.Empty) +
+            string feeling = _fear > 0.8f ? " · terrified" : _fear > 0.45f ? " · scared" : _iAmIt ? " · it: hunting" : string.Empty;
+            return MindNames[(int)_mind] + who + (_flying ? " (flying)" : string.Empty) + feeling +
                    " · fear " + Mathf.RoundToInt(_fear * 100f) + "% · curiosity " + Mathf.RoundToInt(Mathf.Min(1f, _curiosity) * 100f) +
                    "% · energy " + Mathf.RoundToInt(_energy * 100f) + "%";
         }
@@ -768,6 +774,8 @@ namespace CascadeMenu.Mods.Experimental
                     sb.Append(";chase=").Append(!Pure && _chase ? '1' : '0');
                     sb.Append(";ground=").Append(_grounded ? '1' : '0');
                     sb.Append(";fly=").Append(_flying ? '1' : '0');
+                    // The game steers around walls itself: the program shouldn't fight it with its own wall reflex.
+                    if (!Pure && _avoidCollisions) sb.Append(";walls=game");
                     sb.Append(";mind=").Append(Pure ? "pure" : _mood == 0 ? MindNames[(int)_mind].Replace(' ', '_') : "fixed");
                     Append(sb, "size", _size);
                     Append(sb, "loom", _loom);
@@ -845,7 +853,8 @@ namespace CascadeMenu.Mods.Experimental
             string brain = _brain == 2
                 ? "Built-in reflexes"
                 : Time.unscaledTime - _lastReply < 1f ? "Real fly brain + helpers" : "Waiting for the program (using reflexes)";
-            return brain + ProgramNote() + " · " + (_chase ? "chasing" : "running") + " · " + _lastBrainActivity;
+            string doing = _runState != "-" ? _runState : _chase ? "chasing" : "running";
+            return brain + ProgramNote() + " · " + doing + " · " + _lastBrainActivity;
         }
 
         private string Senses()

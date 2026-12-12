@@ -58,7 +58,7 @@ namespace CascadeMenu.Mods.Experimental
         private Vector3 _stuckFrom;
         private float _stuckSince;
         private float _unstickUntil;
-        private float _unstickTurn;
+        private float _unstickYaw;
         private int _stuckCount;
         private float _stuckCountReset;
         private int _stuckTotal;
@@ -269,9 +269,11 @@ namespace CascadeMenu.Mods.Experimental
             if (now < _unstickUntil)
             {
                 // Back up for the first part, then turn away hard, with a hop.
-                bool backing = _unstickUntil - now > 0.55f;
+                bool backing = _unstickUntil - now > 0.8f;
                 _forward = backing ? -0.7f : 0.6f;
-                _turn = _unstickTurn;
+                // Back away from what it hit, turning toward the open way out; then go.
+                float off = Mathf.DeltaAngle(_yaw, _unstickYaw);
+                _turn = Mathf.Abs(off) > 5f ? Mathf.Clamp(off / 30f, -1f, 1f) : 0f;
                 _jumpNow = !backing;
                 _stuckFrom = here;
                 _stuckSince = now;
@@ -280,33 +282,56 @@ namespace CascadeMenu.Mods.Experimental
 
             if (now > _stuckCountReset) _stuckCount = 0;
 
-            bool trying = _flying || _ghosting || (_forward > 0.3f && _mind != Mind.Rest);
+            // Wants to get somewhere (even when Avoid has slowed it right down: that's exactly when it gets stuck).
+            bool hanging = _mind == Mind.Approach && _hangUntil > 0f && now < _hangUntil;
+            bool trying = _flying || _ghosting ||
+                          (_mind != Mind.Rest && !hanging && (_forward > 0.05f || GoingToSomeone || RunningAway));
+            bool circling = Circling(here, trying && !_climbing && !_swinging, now);
             Vector3 gone = here - _stuckFrom;
             // Climbing, flying and ghosting go up and down too; walking only counts sideways.
             if (!_flying && !_climbing && !_ghosting && !_swinging && !_leaping) gone.y = 0f;
-            if (!trying || gone.magnitude > 0.5f)
+            if (!circling && (!trying || gone.magnitude > 0.5f))
             {
                 _stuckFrom = here;
                 _stuckSince = now;
             }
-            else if (now - _stuckSince > (_flying ? 1.0f : 1.3f))
+            else if (circling || now - _stuckSince > (_flying ? 1.0f : 1.3f))
             {
                 _stuckCount++;
                 _stuckTotal++;
-                _stuckCountReset = now + 10f;
-                _unstickTurn = _random.NextDouble() < 0.5 ? -1f : 1f;
-                _unstickUntil = now + 1.1f;
-                _yaw = Mathf.Repeat(_yaw + _unstickTurn * (90f + 90f * (float)_random.NextDouble()), 360f);
+                _stuckCountReset = now + 12f;
+                // Turn toward the most open way out (toward the target / away from the threat when it can).
+                Vector3 head = player.headCollider != null ? player.headCollider.transform.position : here;
+                float outYaw = OpenestYaw(head);
+                _unstickUntil = now + 1.4f;
+                _unstickYaw = outYaw;
+                string how = circling ? "going in circles" : "stuck";
                 if (_stuckCount >= 3 && _canFly && _energy > 0.15f)
                 {
                     // Keeps getting stuck: fly up and out.
                     _flying = true;
-                    _flyUntil = now + 1.5f;
+                    _flyUntil = now + 1.8f;
                     _stuckCount = 0;
+                    _lastBrainActivity = how + " again: flying out";
+                }
+                else if (_stuckCount >= 3)
+                {
+                    // Can't fly: give up on this plan and wander off the open way for a bit.
+                    if (_mood == 0 && _mind != Mind.Chase && _mind != Mind.Flee)
+                    {
+                        _mind = Mind.Wander;
+                        _mindUntil = now + 4f;
+                        _target = null;
+                    }
+                    _stuckCount = 0;
+                    _lastBrainActivity = how + " again: trying a different way";
+                }
+                else
+                {
+                    _lastBrainActivity = how + ": backing up and turning to the open side";
                 }
                 _stuckFrom = here;
                 _stuckSince = now;
-                _lastBrainActivity = "stuck: backing up and turning";
             }
 
             // Going to someone but getting no closer for a while: give up on them.

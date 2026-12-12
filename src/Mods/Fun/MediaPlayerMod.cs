@@ -49,6 +49,9 @@ namespace CascadeMenu.Mods.Fun
             isToggle = true;
             Instance = this;
 
+            AddSetting(ModSetting.Info("external", "Uses outside program",
+                "Note: the file picker is a Windows dialog opened through PowerShell, and Open folder uses File Explorer. Playing needs neither",
+                () => "PowerShell (file picker only)"));
             AddSetting(ModSetting.Info("status", "Now playing", "What the player is doing",
                 () => MediaEngine.Status, () => MediaEngine.Busy));
             AddSetting(ModSetting.Dropdown("target", "Play on",

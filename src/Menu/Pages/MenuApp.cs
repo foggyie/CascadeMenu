@@ -137,7 +137,7 @@ namespace CascadeMenu.Menu
                         if (index == 3 && CascadeBackgroundManager.CurrentTexture == null)
                             CascadeBackgroundManager.SyncFromConfig(config, true);
                     })
-                .Button("Upload image", "Pick a PNG or JPG from your PC (switches Background to Image)",
+                .Button("Upload image", "Pick a PNG or JPG from your PC (switches Background to Image). Note: the file dialog opens through PowerShell",
                     "Browse...", () =>
                     {
                         config.ImGuiBackground.Value = 3;
@@ -896,13 +896,13 @@ namespace CascadeMenu.Menu
                             menu.ShowToast("BepInEx.cfg", "Console disabled - restart to apply.");
                         }
                     })
-                .Button("Restart with console", "Enables the console, quits and relaunches through Steam", "Restart",
+                .Button("Restart with console", "Enables the console, quits and relaunches through Steam. Note: a hidden PowerShell command starts Steam again", "Restart",
                     () => menu.ShowConfirm(
                         "Restart with console",
                         "Gorilla Tag will close and relaunch through Steam in about 6 seconds with the BepInEx console visible.",
                         "Restart now",
                         () => Restart(menu, true)), false)
-                .Button("Restart game", "Quit and relaunch through Steam", "Restart",
+                .Button("Restart game", "Quit and relaunch through Steam. Note: a hidden PowerShell command starts Steam again", "Restart",
                     () => menu.ShowConfirm(
                         "Restart game",
                         "Gorilla Tag will close and relaunch through Steam in about 6 seconds.",

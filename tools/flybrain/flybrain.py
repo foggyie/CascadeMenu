@@ -62,6 +62,8 @@ def parse_senses(text):
             out[key] = value == "1"
         elif key == "mind":
             out[key] = value.replace("_", " ")
+        elif key == "walls":
+            out[key] = value
     return out
 
 
@@ -122,7 +124,8 @@ class ReflexBrain:
                 forward = 1.0 if abs(angle) <= 45 else 0.3
                 jump = size[best] > 0.35 and best == 0
                 info = "fixating sector %d" % best
-        forward, turn = avoid_walls(s, forward, turn)
+        if s.get("walls") != "game":
+            forward, turn = avoid_walls(s, forward, turn)
         return forward, turn, jump, "reflex: " + info
 
 
@@ -343,10 +346,14 @@ class ConnectomeBrain:
         turn = (hz.get("turn_right", 0.0) - hz.get("turn_left", 0.0)) / 40.0
         tonic = 0.0 if pure else self.tonic_forward
         forward = tonic + hz.get("forward", 0.0) / 50.0 - hz.get("backward", 0.0) / 50.0
-        jump = hz.get("escape", 0.0) > 10.0
+        # Pure: any real giant-fiber burst jumps. Helpers: only a strong one, so it
+        # doesn't hop at every flicker while running (hops slow a gorilla down).
+        jump = hz.get("escape", 0.0) > (10.0 if pure else 35.0)
         forward = max(-1.0, min(1.0, forward))
         turn = max(-1.0, min(1.0, turn))
-        if not pure:
+        # The game steers around walls itself when it says so (walls=game):
+        # two wall reflexes fighting each other made it turn back and forth.
+        if not pure and s.get("walls") != "game":
             forward, turn = avoid_walls(s, forward, turn)
         info = ("pure connectome: " if pure else "connectome: ") + " ".join("%s %.0fHz" % (k, v) for k, v in hz.items())
         return forward, turn, jump, info

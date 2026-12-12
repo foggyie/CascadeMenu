@@ -36,6 +36,9 @@ namespace CascadeMenu.Mods.Fun
             isToggle = true;
             Instance = this;
 
+            AddSetting(ModSetting.Info("external", "Uses outside program",
+                "Note: reads Windows' media controls through a hidden PowerShell helper (runs while this is on, closes when it's off). Nothing is sent online",
+                () => "PowerShell (hidden)"));
             AddSetting(ModSetting.Info("now", "Now playing", "The song your PC is playing", () => NowPlaying));
             AddSetting(ModSetting.Button("toggle", "Play / Pause", "Pause or resume what is playing", "Play/Pause", () => Send("toggle")));
             AddSetting(ModSetting.Button("prev", "Previous", "Back to the previous track", "◀◀", () => Send("prev")));

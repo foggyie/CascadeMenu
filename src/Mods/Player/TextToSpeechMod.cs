@@ -33,6 +33,9 @@ namespace CascadeMenu.Mods.Player
             Name = "Text To Speech";
             isToggle = false;
 
+            AddSetting(ModSetting.Info("external", "Uses outside program",
+                "Note: the voice comes from Windows' own speech voices, made by a hidden PowerShell script each time it speaks",
+                () => "PowerShell + Windows voices"));
             AddSetting(ModSetting.Text("text", "Text",
                 "What to say (up to 300 characters)",
                 () => _text, v => _text = v ?? string.Empty));

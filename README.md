@@ -82,6 +82,21 @@ The project targets `netstandard2.1` (C# 9), which BepInEx 5 on the game's Unity
 
 Dear ImGui uses **ImGui.NET 1.91.6.1**. The NuGet build references `System.Numerics.Vectors`, so `tools\patch-imgui.ps1` makes `libs\ImGui.NET.dll` retargeted to `netstandard2.1`. Both that DLL and the native `cimgui.dll` are embedded in `CascadeMenu.dll` and extracted to the BepInEx cache on first use, so there is nothing extra to install.
 
+### Features that use outside programs
+
+Everything else runs inside the game. These start a program on your PC, and each shows a **Uses outside program** note in the menu:
+
+| Feature | Program | When |
+| --- | --- | --- |
+| Fly Brain Plays | **Python 3** (`tools\flybrain\flybrain.py`) in a **cmd** window | While it's on (helper and real-brain modes) |
+| Spotify / Now Playing | **PowerShell**, hidden (reads Windows' media controls) | While it's on |
+| Text To Speech | **PowerShell**, hidden, with Windows' voices | Each time it speaks |
+| Media Player | **PowerShell** file picker; **File Explorer** for Open folder | Only when you press those buttons |
+| Menu background "Upload image" | **PowerShell** file picker | Only when you press it |
+| Restart game / Restart with console | **PowerShell**, hidden, relaunches through Steam | Only when you press it |
+
+None of them send anything online; the Fly Brain program only talks to the game on `127.0.0.1`.
+
 ## Build
 
 From this folder:
