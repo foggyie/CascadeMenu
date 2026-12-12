@@ -813,6 +813,8 @@ namespace CascadeMenu.ImGuiMenu
             NVec2 pad = ImGui.GetStyle().FramePadding;
             ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new NVec2(Mathf.Min(pad.X, 6f), Mathf.Min(pad.Y, 3f)));
             ImGui.PushStyleVar(ImGuiStyleVar.ItemInnerSpacing, new NVec2(2f, ImGui.GetStyle().ItemInnerSpacing.Y));
+            NVec2 barMin = ImGui.GetCursorScreenPos();
+            float barW = ImGui.GetContentRegionAvail().X;
             if (!ImGui.BeginTabBar("##pages", ImGuiTabBarFlags.FittingPolicyResizeDown))
             {
                 ImGui.PopStyleVar(2);
@@ -848,6 +850,74 @@ namespace CascadeMenu.ImGuiMenu
             ImGui.EndTabBar();
             ImGui.PopStyleVar(2);
             if (_forceTabFrames > 0) _forceTabFrames--;
+
+            // Mouse wheel over the tabs: previous / next tab.
+            int step = WheelStep(barMin, new NVec2(barMin.X + barW, ImGui.GetCursorScreenPos().Y));
+            if (step != 0)
+            {
+                var visible = new List<CascadePage>();
+                foreach (CascadePage page in _pages) if (!page.HiddenFromSidebar) visible.Add(page);
+                int at = visible.FindIndex(page => Same(page, _tabPage));
+                int next = Mathf.Clamp((at < 0 ? 0 : at) + step, 0, visible.Count - 1);
+                if (visible.Count > 0 && next != at)
+                {
+                    _search = string.Empty;
+                    Go(visible[next], true);
+                }
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // Mouse wheel on tab rows
+        // -----------------------------------------------------------------
+        private struct WheelRow
+        {
+            public NVec2 Min, Max;
+            public int Frame;
+        }
+
+        private readonly List<WheelRow> _wheelRows = new List<WheelRow>();
+        private float _tabWheel;
+
+        /// <summary>
+        /// A row of tabs drawn this frame: remembers it (so the page doesn't also
+        /// scroll under the mouse) and returns -1 / +1 when the wheel moves over
+        /// it (up = previous tab). Small trackpad steps add up to one.
+        /// </summary>
+        private int WheelStep(NVec2 min, NVec2 max)
+        {
+            int frame = ImGui.GetFrameCount();
+            if (_wheelRows.Count > 32) _wheelRows.RemoveAll(r => r.Frame < frame - 1);
+            _wheelRows.Add(new WheelRow { Min = min, Max = max, Frame = frame });
+            if (!ImGui.IsMouseHoveringRect(min, max, false) || !ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows)) return 0;
+            float wheel = ImGui.GetIO().MouseWheel;
+            if (Mathf.Abs(wheel) < 0.0001f) return 0;
+            _tabWheel += wheel;
+            if (_tabWheel >= 0.99f) { _tabWheel = 0f; return -1; }
+            if (_tabWheel <= -0.99f) { _tabWheel = 0f; return 1; }
+            return 0;
+        }
+
+        /// <summary>Is the mouse over a tab row drawn last frame? (The page wheel then leaves it alone.)</summary>
+        private bool OverTabRow()
+        {
+            int frame = ImGui.GetFrameCount();
+            _wheelRows.RemoveAll(r => r.Frame < frame - 1);
+            foreach (WheelRow row in _wheelRows)
+                if (ImGui.IsMouseHoveringRect(row.Min, row.Max, false)) return true;
+            return false;
+        }
+
+        /// <summary>Moves a sub-tab choice one step (wheel over its row).</summary>
+        private string StepChoice(string key, List<string> ids, string chosen, int step)
+        {
+            if (step == 0 || ids.Count == 0) return chosen;
+            int at = ids.IndexOf(chosen);
+            int next = Mathf.Clamp((at < 0 ? 0 : at) + step, 0, ids.Count - 1);
+            if (next == at) return chosen;
+            _tabChoice[key] = ids[next];
+            _scrollTop = true;
+            return ids[next];
         }
 
         /// <summary>
@@ -1208,7 +1278,7 @@ namespace CascadeMenu.ImGuiMenu
             if (_scrollTarget < 0f || Mathf.Abs(current - _scrollLastSet) > 0.5f) _scrollTarget = current;
 
             float wheel = io.MouseWheel;
-            if (Mathf.Abs(wheel) > 0.0001f && ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows) && !ImGui.IsAnyItemActive())
+            if (Mathf.Abs(wheel) > 0.0001f && ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows) && !ImGui.IsAnyItemActive() && !OverTabRow())
             {
                 float step = ImGui.GetFontSize() * 5f;
                 _scrollTarget = Mathf.Clamp(_scrollTarget - wheel * step, 0f, max);
@@ -1507,6 +1577,7 @@ namespace CascadeMenu.ImGuiMenu
             string chosen = Choice(key, ids);
             float avail = ImGui.GetContentRegionAvail().X;
             float startX = ImGui.GetCursorPosX();
+            NVec2 rowMin = ImGui.GetCursorScreenPos();
             float x = 0f;
             const float pad = 11f;
             float h = ImGui.GetFrameHeight();
@@ -1568,7 +1639,8 @@ namespace CascadeMenu.ImGuiMenu
             draw.AddLine(new NVec2(line.X, line.Y), new NVec2(line.X + avail, line.Y),
                 ImGuiStyleBuilder.U32(new Color(sep.X, sep.Y, sep.Z, sep.W * 0.6f)), 1f);
             ImGui.Dummy(new NVec2(1f, 3f));
-            return chosen;
+            int step = WheelStep(rowMin, new NVec2(rowMin.X + avail, line.Y + 3f));
+            return StepChoice(key, ids, chosen, step);
         }
 
         /// <summary>Second-level sub-tabs: rounded pills, wrapped onto rows.</summary>
@@ -1577,6 +1649,7 @@ namespace CascadeMenu.ImGuiMenu
             string chosen = Choice(key, ids);
             float avail = ImGui.GetContentRegionAvail().X;
             float startX = ImGui.GetCursorPosX();
+            NVec2 rowMin = ImGui.GetCursorScreenPos();
             float x = 0f;
             NVec2 padding = new NVec2(10f, 3f);
             float h = ImGui.GetFontSize() + padding.Y * 2f;
@@ -1620,7 +1693,9 @@ namespace CascadeMenu.ImGuiMenu
                 x += w + 6f;
             }
             ImGui.PopStyleVar(2);
-            return chosen;
+            NVec2 rowEnd = ImGui.GetItemRectMax();
+            int step = WheelStep(rowMin, new NVec2(rowMin.X + avail, rowEnd.Y));
+            return StepChoice(key, ids, chosen, step);
         }
 
         // -----------------------------------------------------------------
