@@ -72,7 +72,7 @@ namespace CascadeMenu.Mods.Core
                 "SnakeWallBreakerMod", "SnakeInstantWinMod", "SnakeInvincibilityMod", "SnakeScoreSetterMod", "SnakePelletControlMod");
             Put("World", "Snake", "Stats",
                 "SnakeStatusOverlay", "SnakePathVisualizerMod", "SnakeStatsTrackerMod", "SnakeBestBeatNotifierMod");
-            Put("World", "Media & Mirror", null, "MediaPlayerMod", "MirrorHdMod");
+            Put("World", "Media & Mirror", null, "MediaPlayerMod", "SpotifyMod", "MirrorHdMod");
             Put("World", "Weather", null, "WeatherControlMod");
             Put("World", "Cutscenes", null, "SkipCutscenesMod");
             Put("World", "Shared Blocks", null, "BlockGunMod", "SharedBlocksReturnMod");
@@ -101,8 +101,9 @@ namespace CascadeMenu.Mods.Core
                 "WaterStateOverlay", "CoordinatesOverlay", "Compass");
             Put("Overlays", "Players", null,
                 "NameTags", "PlayerHud", "NearbyPlayersOverlay", "ProximityRadarMod", "VoiceIndicator",
-                "TargetOverlay", "RigStateOverlay");
+                "TargetOverlay", "RigStateOverlay", "PlatformsOverlay");
             Put("Overlays", "Room & Time", null,
+                "NowPlayingOverlay",
                 "RoomInfoOverlay", "SessionClockOverlay", "SessionStats", "Clock", "BananaMailOverlay",
                 "BananaMailReadAllMod", "CustomPropsOverlay");
             Put("Overlays", "Performance", null, "TooMuchInfoOverlay", "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");

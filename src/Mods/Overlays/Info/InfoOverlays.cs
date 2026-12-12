@@ -575,6 +575,79 @@ namespace CascadeMenu.Mods.Overlays
         }
     }
 
+    /// <summary>
+    /// Everyone in the room and their platform (Steam / PC VR / Quest), read
+    /// from the platform each client reports plus their first-login cosmetics.
+    /// Read-only; it only looks at information other clients already broadcast.
+    /// </summary>
+    [PluginToggleable]
+    [ModCategory("Overlays")]
+    public sealed class PlatformsOverlay : OverlayMod
+    {
+        private readonly List<string> _lines = new List<string>(12);
+
+        public PlatformsOverlay()
+        {
+            Name = "Platforms";
+            DefaultAnchor = HudAnchor.TopRight;
+            DefaultSlot = 4;
+            Design = HudDesign.TerminalWindow;
+            BadgeTitle = "PLATFORM CHECK";
+            AccentColor = new Color(0.4f, 0.85f, 0.55f, 1f);
+            CardWidth = 320f;
+            CardHeight = 220f;
+            FontSize = 17f;
+            SortingOrder = 236;
+            AutoSize = true;
+            RefreshInterval = 1f;
+        }
+
+        protected override string Build()
+        {
+            NetworkSystem system = NetworkSystem.Instance;
+            if (system == null || !system.InRoom) return "<color=#647082>offline / solo</color>";
+
+            _lines.Clear();
+            int steam = 0, pc = 0, quest = 0, unknown = 0;
+
+            // You.
+            string mineTag = PlayerActions.PlatformTag(system.LocalPlayer, ModKit.Rig) ?? "?";
+            Count(mineTag, ref steam, ref pc, ref quest, ref unknown);
+            _lines.Add(Line("You", mineTag));
+
+            List<NetPlayer> players = PlayerActions.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
+            {
+                NetPlayer player = players[i];
+                if (player == null) continue;
+                VRRig rig = PlayerActions.FindRigObject(player);
+                string tag = PlayerActions.PlatformTag(player, rig) ?? "?";
+                Count(tag, ref steam, ref pc, ref quest, ref unknown);
+                if (_lines.Count < 11) _lines.Add(Line(PlayerActions.SafeName(player), tag));
+            }
+
+            string head = "<color=#8E9BAE>Steam</color> " + steam + "  <color=#8E9BAE>PC VR</color> " + pc +
+                          "  <color=#8E9BAE>Quest</color> " + quest + (unknown > 0 ? "  <color=#8E9BAE>?</color> " + unknown : string.Empty);
+            return head + "\n" + string.Join("\n", _lines);
+        }
+
+        private static void Count(string tag, ref int steam, ref int pc, ref int quest, ref int unknown)
+        {
+            if (tag == "Steam") steam++;
+            else if (tag == "PC") pc++;
+            else if (tag == "Quest") quest++;
+            else unknown++;
+        }
+
+        private static string Line(string name, string tag)
+        {
+            string shown = tag == "PC" ? "PC VR" : tag == "Quest" ? "Quest" : tag;
+            string hex = ColorUtility.ToHtmlStringRGB(PlayerActions.PlatformColor(tag));
+            if (name != null && name.Length > 14) name = name.Substring(0, 14);
+            return "<color=#" + hex + ">●</color> " + name + "  <color=#8E9BAE>" + shown + "</color>";
+        }
+    }
+
     /// <summary>Mod counts with a short list of what is running.</summary>
     [PluginToggleable]
     [ModCategory("Overlays")]
