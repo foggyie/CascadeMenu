@@ -35,6 +35,7 @@ namespace CascadeMenu.Mods.Visual
         private bool _signs = true;
         private bool _decor = true;
         private float _nextDecorScan;
+        private readonly CombinedMeshHider _combined = new CombinedMeshHider();
         private int _found;
 
         public HideVimMod()
@@ -67,7 +68,7 @@ namespace CascadeMenu.Mods.Visual
             _nextScan = Time.unscaledTime + 2f;
             try { Scan(); }
             catch (Exception e) { Plugin.Log?.LogWarning("Hide VIM: " + e.Message); }
-            _found = _hiddenObjects.Count + _hiddenBehaviours.Count + _hiddenRenderers.Count;
+            _found = _hiddenObjects.Count + _hiddenBehaviours.Count + _hiddenRenderers.Count + _combined.CombinedHidden;
         }
 
         private void Scan()
@@ -107,6 +108,8 @@ namespace CascadeMenu.Mods.Visual
                     if (!scene.isLoaded) continue;
                     foreach (GameObject root in scene.GetRootGameObjects()) HideDecor(root.transform, false);
                 }
+                // Most of the VIM Week build is drawn by the map's combined meshes.
+                _combined.Apply(IsVimDecor);
             }
 
             if (!_signs) return;
@@ -142,6 +145,18 @@ namespace CascadeMenu.Mods.Visual
                 insideEvent |= eventGroup;
             }
             for (int i = 0; i < t.childCount; i++) HideDecor(t.GetChild(i), insideEvent);
+        }
+
+        /// <summary>Part of the VIM Week build or a VIM decoration (used for combined mesh pieces).</summary>
+        private static bool IsVimDecor(Transform t)
+        {
+            for (Transform p = t; p != null; p = p.parent)
+            {
+                string name = p.name;
+                if (EventGroup.IsMatch(name)) return true;
+                if (VimName.IsMatch(name) && !Keep.IsMatch(name)) return true;
+            }
+            return false;
         }
 
         private void HideWhole<T>(T[] found) where T : Component
@@ -195,6 +210,7 @@ namespace CascadeMenu.Mods.Visual
             _hiddenObjects.Clear();
             _hiddenBehaviours.Clear();
             _hiddenRenderers.Clear();
+            _combined.Restore();
             _found = 0;
         }
     }

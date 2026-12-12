@@ -931,6 +931,38 @@ namespace CascadeMenu.ImGuiMenu
             io.AddMouseButtonEvent(index, down);
         }
 
+        // VR clicking: how far the beam may wander during a press before it
+        // becomes a scroll or a drag (canvas pixels), and how long the
+        // trigger jolt is ignored. Small values turned clicks into scrolls.
+        private const float ScrollStartPixels = 42f;
+        private const float DragStartPixels = 56f;
+        private const float PressSettleTime = 0.18f;
+        private const float AimLookBack = 0.09f;
+        private readonly Vector2[] _aimPixels = new Vector2[24];
+        private readonly float[] _aimTimes = new float[24];
+        private int _aimHead;
+        private float _pressTime;
+
+        private void RememberAim(float now, Vector2 pixel)
+        {
+            _aimHead = (_aimHead + 1) % _aimPixels.Length;
+            _aimPixels[_aimHead] = pixel;
+            _aimTimes[_aimHead] = now;
+        }
+
+        /// <summary>Where the beam was a moment before the trigger was pulled (the pull tips the hand).</summary>
+        private Vector2 AimBeforePress(float now, Vector2 fallback)
+        {
+            for (int i = 0; i < _aimPixels.Length; i++)
+            {
+                int index = (_aimHead - i + _aimPixels.Length) % _aimPixels.Length;
+                float age = now - _aimTimes[index];
+                if (_aimTimes[index] <= 0f || age > 0.4f) break;
+                if (age >= AimLookBack) return _aimPixels[index];
+            }
+            return fallback;
+        }
+
         private void FeedWorldInput(ImGuiIOPtr io, int width, int height)
         {
             if (_panel == null || !_panel.activeSelf) return;
@@ -1044,17 +1076,26 @@ namespace CascadeMenu.ImGuiMenu
             bool pressed = hit && click && !_grabbing;
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
             _pendingScroll = 0f;
+            float now = Time.unscaledTime;
             if (pressed && !_wasPressed)
             {
-                _pressPixel = pixel;
+                // Pulling the trigger tips the hand: aim where the beam was just
+                // before the pull, not where the pull pushed it.
+                _pressPixel = AimBeforePress(now, pixel);
+                _pressTime = now;
                 _pressLocked = true;
                 _gestureScroll = false;
                 _scrollVelocity = 0f;
             }
-            if (pressed && _pressLocked)
+            else if (hit && !pressed)
+            {
+                RememberAim(now, pixel);
+            }
+            // The first moment of a press is the trigger jolt: never a scroll or drag.
+            if (pressed && _pressLocked && now - _pressTime > PressSettleTime)
             {
                 Vector2 moved = pixel - _pressPixel;
-                if (Mathf.Abs(moved.y) > 18f && Mathf.Abs(moved.y) > Mathf.Abs(moved.x) * 1.2f)
+                if (Mathf.Abs(moved.y) > ScrollStartPixels && Mathf.Abs(moved.y) > Mathf.Abs(moved.x) * 1.2f)
                 {
                     // Vertical drag (from a row or empty space): it scrolls the
                     // page instead of pressing what was under the beam. The press
@@ -1064,7 +1105,7 @@ namespace CascadeMenu.ImGuiMenu
                     _gestureY = pixel.y;
                     _hideFrames = 2;
                 }
-                else if (moved.magnitude > 28f)
+                else if (moved.magnitude > DragStartPixels)
                 {
                     _pressLocked = false; // sideways: sliders and other drags
                 }
