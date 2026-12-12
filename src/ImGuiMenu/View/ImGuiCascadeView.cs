@@ -802,21 +802,39 @@ namespace CascadeMenu.ImGuiMenu
             }
         }
 
-        /// <summary>Native ImGui tab bar; scrolls with arrows and has a ▾ list when there are many pages.</summary>
+        /// <summary>
+        /// Native ImGui tab bar, compact: every tab fits on one row (they shrink
+        /// instead of scrolling), and a name too long for its tab rolls slowly
+        /// back and forth instead of being cut off. (No ▾ list: every tab is
+        /// already on screen, and its names would be blank there.)
+        /// </summary>
         private void DrawTabBar()
         {
-            if (!ImGui.BeginTabBar("##pages", ImGuiTabBarFlags.FittingPolicyScroll | ImGuiTabBarFlags.TabListPopupButton))
+            NVec2 pad = ImGui.GetStyle().FramePadding;
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new NVec2(Mathf.Min(pad.X, 6f), Mathf.Min(pad.Y, 3f)));
+            ImGui.PushStyleVar(ImGuiStyleVar.ItemInnerSpacing, new NVec2(2f, ImGui.GetStyle().ItemInnerSpacing.Y));
+            if (!ImGui.BeginTabBar("##pages", ImGuiTabBarFlags.FittingPolicyResizeDown))
             {
+                ImGui.PopStyleVar(2);
                 return;
             }
 
+            float padX = ImGui.GetStyle().FramePadding.X;
+            float maxText = ImGui.GetFontSize() * 4.6f;   // longest label shown whole; longer ones roll
             bool forcing = _forceTabFrames > 0;
             for (int i = 0; i < _pages.Count; i++)
             {
                 CascadePage page = _pages[i];
                 if (page.HiddenFromSidebar) continue;
+                string title = Clean(page.Title);
+                float textW = ImGui.CalcTextSize(title).X;
+                ImGui.SetNextItemWidth(Mathf.Min(textW, maxText) + padX * 2f);
                 ImGuiTabItemFlags itemFlags = forcing && Same(page, _tabPage) ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-                if (TabItem(Clean(page.Title) + "###tab" + i, itemFlags))
+                // No visible label: we draw it ourselves so it can roll.
+                bool open = TabItem("###tab" + i, itemFlags);
+                RollingTabLabel(title, textW, padX, i);
+                if (ImGui.IsItemHovered()) Tip(title, page.Subtitle);
+                if (open)
                 {
                     // A click on another tab (not our own programmatic switch).
                     if (!forcing && !Same(page, _tabPage))
@@ -828,7 +846,50 @@ namespace CascadeMenu.ImGuiMenu
                 }
             }
             ImGui.EndTabBar();
+            ImGui.PopStyleVar(2);
             if (_forceTabFrames > 0) _forceTabFrames--;
+        }
+
+        /// <summary>
+        /// Draws a tab's name inside the tab just added. If it doesn't fit it
+        /// rolls: waits, slides to show the end, waits, slides back.
+        /// </summary>
+        private static void RollingTabLabel(string title, float textW, float padX, int index)
+        {
+            NVec2 min = ImGui.GetItemRectMin();
+            NVec2 max = ImGui.GetItemRectMax();
+            float left = min.X + padX;
+            float right = max.X - padX;
+            float room = right - left;
+            if (room <= 2f) return;
+            float y = min.Y + (max.Y - min.Y - ImGui.GetFontSize()) * 0.5f;
+
+            float x = left;
+            float over = textW - room;
+            if (over > 0.5f)
+            {
+                const float speed = 22f;   // pixels per second
+                const float hold = 1.2f;   // pause at each end, seconds
+                float travel = over / speed;
+                float cycle = (hold + travel) * 2f;
+                // Each tab starts at a different point, so they don't all move together.
+                float t = Mathf.Repeat((float)ImGui.GetTime() + index * 0.7f, cycle);
+                float shift;
+                if (t < hold) shift = 0f;
+                else if (t < hold + travel) shift = (t - hold) * speed;
+                else if (t < hold * 2f + travel) shift = over;
+                else shift = over - (t - hold * 2f - travel) * speed;
+                x = left - Mathf.Clamp(shift, 0f, over);
+            }
+            else
+            {
+                x = left + (room - textW) * 0.5f;   // fits: centered
+            }
+
+            ImDrawListPtr draw = ImGui.GetWindowDrawList();
+            draw.PushClipRect(new NVec2(left, min.Y), new NVec2(right, max.Y), true);
+            draw.AddText(new NVec2(x, y), ImGui.GetColorU32(ImGuiCol.Text), title);
+            draw.PopClipRect();
         }
 
         /// <summary>Tab buttons for the Left / Bottom positions.</summary>
