@@ -42,6 +42,7 @@ namespace CascadeMenu.Mods.Core
             Put("Movement", "Hands & Climbing", null,
                 "WallWalkMod", "GrappleHookMod", "AirPlatformsMod", "HandJetpackMod", "LongArmsMod");
             Put("Movement", "Body", null, "TinyBodyMod", "GiantBodyMod", "Noclip", "CheckpointMod");
+            Put("Movement", "Hoverboard", null, "HoverboardMod");
             Put("Movement", "Flight", "Fly", "JoystickFly", "WASDFly", "JumpJetMod", "RocketBootsMod");
             Put("Movement", "Flight", "Glide", "GlideMod", "FeatherFallMod");
             Put("Movement", "PC Controls", null, "WalkSimMod", "HandTouchMod");
