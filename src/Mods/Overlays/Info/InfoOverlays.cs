@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CascadeMenu.UI;
 using GorillaLocomotion;
+using Photon.Pun;
 using GorillaNetworking;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -501,6 +502,76 @@ namespace CascadeMenu.Mods.Overlays
             return "<color=#BF85FF><b>HEAP MONITOR</b></color>  <b>" + ModKit.F(megabytes, "0.0") + " MB</b>\n" +
                    "<color=#8E9BAE>Gen 0</color>  " + GC.CollectionCount(0) +
                    "   <color=#8E9BAE>Gen 1/2</color>  " + GC.CollectionCount(1) + "/" + GC.CollectionCount(2);
+        }
+    }
+
+    /// <summary>
+    /// Everything at a glance (like "Too Much Info"): FPS, frame time, ping,
+    /// players and region in one block. Read-only readout; changes nothing.
+    /// </summary>
+    [PluginToggleable]
+    [ModCategory("Overlays")]
+    public sealed class TooMuchInfoOverlay : OverlayMod
+    {
+        private float _accum;
+        private int _frames;
+        private float _fps;
+        private float _worstMs;
+        private float _worstResetAt;
+
+        public TooMuchInfoOverlay()
+        {
+            Name = "Too Much Info";
+            DefaultAnchor = HudAnchor.TopLeft;
+            DefaultSlot = 0;
+            Design = HudDesign.TerminalWindow;
+            BadgeTitle = "TOO MUCH INFO";
+            AccentColor = new Color(0.45f, 1f, 0.72f, 1f);
+            CardWidth = 330f;
+            CardHeight = 196f;
+            FontSize = 17.5f;
+            SortingOrder = 236;
+            AutoSize = true;
+            RefreshInterval = 0.1f;
+        }
+
+        protected override string Build()
+        {
+            _accum += Time.unscaledDeltaTime;
+            _frames++;
+            float instantMs = Time.unscaledDeltaTime * 1000f;
+            if (Time.unscaledTime >= _worstResetAt) { _worstMs = 0f; _worstResetAt = Time.unscaledTime + 3f; }
+            if (instantMs > _worstMs) _worstMs = instantMs;
+            if (_accum >= 0.25f)
+            {
+                _fps = _frames / _accum;
+                _accum = 0f;
+                _frames = 0;
+            }
+
+            float ms = _fps > 0.01f ? 1000f / _fps : 0f;
+            string fpsColor = _fps >= 71f ? "#59FF94" : _fps >= 45f ? "#FFD65A" : "#FF6B6B";
+
+            NetworkSystem system = NetworkSystem.Instance;
+            string net;
+            if (system == null || !system.InRoom)
+            {
+                net = "<color=#8E9BAE>Net</color>      offline / solo";
+            }
+            else
+            {
+                int ping = 0;
+                try { ping = PhotonNetwork.GetPing(); } catch { }
+                string region = string.IsNullOrEmpty(system.CurrentRegion) ? "-" : system.CurrentRegion;
+                string pingColor = ping <= 70 ? "#59FF94" : ping <= 140 ? "#FFD65A" : "#FF6B6B";
+                net = "<color=#8E9BAE>Ping</color>     <color=" + pingColor + "><b>" + ping + " ms</b></color>   (" + region + ")\n" +
+                      "<color=#8E9BAE>Players</color>  " + (PlayerActions.GetPlayers().Count + 1);
+            }
+
+            return "<color=#8E9BAE>FPS</color>      <color=" + fpsColor + "><b>" + Mathf.RoundToInt(_fps) + "</b></color>   ·   " +
+                   ModKit.F(ms, "0.0") + " ms\n" +
+                   "<color=#8E9BAE>Worst</color>    " + ModKit.F(_worstMs, "0.0") + " ms (3s)\n" +
+                   net;
         }
     }
 

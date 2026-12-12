@@ -105,7 +105,7 @@ namespace CascadeMenu.Mods.Core
             Put("Overlays", "Room & Time", null,
                 "RoomInfoOverlay", "SessionClockOverlay", "SessionStats", "Clock", "BananaMailOverlay",
                 "BananaMailReadAllMod", "CustomPropsOverlay");
-            Put("Overlays", "Performance", null, "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
+            Put("Overlays", "Performance", null, "TooMuchInfoOverlay", "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
             Put("Overlays", "Input", null, "InputMonitorOverlay", "InputVisualizerMod", "KeybindOverlay", "ActiveModsOverlay");
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
