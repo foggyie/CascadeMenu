@@ -35,6 +35,7 @@ namespace CascadeMenu.Mods.Visual
         private bool _signs = true;
         private bool _decor = true;
         private float _nextDecorScan;
+        private string _scenes = string.Empty;
         private readonly CombinedMeshHider _combined = new CombinedMeshHider();
         private int _found;
 
@@ -65,7 +66,7 @@ namespace CascadeMenu.Mods.Visual
         public override void Update()
         {
             if (Time.unscaledTime < _nextScan) return;
-            _nextScan = Time.unscaledTime + 2f;
+            _nextScan = Time.unscaledTime + 5f;
             try { Scan(); }
             catch (Exception e) { Plugin.Log?.LogWarning("Hide VIM: " + e.Message); }
             _found = _hiddenObjects.Count + _hiddenBehaviours.Count + _hiddenRenderers.Count + _combined.CombinedHidden;
@@ -98,19 +99,23 @@ namespace CascadeMenu.Mods.Visual
                 }
             }
 
-            if (_decor && Time.unscaledTime >= _nextDecorScan)
+            string scenes = RemoveGumdropsMod.LoadedScenes();
+            if (_decor && (scenes != _scenes || Time.unscaledTime >= _nextDecorScan))
             {
-                // Walking every scene object is slow-ish: not every scan.
-                _nextDecorScan = Time.unscaledTime + 6f;
+                // Walking every scene object is the expensive part: only when the
+                // loaded maps change, or now and then.
+                _scenes = scenes;
+                _nextDecorScan = Time.unscaledTime + 30f;
                 for (int i = 0; i < SceneManager.sceneCount; i++)
                 {
                     Scene scene = SceneManager.GetSceneAt(i);
                     if (!scene.isLoaded) continue;
                     foreach (GameObject root in scene.GetRootGameObjects()) HideDecor(root.transform, false);
                 }
-                // Most of the VIM Week build is drawn by the map's combined meshes.
-                _combined.Apply(IsVimDecor);
             }
+            // Most of the VIM Week build is drawn by the map's combined meshes
+            // (each combiner is only looked at once).
+            if (_decor) _combined.Apply(IsVimDecor);
 
             if (!_signs) return;
             foreach (TMP_Text text in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
@@ -147,16 +152,14 @@ namespace CascadeMenu.Mods.Visual
             for (int i = 0; i < t.childCount; i++) HideDecor(t.GetChild(i), insideEvent);
         }
 
-        /// <summary>Part of the VIM Week build or a VIM decoration (used for combined mesh pieces).</summary>
+        /// <summary>This one object is the VIM Week build or a VIM decoration (parents are checked by the caller).</summary>
         private static bool IsVimDecor(Transform t)
         {
-            for (Transform p = t; p != null; p = p.parent)
-            {
-                string name = p.name;
-                if (EventGroup.IsMatch(name)) return true;
-                if (VimName.IsMatch(name) && !Keep.IsMatch(name)) return true;
-            }
-            return false;
+            string name = t.name;
+            // Cheap test first: almost nothing in a map has "vim" in its name.
+            if (name.IndexOf("VIM", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (EventGroup.IsMatch(name)) return true;
+            return VimName.IsMatch(name) && !Keep.IsMatch(name);
         }
 
         private void HideWhole<T>(T[] found) where T : Component
@@ -211,6 +214,7 @@ namespace CascadeMenu.Mods.Visual
             _hiddenBehaviours.Clear();
             _hiddenRenderers.Clear();
             _combined.Restore();
+            _scenes = string.Empty;
             _found = 0;
         }
     }

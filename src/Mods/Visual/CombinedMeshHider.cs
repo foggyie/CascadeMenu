@@ -15,27 +15,59 @@ namespace CascadeMenu.Mods.Visual
     /// of them, and switches the other original pieces that shared those
     /// meshes back on, so the rest of the map looks the same. Restore() undoes
     /// all of it.
+    ///
+    /// Cheap on purpose: each combiner is looked at once (maps are static),
+    /// name checks are cached per object, and a swap that would switch on a
+    /// huge number of pieces is skipped (that would cost frame rate).
     /// </summary>
     internal sealed class CombinedMeshHider
     {
+        /// <summary>More pieces than this switched back on for one swap costs too many draw calls.</summary>
+        private const int MaxPiecesPerSwap = 400;
+
         private readonly HashSet<GameObject> _combinedOff = new HashSet<GameObject>();
         private readonly HashSet<Renderer> _sourcesOn = new HashSet<Renderer>();
+        private readonly HashSet<EdMeshCombinerPrefab> _done = new HashSet<EdMeshCombinerPrefab>();
+        private readonly Dictionary<Transform, bool> _answers = new Dictionary<Transform, bool>();
+        private int _skipped;
+        private float _nextFind;
 
         internal int CombinedHidden { get { return _combinedOff.Count; } }
+        internal int Skipped { get { return _skipped; } }
 
-        /// <summary>Hides every combined piece <paramref name="hide"/> says yes to.</summary>
+        /// <summary>
+        /// Hides every combined piece <paramref name="hide"/> says yes to. <paramref name="hide"/>
+        /// is asked about one object at a time (not its parents); the answer for
+        /// a parent is reused for all its children.
+        /// </summary>
         internal void Apply(Func<Transform, bool> hide)
         {
+            if (Time.unscaledTime < _nextFind) return;
+            _nextFind = Time.unscaledTime + 5f;
+            _done.RemoveWhere(c => c == null);
             foreach (EdMeshCombinerPrefab combiner in UnityEngine.Object.FindObjectsByType<EdMeshCombinerPrefab>(FindObjectsSortMode.None))
             {
+                if (combiner == null || !_done.Add(combiner)) continue;
                 try { Apply(combiner, hide); }
                 catch (Exception e) { Plugin.Log?.LogWarning("Combined mesh hider: " + e.Message); }
             }
+            _answers.Clear(); // only needed while walking one batch
+        }
+
+        /// <summary>Asks <paramref name="hide"/> about the object and its parents, remembering answers.</summary>
+        private bool Hidden(Transform t, Func<Transform, bool> hide)
+        {
+            if (t == null) return false;
+            bool answer;
+            if (_answers.TryGetValue(t, out answer)) return answer;
+            answer = hide(t) || Hidden(t.parent, hide);
+            _answers[t] = answer;
+            return answer;
         }
 
         private void Apply(EdMeshCombinerPrefab combiner, Func<Transform, bool> hide)
         {
-            EdMeshCombinedPrefabData data = combiner != null ? combiner.combinedData : null;
+            EdMeshCombinedPrefabData data = combiner.combinedData;
             if (data == null || data.disabled == null || data.combined == null) return;
 
             // Materials of the pieces to hide: their combined meshes must go.
@@ -43,7 +75,7 @@ namespace CascadeMenu.Mods.Visual
             var hidden = new HashSet<Renderer>();
             foreach (Renderer source in data.disabled)
             {
-                if (source == null || !hide(source.transform)) continue;
+                if (source == null || !Hidden(source.transform, hide)) continue;
                 hidden.Add(source);
                 AddMaterials(source, affected);
             }
@@ -68,6 +100,21 @@ namespace CascadeMenu.Mods.Visual
                 }
             }
 
+            var turnOn = new List<Renderer>();
+            foreach (Renderer source in data.disabled)
+            {
+                if (source == null || hidden.Contains(source) || source.enabled) continue;
+                if (Shares(source, affected)) turnOn.Add(source);
+            }
+            if (turnOn.Count > MaxPiecesPerSwap)
+            {
+                // Hiding these few would mean drawing hundreds of pieces one by one.
+                _skipped += hidden.Count;
+                Plugin.Log?.LogInfo("Combined mesh hider: skipped " + hidden.Count + " pieces in " + combiner.name +
+                                    " (would switch on " + turnOn.Count + " pieces)");
+                return;
+            }
+
             foreach (GameObject combined in data.combined)
             {
                 if (combined == null || _combinedOff.Contains(combined)) continue;
@@ -76,17 +123,10 @@ namespace CascadeMenu.Mods.Visual
                 combined.SetActive(false);
                 _combinedOff.Add(combined);
             }
-            foreach (Renderer source in data.disabled)
+            foreach (Renderer source in turnOn)
             {
-                if (source == null || hidden.Contains(source) || source.enabled || _sourcesOn.Contains(source)) continue;
-                if (!Shares(source, affected)) continue;
                 source.enabled = true;
                 _sourcesOn.Add(source);
-            }
-            foreach (Renderer source in hidden)
-            {
-                // One we switched on earlier that should now be hidden.
-                if (_sourcesOn.Remove(source)) source.enabled = false;
             }
         }
 
@@ -96,6 +136,10 @@ namespace CascadeMenu.Mods.Visual
             foreach (GameObject combined in _combinedOff) if (combined != null) combined.SetActive(true);
             _sourcesOn.Clear();
             _combinedOff.Clear();
+            _done.Clear();
+            _answers.Clear();
+            _skipped = 0;
+            _nextFind = 0f;
         }
 
         private static bool AddMaterials(Renderer r, HashSet<Material> into)

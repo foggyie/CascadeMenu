@@ -24,6 +24,7 @@ namespace CascadeMenu.Mods.Visual
         private int _where;     // 0 = holiday forest, 1 = every map
         private float _nextScan;
         private bool _forestFound;
+        private string _scenes = string.Empty;
 
         public RemoveGumdropsMod()
         {
@@ -49,16 +50,24 @@ namespace CascadeMenu.Mods.Visual
         public override void Update()
         {
             if (Time.unscaledTime < _nextScan) return;
-            _nextScan = Time.unscaledTime + 4f;
-            _hidden.RemoveAll(go => go == null);
+            _nextScan = Time.unscaledTime + 2f;
             try
             {
-                _forestFound = false;
-                for (int i = 0; i < SceneManager.sceneCount; i++)
+                // Walking the whole map is the expensive part: only when the loaded
+                // maps change (a map loaded or unloaded), or now and then.
+                string scenes = LoadedScenes();
+                if (scenes != _scenes || Time.unscaledTime >= _nextFullWalk)
                 {
-                    Scene scene = SceneManager.GetSceneAt(i);
-                    if (!scene.isLoaded) continue;
-                    foreach (GameObject root in scene.GetRootGameObjects()) Walk(root.transform, _where == 1);
+                    _scenes = scenes;
+                    _nextFullWalk = Time.unscaledTime + 30f;
+                    _hidden.RemoveAll(go => go == null);
+                    _forestFound = false;
+                    for (int i = 0; i < SceneManager.sceneCount; i++)
+                    {
+                        Scene scene = SceneManager.GetSceneAt(i);
+                        if (!scene.isLoaded) continue;
+                        foreach (GameObject root in scene.GetRootGameObjects()) Walk(root.transform, _where == 1);
+                    }
                 }
                 _combined.Apply(InScope);
             }
@@ -84,14 +93,27 @@ namespace CascadeMenu.Mods.Visual
             for (int i = 0; i < t.childCount; i++) Walk(t.GetChild(i), inScope);
         }
 
+        private float _nextFullWalk;
+
+        internal static string LoadedScenes()
+        {
+            var b = new System.Text.StringBuilder();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene.isLoaded) b.Append(scene.handle).Append(',');
+            }
+            return b.ToString();
+        }
+
+        /// <summary>This one object is a gumdrop in scope (parents are checked by the caller).</summary>
         private bool InScope(Transform t)
         {
-            bool gumdrop = false, forest = _where == 1;
-            for (Transform p = t; p != null; p = p.parent)
+            if (!IsGumdrop(t.name)) return false;
+            if (_where == 1) return true;
+            for (Transform p = t.parent; p != null; p = p.parent)
             {
-                if (!gumdrop && IsGumdrop(p.name)) gumdrop = true;
-                if (!forest && p.name == ForestName) forest = true;
-                if (gumdrop && forest) return true;
+                if (p.name == ForestName) return true;
             }
             return false;
         }
@@ -115,13 +137,16 @@ namespace CascadeMenu.Mods.Visual
             foreach (GameObject go in _hidden) if (go != null) go.SetActive(true);
             _hidden.Clear();
             _combined.Restore();
+            _scenes = string.Empty;
+            _nextFullWalk = 0f;
         }
 
         private string StatusText()
         {
             if (!Enabled) return "off";
             string where = _where == 0 && !_forestFound ? "holiday forest not loaded, " : string.Empty;
-            return where + _hidden.Count + " gumdrops off, " + _combined.CombinedHidden + " combined meshes swapped";
+            string skipped = _combined.Skipped > 0 ? ", " + _combined.Skipped + " left (part of a huge shared mesh)" : string.Empty;
+            return where + _hidden.Count + " gumdrops off, " + _combined.CombinedHidden + " combined meshes swapped" + skipped;
         }
     }
 }
