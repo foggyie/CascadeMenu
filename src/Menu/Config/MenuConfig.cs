@@ -54,6 +54,7 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<bool> ImGuiBgEffectReact;
         public readonly ConfigEntry<float> ImGuiBgEffectStrength;
         public readonly ConfigEntry<float> ImGuiBgEffectSpeed;
+        public readonly ConfigEntry<bool> ImGuiBgEffectCycle;
         public readonly ConfigEntry<int> ImGuiWristHand;
         public readonly ConfigEntry<float> ImGuiWristSmoothing;
         public readonly ConfigEntry<bool> ImGuiVrCompact;
@@ -410,6 +411,8 @@ namespace CascadeMenu.Menu
             ImGuiBgEffectStrength = config.Bind("Dear ImGui", "Background Effect Strength", 0.6f,
                 new ConfigDescription("How visible the background effect is",
                     new AcceptableValueRange<float>(0.1f, 1f)));
+            ImGuiBgEffectCycle = config.Bind("Dear ImGui", "Background Effect Cycle", false,
+                "Moves through every background effect on its own, one every 20 seconds");
             ImGuiBgEffectSpeed = config.Bind("Dear ImGui", "Background Effect Speed", 1f,
                 new ConfigDescription("How fast the background effect moves",
                     new AcceptableValueRange<float>(0.2f, 3f)));

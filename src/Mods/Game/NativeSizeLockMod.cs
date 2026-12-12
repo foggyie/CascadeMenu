@@ -46,6 +46,10 @@ namespace CascadeMenu.Mods.Game
             AddSetting(ModSetting.Slider("size", "My size",
                 "Your size when \"Lock to my size below\" is picked (1 = normal)",
                 0.1f, 2f, () => _size, v => { _size = v; _mine = null; }, v => v.ToString("0.00") + "x"));
+            AddSetting(ModSetting.Button("tiny", "Tiny (0.1x)", "Lock to tiny", "Tiny", () => Preset(0.1f)));
+            AddSetting(ModSetting.Button("small", "Small (0.3x)", "Lock to small", "Small", () => Preset(0.3f)));
+            AddSetting(ModSetting.Button("normal", "Normal (1x)", "Lock to normal size", "Normal", () => Preset(1f)));
+            AddSetting(ModSetting.Button("big", "Big (1.6x)", "Lock to big", "Big", () => Preset(1.6f)));
             AddSetting(ModSetting.Button("grab", "Keep my current size",
                 "Lock to whatever size you are right now", "Keep", KeepCurrent));
             AddSetting(ModSetting.Button("go", "Go to nearest size zone",
@@ -224,6 +228,15 @@ namespace CascadeMenu.Mods.Game
         private float Wanted()
         {
             return _mode == 1 ? _size : _kept;
+        }
+
+        private void Preset(float size)
+        {
+            _size = size;
+            _mode = 1;
+            _mine = null;
+            if (!Enabled) SetEnabled(true);
+            ModKit.Notify("Size Lock", "Locked at " + size.ToString("0.0#") + "x");
         }
 
         private void KeepCurrent()

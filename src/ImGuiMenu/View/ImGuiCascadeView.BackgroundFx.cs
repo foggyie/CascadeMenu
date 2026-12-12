@@ -61,7 +61,7 @@ namespace CascadeMenu.ImGuiMenu
         /// </summary>
         private bool BackgroundFxOn
         {
-            get { return _config != null && _config.ImGuiBgEffect.Value > 0; }
+            get { return _config != null && (_config.ImGuiBgEffect.Value > 0 || _config.ImGuiBgEffectCycle.Value); }
         }
 
         /// <summary>
@@ -85,6 +85,12 @@ namespace CascadeMenu.ImGuiMenu
         {
             if (!BackgroundFxOn) return;
             int effect = _config.ImGuiBgEffect.Value;
+            if (_config.ImGuiBgEffectCycle.Value)
+            {
+                // Every effect in turn (1..10), 20 seconds each.
+                const int count = 10;
+                effect = 1 + (int)(Time.unscaledTime / 20f) % count;
+            }
             ImDrawListPtr draw = ImGui.GetWindowDrawList();
             if (size.X < 20f || size.Y < 20f) return;
             NVec2 max = new NVec2(min.X + size.X, min.Y + size.Y);

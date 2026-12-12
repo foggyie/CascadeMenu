@@ -182,6 +182,9 @@ namespace CascadeMenu.Menu
                     new[] { "None", "Liquid", "Smoke", "Flow lines", "Particles", "Aurora", "Starfield", "Synthwave grid", "Digital rain", "Bubbles", "Hex pulse" },
                     () => config.ImGuiBgEffect.Value,
                     index => config.ImGuiBgEffect.Value = index)
+                .Toggle("Cycle effects", "Moves through every effect on its own, one every 20 seconds",
+                    () => config.ImGuiBgEffectCycle.Value,
+                    value => config.ImGuiBgEffectCycle.Value = value)
                 .Toggle("Follows cursor", "The effect reacts when the mouse or VR pointer moves over the menu",
                     () => config.ImGuiBgEffectReact.Value,
                     value => config.ImGuiBgEffectReact.Value = value)

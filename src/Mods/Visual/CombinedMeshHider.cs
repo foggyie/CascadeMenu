@@ -25,6 +25,12 @@ namespace CascadeMenu.Mods.Visual
         /// <summary>More pieces than this switched back on for one swap costs too many draw calls.</summary>
         private const int MaxPiecesPerSwap = 400;
 
+        // Shared by every hider (Remove Gumdrops, Hide VIM): a combined mesh comes
+        // back only when no hider needs it off, and a piece goes back off only
+        // when no hider needs it on.
+        private static readonly Dictionary<GameObject, int> CombinedOffBy = new Dictionary<GameObject, int>();
+        private static readonly Dictionary<Renderer, int> SourceOnBy = new Dictionary<Renderer, int>();
+
         private readonly HashSet<GameObject> _combinedOff = new HashSet<GameObject>();
         private readonly HashSet<Renderer> _sourcesOn = new HashSet<Renderer>();
         private readonly HashSet<EdMeshCombinerPrefab> _done = new HashSet<EdMeshCombinerPrefab>();
@@ -103,7 +109,8 @@ namespace CascadeMenu.Mods.Visual
             var turnOn = new List<Renderer>();
             foreach (Renderer source in data.disabled)
             {
-                if (source == null || hidden.Contains(source) || source.enabled) continue;
+                if (source == null || hidden.Contains(source)) continue;
+                if (source.enabled && !SourceOnBy.ContainsKey(source)) continue;
                 if (Shares(source, affected)) turnOn.Add(source);
             }
             if (turnOn.Count > MaxPiecesPerSwap)
@@ -119,27 +126,56 @@ namespace CascadeMenu.Mods.Visual
             {
                 if (combined == null || _combinedOff.Contains(combined)) continue;
                 Renderer r = combined.GetComponent<Renderer>();
-                if (r == null || !Shares(r, affected) || !combined.activeSelf) continue;
+                if (r == null || !Shares(r, affected)) continue;
+                int count;
+                CombinedOffBy.TryGetValue(combined, out count);
+                if (count == 0 && !combined.activeSelf) continue; // off for another reason: not ours
                 combined.SetActive(false);
+                CombinedOffBy[combined] = count + 1;
                 _combinedOff.Add(combined);
             }
             foreach (Renderer source in turnOn)
             {
+                if (!_sourcesOn.Add(source)) continue;
+                int count;
+                SourceOnBy.TryGetValue(source, out count);
+                SourceOnBy[source] = count + 1;
                 source.enabled = true;
-                _sourcesOn.Add(source);
             }
         }
 
         internal void Restore()
         {
-            foreach (Renderer source in _sourcesOn) if (source != null) source.enabled = false;
-            foreach (GameObject combined in _combinedOff) if (combined != null) combined.SetActive(true);
+            foreach (Renderer source in _sourcesOn)
+            {
+                if (source == null) continue;
+                if (Release(SourceOnBy, source)) source.enabled = false;
+            }
+            foreach (GameObject combined in _combinedOff)
+            {
+                if (combined == null) continue;
+                if (Release(CombinedOffBy, combined)) combined.SetActive(true);
+            }
             _sourcesOn.Clear();
             _combinedOff.Clear();
             _done.Clear();
             _answers.Clear();
             _skipped = 0;
             _nextFind = 0f;
+        }
+
+        /// <summary>One hider lets go; true when it was the last one.</summary>
+        private static bool Release<T>(Dictionary<T, int> counts, T key)
+        {
+            int count;
+            if (!counts.TryGetValue(key, out count)) return true;
+            if (count <= 1)
+            {
+                counts.Remove(key);
+                return true;
+            }
+            counts[key] = count - 1;
+            return false;
         }
 
         private static bool AddMaterials(Renderer r, HashSet<Material> into)
