@@ -89,6 +89,9 @@ namespace CascadeMenu.Mods.Experimental
                 // Mostly away, but an open way beats a wall; small bias to keep its current heading.
                 float score = Vector3.Dot(dir, _away) * 1.2f + clear / look * 1.0f
                               - Mathf.Abs(Mathf.DeltaAngle(_yaw, yaw)) / 180f * 0.25f;
+                // Don't run back to where it got tagged or stuck before.
+                Cell known = CellAt(head + dir * 6f * scale, false);
+                if (known != null) score -= known.Danger * 0.5f + known.Stuck * 0.4f;
                 if (score > bestScore) { bestScore = score; bestYaw = yaw; bestClear = clear; }
             }
 

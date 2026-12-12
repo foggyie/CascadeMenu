@@ -140,6 +140,29 @@ namespace CascadeMenu.Mods.Experimental
                 return;
             }
 
+            if (Time.unscaledTime < _waveUntil)
+            {
+                // Saying hi: left knuckles down, right hand up waving.
+                float wave = Mathf.Sin(Time.unscaledTime * 10f);
+                foreach (Arm arm in Both())
+                {
+                    if (arm.Left)
+                    {
+                        Vector3 spot = Ground(head - Vector3.up * (0.25f * scale) - right * (0.28f * scale) + forward * (0.3f * scale), scale);
+                        Pose(arm, spot, forward, Vector3.up);
+                        arm.Planted = spot;
+                        arm.HasPlant = true;
+                    }
+                    else
+                    {
+                        Vector3 hand = head + Vector3.up * (0.3f * scale) + right * ((0.35f + 0.15f * wave) * scale) + forward * (0.15f * scale);
+                        Pose(arm, hand, forward, Vector3.up);
+                        arm.HasPlant = false;
+                    }
+                }
+                return;
+            }
+
             bool moving = (_bodySpeed > 0.3f || _forward > 0.3f) && _mind != Mind.Rest;
             float stride = 0.7f * scale;
             if (moving) _gait += dt * Mathf.Clamp(Mathf.Max(_bodySpeed, _forward * _speed) / (stride * 2f), 0.8f, 3.5f);
@@ -306,6 +329,7 @@ namespace CascadeMenu.Mods.Experimental
                 _unstickUntil = now + 1.4f;
                 _unstickYaw = outYaw;
                 string how = circling ? "going in circles" : "stuck";
+                RememberStuck(here);
                 if (_stuckCount >= 3 && _canFly && _energy > 0.15f)
                 {
                     // Keeps getting stuck: fly up and out.
@@ -413,8 +437,11 @@ namespace CascadeMenu.Mods.Experimental
                 return;
             }
 
-            // Where the brain wanted to go, then the most open direction nearest to it.
-            float wanted = _turn * 35f;
+            // Where it is really trying to get to (its path, the spot it explores, away from
+            // the tagger), else where the brain is turning; then the most open way nearest to it.
+            float goalYaw;
+            float wanted = GoalYaw(head, out goalYaw) ? Mathf.Clamp(Mathf.DeltaAngle(_yaw, goalYaw), -150f, 150f) : _turn * 35f;
+            bool keepSide = Time.unscaledTime < _dodgeUntil;
             float bestOffset = 0f, bestScore = float.MinValue, bestClear = ahead;
             for (int i = 1; i <= 10; i++)
             {
@@ -423,11 +450,15 @@ namespace CascadeMenu.Mods.Experimental
                     float offset = side * i * 15f;
                     float clear = Clearance(player, chest, feet, _yaw + offset, look, radius);
                     float score = clear / look * 2f - Mathf.Abs(Mathf.DeltaAngle(offset, wanted)) / 180f;
+                    // Keep going round the side it already picked (no dithering left-right-left).
+                    if (keepSide && Mathf.Sign(offset) == _dodgeSide) score += 0.35f;
                     if (score > bestScore) { bestScore = score; bestOffset = offset; bestClear = clear; }
                 }
                 if (bestClear >= look && i >= 2) break;   // found a fully open way close by
             }
 
+            _dodgeSide = Mathf.Sign(bestOffset);
+            _dodgeUntil = Time.unscaledTime + 0.8f;
             float tight = Mathf.Clamp01(ahead / look);
             _turn = Mathf.Sign(bestOffset) * Mathf.Clamp(Mathf.Abs(bestOffset) / 45f, 0.45f, 1f);
             _forward = Mathf.Min(_forward, 0.15f + 0.85f * tight);
