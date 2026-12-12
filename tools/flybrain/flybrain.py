@@ -65,6 +65,11 @@ def parse_senses(text):
     return out
 
 
+def is_pure(senses):
+    """The game asked for the real brain only: no added walking, no wall reflex."""
+    return senses.get("mind") == "pure"
+
+
 def answer(forward, turn, jump, info):
     info = info.replace(";", ",")
     return "forward=%.3f;turn=%.3f;jump=%d;info=%s" % (forward, turn, 1 if jump else 0, info)
@@ -94,6 +99,9 @@ class ReflexBrain:
     name = "reflex"
 
     def step(self, s):
+        if is_pure(s):
+            # This brain is hand-made: it refuses to stand in for the real one.
+            return 0.0, 0.0, False, "reflex brain can't run pure mode: start with --mode connectome"
         size, loom = s["size"], s["loom"]
         loom_all = sum(loom)
         if not s["chase"]:
@@ -250,7 +258,16 @@ class ConnectomeBrain:
         loom_l, loom_r = halves(loom)
         size_l, size_r = halves(size)
         rates = {}
-        if not s["chase"]:
+        if is_pure(s):
+            # Pure: no goal from the game. Every player is just something the
+            # fly's eyes see: growing things drive the looming detectors
+            # (LPLC2), small things drive the small-object detectors (LC10a).
+            # What the brain does with that is up to its own wiring.
+            rates["loom_left"] = min(1.0, loom_l)
+            rates["loom_right"] = min(1.0, loom_r)
+            rates["object_left"] = min(1.0, size_l * 3.0)
+            rates["object_right"] = min(1.0, size_r * 3.0)
+        elif not s["chase"]:
             rates["loom_left"] = min(1.0, loom_l * 2.0 + size_l)
             rates["loom_right"] = min(1.0, loom_r * 2.0 + size_r)
         else:
@@ -319,13 +336,19 @@ class ConnectomeBrain:
             self.smoothed[name] = 0.6 * self.smoothed[name] + 0.4 * rate
             hz[name] = self.smoothed[name]
 
+        pure = is_pure(s)
+        # Descending neurons -> body: DNa02 right minus left steers, DNp09
+        # walks forward, MDN (moonwalker) walks backward, DNp01 (giant fiber)
+        # fires the escape jump. Only the scale (Hz per full speed) is ours.
         turn = (hz.get("turn_right", 0.0) - hz.get("turn_left", 0.0)) / 40.0
-        forward = self.tonic_forward + hz.get("forward", 0.0) / 50.0 - hz.get("backward", 0.0) / 50.0
+        tonic = 0.0 if pure else self.tonic_forward
+        forward = tonic + hz.get("forward", 0.0) / 50.0 - hz.get("backward", 0.0) / 50.0
         jump = hz.get("escape", 0.0) > 10.0
         forward = max(-1.0, min(1.0, forward))
         turn = max(-1.0, min(1.0, turn))
-        forward, turn = avoid_walls(s, forward, turn)
-        info = "connectome: " + " ".join("%s %.0fHz" % (k, v) for k, v in hz.items())
+        if not pure:
+            forward, turn = avoid_walls(s, forward, turn)
+        info = ("pure connectome: " if pure else "connectome: ") + " ".join("%s %.0fHz" % (k, v) for k, v in hz.items())
         return forward, turn, jump, info
 
 
@@ -419,14 +442,14 @@ def main():
     fill_cmd.add_argument("--annotations", nargs="+", required=True)
     fill_cmd.add_argument("--neurons", default=os.path.join(HERE, "neurons.json"))
 
-    parser.add_argument("--mode", choices=["reflex", "connectome"], default="reflex")
+    parser.add_argument("--mode", choices=["reflex", "connectome"], default="connectome")
     parser.add_argument("--port", type=int, default=47811)
     parser.add_argument("--data", default=os.path.join(HERE, "data"), help="folder with Completeness_783.csv and Connectivity_783.parquet")
     parser.add_argument("--neurons", default=os.path.join(HERE, "neurons.json"))
     parser.add_argument("--dt", type=float, default=0.5, help="simulation step in ms (the paper uses 0.1)")
     parser.add_argument("--window", type=float, default=33.0, help="brain time simulated per game frame, ms")
     parser.add_argument("--tonic-forward", type=float, default=0.3,
-                        help="baseline walking: the model has no spontaneous walking drive of its own")
+                        help="baseline walking added in helper mode only (never in pure mode): the model has no spontaneous walking drive")
     args = parser.parse_args()
 
     if args.command == "fill":

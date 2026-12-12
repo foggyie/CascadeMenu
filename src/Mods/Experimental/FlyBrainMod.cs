@@ -22,14 +22,19 @@ namespace CascadeMenu.Mods.Experimental
     /// nearest wall is. A brain turns that into walk / turn / jump, which the
     /// mod plays as gorilla movement.
     ///
-    /// Two brains:
-    /// - Built-in fly reflexes: a small hand-made copy of the fly circuits
-    ///   for looming escape (the giant fiber jump), turning away from threats
-    ///   and fixating on small moving things. Always available.
-    /// - Fly brain program: tools\flybrain\flybrain.py, running on this PC.
-    ///   It can run the real fly connectome (every neuron of the fruit fly
-    ///   brain from FlyWire) as a spiking model. They talk over UDP on this
-    ///   machine only (127.0.0.1); nothing leaves the PC.
+    /// Three brains:
+    /// - Real fly brain only (default): tools\flybrain\flybrain.py runs the
+    ///   FlyWire connectome (every neuron of the fruit fly brain) as a
+    ///   spiking model. The game only feeds its eyes (looming -> LPLC2, small
+    ///   things -> LC10a) and plays its descending neurons as movement
+    ///   (DNa02 turn, DNp09 forward, MDN back, DNp01 escape jump). Nothing
+    ///   hand-made decides: no mind, no goals, no path finding, no wall
+    ///   reflex, no baseline walking. No answer from the program = it stands.
+    /// - Real fly brain + gorilla helpers: the same connectome, with the
+    ///   hand-made extras on top (mind, chase/run goal, path finding,
+    ///   climbing, swinging, flying, bump avoidance).
+    /// - Built-in reflexes: a small hand-made imitation, no program needed.
+    /// The program talks over UDP on this machine only (127.0.0.1).
     ///
     /// Private rooms only (or when not in a room): in a public lobby it
     /// pauses, because a bot moving your gorilla there gets you reported.
@@ -39,7 +44,13 @@ namespace CascadeMenu.Mods.Experimental
     public sealed partial class FlyBrainMod : Mod
     {
         private const int Sectors = 8;
-        private static readonly string[] BrainNames = { "Built-in fly reflexes", "Fly brain program (tools\\flybrain)" };
+        private static readonly string[] BrainNames =
+        {
+            "Real fly brain only (connectome)", "Real fly brain + gorilla helpers", "Built-in reflexes (hand-made, no program)"
+        };
+
+        /// <summary>The connectome alone drives: no hand-made logic anywhere.</summary>
+        private bool Pure { get { return _brain == 0; } }
         private static readonly string[] MoodNames =
         {
             "Own mind (AI: decides by itself)", "Auto (run if not it, chase if it)", "Always run away", "Always chase"
@@ -100,8 +111,12 @@ namespace CascadeMenu.Mods.Experimental
             isToggle = true;
 
             AddSetting(ModSetting.Dropdown("brain", "Brain",
-                "Built-in reflexes work right away. The program can run the real fly connectome (see tools\\flybrain\\README.md)",
-                BrainNames, () => _brain, v => { _brain = v; CloseLink(); }));
+                "Real fly brain only: the FlyWire connectome alone moves you (the goal, path, climb, swing, fly and avoid options do nothing). " +
+                "+ gorilla helpers: the connectome plus the hand-made extras. Built-in reflexes: hand-made, no program needed",
+                BrainNames, () => _brain, v => { _brain = v; CloseLink(); if (v == 2) StopProgram(); }));
+            AddSetting(ModSetting.Toggle("autoStart", "Start the brain program for me",
+                "Runs tools\\flybrain\\flybrain.py with Python in its own window when the fly needs it, and closes it when you turn the fly off",
+                () => _autoStart, v => { _autoStart = v; if (!v) StopProgram(); }));
             AddSetting(ModSetting.Dropdown("mood", "Goal",
                 "What other gorillas mean to the fly: a threat to escape or a target to chase",
                 MoodNames, () => _mood, v => _mood = v));
@@ -151,7 +166,7 @@ namespace CascadeMenu.Mods.Experimental
                 "Lines only you see: its 8 eye directions (red = threat, blue = target, yellow = wall), a line to who it's after and its heading",
                 () => _showSight, v => { _showSight = v; if (!v) ClearSight(); }));
             AddSetting(ModSetting.Slider("port", "Program port", "UDP port the fly brain program listens on (it answers on the next one)",
-                1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); }, v => Mathf.RoundToInt(v).ToString()));
+                1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); StopProgram(); }, v => Mathf.RoundToInt(v).ToString()));
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
             AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
             AddSetting(ModSetting.Info("looking", "Looking at", "Who it is focused on (or the strongest thing it sees), how far and which way", LookingText));
@@ -190,6 +205,7 @@ namespace CascadeMenu.Mods.Experimental
         public override void OnDisable()
         {
             CloseLink();
+            StopProgram();
             ReleaseArms();
             ClearSight();
             StopFollowCamera();
@@ -218,6 +234,7 @@ namespace CascadeMenu.Mods.Experimental
                 StopFollowCamera();
                 RestorePitch();
                 if (_ghosting) StopGhost();   // never noclip in a public lobby
+                StopProgram();
                 return;
             }
             if (_pausedPublic)
@@ -233,10 +250,17 @@ namespace CascadeMenu.Mods.Experimental
             if (Time.unscaledTime >= _nextSense)
             {
                 _nextSense = Time.unscaledTime + 1f / 30f;
+                if (Pure)
+                {
+                    PureStep(player);
+                    Act(player, dt);
+                    UpdateSight(player);
+                    return;
+                }
                 Think(player, 1f / 30f);
                 Sense(player, 1f / 30f);
-                if (_brain == 1) Exchange();
-                if (_brain == 0 || Time.unscaledTime - _lastReply > 1f) Reflexes();
+                if (_brain != 2) { EnsureProgram(); Exchange(); }
+                if (_brain == 2 || Time.unscaledTime - _lastReply > 1f) Reflexes();
                 Override(player);
                 if (_smartPath || _noclipMode == 2) Navigate(player);
                 else { _hasNav = false; UpdateGhost(player, false); }
@@ -470,6 +494,7 @@ namespace CascadeMenu.Mods.Experimental
         private string MindText()
         {
             if (!Enabled) return "-";
+            if (Pure) return "None: the real brain only has its wiring (no hand-made mind)";
             if (_mood != 0) return "Goal is fixed (pick Own mind to let it decide)";
             string who = _target != null && _target.Creator != null && (_mind == Mind.Approach || _mind == Mind.Chase)
                 ? " " + PlayerActions.SafeName(_target.Creator) : string.Empty;
@@ -494,7 +519,7 @@ namespace CascadeMenu.Mods.Experimental
             GorillaTagManager game = GorillaGameManager.instance as GorillaTagManager;
 
             List<VRRig> rigs = PlayerActions.GetRemoteRigs();
-            if (GoingToSomeone)
+            if (!Pure && GoingToSomeone)
             {
                 // Going to someone: the eyes fixate on them, seen where the path leads
                 // (the next spot on the way), so the brain's own steering follows the path.
@@ -511,7 +536,11 @@ namespace CascadeMenu.Mods.Experimental
             foreach (VRRig rig in rigs)
             {
                 if (rig == null || !rig.gameObject.activeInHierarchy) continue;
-                if (_mood == 0 && (_mind == Mind.Approach || _mind == Mind.Chase))
+                if (Pure)
+                {
+                    // Real brain only: every player is just something its eyes see.
+                }
+                else if (_mood == 0 && (_mind == Mind.Approach || _mind == Mind.Chase))
                 {
                     // Own mind with a goal: the eyes fixate on the one it picked.
                     if (rig != _target) continue;
@@ -613,7 +642,7 @@ namespace CascadeMenu.Mods.Experimental
                 _turn = _wall[1] + _wall[2] < _wall[6] + _wall[7] ? 1f : -1f;
                 _forward = Mathf.Min(_forward, 0.25f);
             }
-            if (_brain == 0)
+            if (_brain == 2)
                 _lastBrainActivity = _chase ? "chasing (fixation)" : (_jumpNow ? "escape jump!" : loomAll > 0.05f ? "looming: turning away" : "wandering");
         }
 
@@ -646,7 +675,7 @@ namespace CascadeMenu.Mods.Experimental
             {
                 climbing = true;   // ballistic: let the leap carry it
             }
-            else if (Climb(player, body, heading, dt))
+            else if (!Pure && Climb(player, body, heading, dt))
             {
                 climbing = true;
             }
@@ -733,10 +762,10 @@ namespace CascadeMenu.Mods.Experimental
                     _nextSend = Time.unscaledTime + 1f / 30f;
                     var sb = new StringBuilder(256);
                     sb.Append("t=").Append(Time.unscaledTime.ToString("0.000", CultureInfo.InvariantCulture));
-                    sb.Append(";chase=").Append(_chase ? '1' : '0');
+                    sb.Append(";chase=").Append(!Pure && _chase ? '1' : '0');
                     sb.Append(";ground=").Append(_grounded ? '1' : '0');
                     sb.Append(";fly=").Append(_flying ? '1' : '0');
-                    sb.Append(";mind=").Append(_mood == 0 ? MindNames[(int)_mind].Replace(' ', '_') : "fixed");
+                    sb.Append(";mind=").Append(Pure ? "pure" : _mood == 0 ? MindNames[(int)_mind].Replace(' ', '_') : "fixed");
                     Append(sb, "size", _size);
                     Append(sb, "loom", _loom);
                     Append(sb, "wall", _wall);
@@ -807,10 +836,13 @@ namespace CascadeMenu.Mods.Experimental
         {
             if (!Enabled) return "Off";
             if (_pausedPublic) return "Paused (public lobby)";
-            string brain = _brain == 0
+            if (Pure)
+                return (Time.unscaledTime - _lastReply < 1f ? "Real fly brain only" : "Waiting for the brain program (standing still)") +
+                       ProgramNote() + " · " + _lastBrainActivity;
+            string brain = _brain == 2
                 ? "Built-in reflexes"
-                : Time.unscaledTime - _lastReply < 1f ? "Fly brain program" : "Waiting for the program (using reflexes)";
-            return brain + " · " + (_chase ? "chasing" : "running") + " · " + _lastBrainActivity;
+                : Time.unscaledTime - _lastReply < 1f ? "Real fly brain + helpers" : "Waiting for the program (using reflexes)";
+            return brain + ProgramNote() + " · " + (_chase ? "chasing" : "running") + " · " + _lastBrainActivity;
         }
 
         private string Senses()

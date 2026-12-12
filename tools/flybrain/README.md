@@ -40,23 +40,28 @@ Every few seconds, or straight away when scared, it decides what to do:
 
 Whichever brain is in control still does the steering and the escape jump. The drives only choose who it looks at and whether it walks, flies or rests.
 
-## Brain 1: built-in fly reflexes (no setup)
+## The three brains
 
-Pick **Brain → Built-in fly reflexes**. This is a small hand-written copy of three fly reflexes:
-- **Looming escape:** looming detectors trigger the giant fiber, which makes you jump.
-- **Turning away** from the side with the bigger threat.
-- **Object fixation:** in chase mode, turning toward and walking at the target.
+| Brain (menu) | What moves you | Hand-made parts |
+|---|---|---|
+| **Real fly brain only (connectome)**, the default | The FlyWire connectome alone | None in the decisions. The game only feeds its eyes and plays its descending neurons as movement |
+| **Real fly brain + gorilla helpers** | The connectome, with the extras on top | Mind/goal, path finding, climbing, swinging, flying, bump avoidance, `--tonic-forward` baseline walking, wall reflex; built-in reflexes while the program is silent |
+| **Built-in reflexes (hand-made, no program)** | A small hand-written imitation of looming escape, turning away and object fixation | All of it |
 
-## Brain 2: the fly brain program
+**Real fly brain only:**
+- Every player is just something its eyes see: growing things drive the LPLC2 looming detectors, small things drive the LC10a object detectors.
+- DNa02 steers, DNp09 walks forward, MDN walks back, and DNp01 (the giant fiber) jumps.
+- The mod adds no goal, mind, path, walls, flying, climbing or baseline walking.
+- If the program doesn't answer, the gorilla stands still rather than falling back to the reflexes.
 
-Pick **Brain → Fly brain program**, then run this program on the same PC:
+**Starting the program:** with **Start the brain program for me** on (default), the mod runs `python flybrain.py --mode connectome` in its own window when the fly needs it, and closes it when you turn the fly off. It finds the script through `BepInEx\plugins\flybrain.path` (a text file holding this folder's path), `BepInEx\plugins\flybrain\` or `<game>\flybrain\`.
+
+By hand:
 
 ```
-python flybrain.py                  # reflex brain over the link (tests the connection)
-python flybrain.py --mode connectome --data <folder>
+python flybrain.py                  # connectome (default)
+python flybrain.py --mode reflex    # hand-made reflexes over the link (tests the connection)
 ```
-
-While the program isn't answering, the mod uses the built-in reflexes. The menu's Status shows which brain is in control.
 
 ### The real fly brain (connectome mode)
 
@@ -99,7 +104,7 @@ The whole brain loads in about 2 s: 138,639 neurons and 15.1 million connections
 | Chasing a target on the left | Left steering neuron at ~40–70 Hz | Turns toward the target |
 | Chasing a target on the right | Almost nothing | Barely turns: in this model the right-side LC10a pursuit neurons barely reach the steering neurons |
 
-The forward (P9) and backward (MDN) neurons stay nearly silent, so walking comes from `--tonic-forward` and the mind.
+The forward (P9) and backward (MDN) neurons stay nearly silent. With helpers, walking comes from `--tonic-forward` and the mind; with the real brain only, the fly mostly turns and jumps in place, because that is what the model does.
 
 **Speed** (this PC, `--dt 0.5`), against 33 ms of game time per frame:
 - about 8 ms per frame while calm;
@@ -111,8 +116,9 @@ So the busy brain runs up to about 1.5× slower than real time; `--dt 1.0` rough
 ### Honest notes
 
 - **Speed:** the program simulates 33 ms of brain time for every game frame, using 0.5 ms steps (the paper uses 0.1 ms; `--dt 0.1` is more faithful but slower). If one step takes longer than a frame, the fly reacts late but still works, because the mod always uses its newest answer.
-- **No urge to walk:** the model has no drive to walk on its own, so `--tonic-forward` (default 0.3) adds a baseline walk.
-- **Walls** aren't fly vision. A simple bump reflex steers away from them in both brains.
+- **No urge to walk:** the model has no drive to walk on its own. With helpers, `--tonic-forward` (default 0.3) adds a baseline walk; the real-brain-only mode never adds it.
+- **Walls** aren't fly vision. With helpers, a simple bump reflex steers away from them; the real-brain-only mode has none.
+- **Still not 100% fly:** two things the fly brain can't supply. First, the eyes are 8 directions of "how big / how fast growing", not real fly vision. Second, firing rates become gorilla speed through fixed scales (40 Hz = full turn, 50 Hz = full walk, more than 10 Hz giant fiber = jump).
 - **No guarantee:** the chosen input neurons may not strongly drive the chosen output neurons in this model. Watch the printed firing rates, and try other cell types in `neurons.json`.
 - **It still won't play well:** this is a fly. Expect fly behaviour, not good Gorilla Tag.
 
