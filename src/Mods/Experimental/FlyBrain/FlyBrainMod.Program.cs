@@ -89,6 +89,8 @@ namespace CascadeMenu.Mods.Experimental
                 });
                 if (_program != null)
                 {
+                    // Closes with the game, even on a crash (else Steam thinks the game is still running).
+                    CascadeMenu.Mods.Util.ChildProcesses.Track(_program);
                     _programProblem = null;
                     ModKit.Notify("Fly Brain", "Starting the real fly brain in Python (a cmd window opens; loading takes a few seconds)");
                     return;

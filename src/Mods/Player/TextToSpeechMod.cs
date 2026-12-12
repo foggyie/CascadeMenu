@@ -187,6 +187,7 @@ namespace CascadeMenu.Mods.Player
 
                 using (Process process = Process.Start(info))
                 {
+                    CascadeMenu.Mods.Util.ChildProcesses.Track(process);
                     if (process == null)
                     {
                         _error = "Could not start PowerShell.";

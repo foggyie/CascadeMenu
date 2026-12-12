@@ -358,6 +358,7 @@ namespace CascadeMenu.Mods.Fun
                         process.OutputDataReceived += onLine;
                         process.ErrorDataReceived += onLine;
                         process.Start();
+                        CascadeMenu.Mods.Util.ChildProcesses.Track(process);
                         process.BeginOutputReadLine();
                         process.BeginErrorReadLine();
                         if (!process.WaitForExit(10 * 60 * 1000))

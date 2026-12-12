@@ -81,6 +81,8 @@ namespace CascadeMenu.Mods.Fun
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 });
+                // Closes with the game, even on a crash (else Steam thinks the game is still running).
+                CascadeMenu.Mods.Util.ChildProcesses.Track(_helper);
             }
             catch (Exception e)
             {
