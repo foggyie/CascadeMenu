@@ -167,6 +167,9 @@ namespace CascadeMenu.Mods.Experimental
                 () => _showSight, v => { _showSight = v; if (!v) ClearSight(); }));
             AddSetting(ModSetting.Slider("port", "Program port", "UDP port the fly brain program listens on (it answers on the next one)",
                 1024f, 65000f, () => _port, v => { _port = Mathf.RoundToInt(v); CloseLink(); StopProgram(); }, v => Mathf.RoundToInt(v).ToString()));
+            AddSetting(ModSetting.Info("runsOn", "Runs on",
+                "Note: the fly brain is a Python program (tools\\flybrain\\flybrain.py). Turning this on opens it in a cmd window; keep that window open. Needs Python 3",
+                () => "Python, in a cmd window"));
             AddSetting(ModSetting.Info("status", "Status", "What the fly is doing", Status));
             AddSetting(ModSetting.Info("mind", "Mind", "Own mind: its drives (fear, curiosity, energy) and what it decided", MindText));
             AddSetting(ModSetting.Info("looking", "Looking at", "Who it is focused on (or the strongest thing it sees), how far and which way", LookingText));
