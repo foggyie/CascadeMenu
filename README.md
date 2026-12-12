@@ -91,11 +91,11 @@ Everything else runs inside the game. These start a program on your PC, and each
 | Fly Brain Plays | **Python 3** (`tools\flybrain\flybrain.py`) in a **cmd** window | While it's on (helper and real-brain modes) |
 | Spotify / Now Playing | **PowerShell**, hidden (reads Windows' media controls) | While it's on |
 | Text To Speech | **PowerShell**, hidden, with Windows' voices | Each time it speaks |
-| Media Player | **PowerShell** file picker; **File Explorer** for Open folder | Only when you press those buttons |
+| Media Player | **yt-dlp** (+ **ffmpeg** if you add it) for YouTube links; **PowerShell** file picker; **File Explorer** for Open folder | When you play a YouTube link or press those buttons |
 | Menu background "Upload image" | **PowerShell** file picker | Only when you press it |
 | Restart game / Restart with console | **PowerShell**, hidden, relaunches through Steam | Only when you press it |
 
-None of them send anything online; the Fly Brain program only talks to the game on `127.0.0.1`.
+Only Media Player goes online: yt-dlp downloads the YouTube video you asked for, and "Get yt-dlp" downloads yt-dlp from its GitHub page. The rest stay on your PC; the Fly Brain program only talks to the game on `127.0.0.1`.
 
 ## Build
 
