@@ -55,6 +55,7 @@ The module tabs now contain real gameplay features: a toggleable hand-link block
 - **Remove Gumdrops** (Visual, Clean Up): switches off the 2026 holiday forest gumdrops (or every map's). Only on your game.
 - **Item Spawners** (Player tab, Game, Gadgets): lists the December 2026 item spawners in your map; pick one, go to it, or have it put its item in your hand. The game's cooldown still applies.
 - **Skip Cutscenes** (World, Cutscenes): skips cutscenes the game marks as skippable, now or every time. Only on your game.
+- **Back to Shared Blocks Lobby** (World tab): the game's own return point from Shared Blocks / featured builds, without the watch.
 - The VR menus (Cascade window, Glass Handheld, Wave, Dear ImGui) shrink and come closer when you are small, so they stay in reach.
 - **Profiler tab**: live per-frame cost for Name Tags, the Player HUD, the gun and Construction, with reset and log actions.
 - macOS window chrome, traffic lights, titlebar, collapsible sidebar, back/forward history and sidebar search filtering.

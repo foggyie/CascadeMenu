@@ -237,4 +237,35 @@ namespace CascadeMenu.Mods.Game
             ModKit.Notify("Skip Cutscenes", count > 0 ? "Skipped " + count : "No skippable cutscene is playing");
         }
     }
+    /// <summary>
+    /// Shared Blocks (Monke Blocks) from the update: the game's own "back to
+    /// the lobby" return point, without needing the watch. Uses the game's
+    /// SMBReturnWatchArea.TryReturnToLobby, so it only works where the game
+    /// would offer it (in the shared / featured blocks rooms). Only moves you.
+    /// </summary>
+    [ModCategory("World")]
+    public sealed class SharedBlocksReturnMod : Mod
+    {
+        public SharedBlocksReturnMod()
+        {
+            Name = "Back to Shared Blocks Lobby";
+            isToggle = false;
+            AddSetting(ModSetting.Info("where", "Available", "The game offers the return here",
+                () => Available() ? "Yes" : "No: only inside Shared Blocks / featured builds"));
+        }
+
+        public override void Execute()
+        {
+            bool done = false;
+            try { done = GorillaTagScripts.Builder.SMBReturnWatchArea.TryReturnToLobby(); }
+            catch (Exception e) { Plugin.Log?.LogWarning("Shared Blocks return: " + e.Message); }
+            ModKit.Notify("Shared Blocks", done ? "Back at the lobby" : "Only works inside Shared Blocks or a featured build");
+        }
+
+        private static bool Available()
+        {
+            try { return GorillaTagScripts.Builder.SMBReturnWatchArea.IsWatchActive; }
+            catch { return false; }
+        }
+    }
 }
