@@ -34,8 +34,7 @@ namespace CascadeMenu.Mods.Visual
         private float _nextScan;
         private bool _signs = true;
         private bool _decor = true;
-        private float _nextDecorScan;
-        private string _scenes = string.Empty;
+        private readonly SceneWalker _walker = new SceneWalker();
         private readonly CombinedMeshHider _combined = new CombinedMeshHider();
         private int _found;
 
@@ -48,14 +47,13 @@ namespace CascadeMenu.Mods.Visual
                 () => _signs, v => { _signs = v; if (Enabled) { RestoreAll(); _nextScan = 0f; } }));
             AddSetting(ModSetting.Toggle("decor", "Hide VIM Week decorations",
                 "The VIM Week area in City, VIM signs, logos, stripes and confetti",
-                () => _decor, v => { _decor = v; if (Enabled) { RestoreAll(); _nextScan = 0f; _nextDecorScan = 0f; } }));
+                () => _decor, v => { _decor = v; if (Enabled) { RestoreAll(); _nextScan = 0f; } }));
             AddSetting(ModSetting.Info("found", "Hidden", "How many VIM pieces are hidden", () => _found + " things"));
         }
 
         public override void OnEnable()
         {
             _nextScan = 0f;
-            _nextDecorScan = 0f;
         }
 
         public override void OnDisable()
@@ -65,6 +63,12 @@ namespace CascadeMenu.Mods.Visual
 
         public override void Update()
         {
+            // The map search runs a few thousand objects per frame (no hitch).
+            if (_decor)
+            {
+                try { _walker.Tick(DecorVisit, false); }
+                catch (Exception e) { Plugin.Log?.LogWarning("Hide VIM: " + e.Message); }
+            }
             if (Time.unscaledTime < _nextScan) return;
             _nextScan = Time.unscaledTime + 5f;
             try { Scan(); }
@@ -99,20 +103,6 @@ namespace CascadeMenu.Mods.Visual
                 }
             }
 
-            string scenes = RemoveGumdropsMod.LoadedScenes();
-            if (_decor && (scenes != _scenes || Time.unscaledTime >= _nextDecorScan))
-            {
-                // Walking every scene object is the expensive part: only when the
-                // loaded maps change, or now and then.
-                _scenes = scenes;
-                _nextDecorScan = Time.unscaledTime + 30f;
-                for (int i = 0; i < SceneManager.sceneCount; i++)
-                {
-                    Scene scene = SceneManager.GetSceneAt(i);
-                    if (!scene.isLoaded) continue;
-                    foreach (GameObject root in scene.GetRootGameObjects()) HideDecor(root.transform, false);
-                }
-            }
             // Most of the VIM Week build is drawn by the map's combined meshes
             // (each combiner is only looked at once).
             if (_decor) _combined.Apply(IsVimDecor);
@@ -134,22 +124,25 @@ namespace CascadeMenu.Mods.Visual
         /// Walks the scene. A VIM Week group is hidden whole (or, when it is too big
         /// to switch off safely, piece by piece); other VIM pieces one by one.
         /// </summary>
-        private void HideDecor(Transform t, bool insideEvent)
+        private SceneWalker.Visit DecorVisit(Transform t, bool insideEvent)
         {
-            if (!t.gameObject.activeSelf || IsOurs(t)) return;
+            var stop = new SceneWalker.Visit { Descend = false };
+            if (!t.gameObject.activeSelf || IsOurs(t)) return stop;
             string name = t.name;
-            bool eventGroup = EventGroup.IsMatch(name);
-            bool vimPiece = VimName.IsMatch(name) && !Keep.IsMatch(name);
+            // Cheap test first: almost nothing in a map has "vim" in its name.
+            bool hasVim = name.IndexOf("VIM", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool eventGroup = hasVim && EventGroup.IsMatch(name);
+            bool vimPiece = hasVim && VimName.IsMatch(name) && !Keep.IsMatch(name);
             if (eventGroup || vimPiece || (insideEvent && !Keep.IsMatch(name)))
             {
                 if (IsSafeToHide(t.gameObject))
                 {
                     Hide(t.gameObject);
-                    return;
+                    return stop;
                 }
                 insideEvent |= eventGroup;
             }
-            for (int i = 0; i < t.childCount; i++) HideDecor(t.GetChild(i), insideEvent);
+            return new SceneWalker.Visit { Descend = true, ChildFlag = insideEvent };
         }
 
         /// <summary>This one object is the VIM Week build or a VIM decoration (parents are checked by the caller).</summary>
@@ -214,7 +207,7 @@ namespace CascadeMenu.Mods.Visual
             _hiddenBehaviours.Clear();
             _hiddenRenderers.Clear();
             _combined.Restore();
-            _scenes = string.Empty;
+            _walker.Reset();
             _found = 0;
         }
     }

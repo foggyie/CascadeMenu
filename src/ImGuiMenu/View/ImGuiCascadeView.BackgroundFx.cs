@@ -114,6 +114,7 @@ namespace CascadeMenu.ImGuiMenu
                 case 2: DrawSmoke(draw, min, size, dt * speed, dt, strength, accent); break;
                 case 3: DrawFlowLines(draw, min, size, strength, accent, second); break;
                 case 4: DrawParticles(draw, min, size, dt * speed, strength, accent, second); break;
+                default: DrawMoreFx(effect, draw, min, size, dt * speed, strength, accent, second); break;
             }
             draw.PopClipRect();
         }

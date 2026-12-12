@@ -403,8 +403,8 @@ namespace CascadeMenu.Menu
                 new ConfigDescription("How frosted the background image is: 0 = sharp, 1 = heavily frosted",
                     new AcceptableValueRange<float>(0f, 1f)));
             ImGuiBgEffect = config.Bind("Dear ImGui", "Background Effect", 0,
-                new ConfigDescription("Animated layer behind the menu: 0 = None, 1 = Liquid, 2 = Smoke, 3 = Flow lines, 4 = Particles",
-                    new AcceptableValueRange<int>(0, 4)));
+                new ConfigDescription("Animated layer behind the menu: 0 = None, 1 = Liquid, 2 = Smoke, 3 = Flow lines, 4 = Particles, 5 = Aurora, 6 = Starfield, 7 = Synthwave grid, 8 = Digital rain, 9 = Bubbles, 10 = Hex pulse",
+                    new AcceptableValueRange<int>(0, 10)));
             ImGuiBgEffectReact = config.Bind("Dear ImGui", "Background Effect Follows Cursor", true,
                 "The background effect reacts to the mouse / VR pointer moving over the menu");
             ImGuiBgEffectStrength = config.Bind("Dear ImGui", "Background Effect Strength", 0.6f,
@@ -526,7 +526,7 @@ namespace CascadeMenu.Menu
                     new AcceptableValueRange<float>(-0.6f, 0.6f)));
             ImGuiPanelSize = config.Bind("Dear ImGui", "Panel Size", 0.85f,
                 new ConfigDescription("Width of the VR panel (meters); the wrist panel is smaller",
-                    new AcceptableValueRange<float>(0.4f, 1.6f)));
+                    new AcceptableValueRange<float>(0.25f, 1.6f)));
             ImGuiVrCompact = config.Bind("Dear ImGui", "Compact VR Panel", true,
                 "In VR, lay the menu out like the PC window (smaller panel, same text size) instead of the big full panel");
             ImGuiWristSpot = config.Bind("Dear ImGui", "Held Wrist Spot", string.Empty,

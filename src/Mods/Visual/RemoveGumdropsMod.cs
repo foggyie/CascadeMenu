@@ -24,7 +24,8 @@ namespace CascadeMenu.Mods.Visual
         private int _where;     // 0 = holiday forest, 1 = every map
         private float _nextScan;
         private bool _forestFound;
-        private string _scenes = string.Empty;
+        private readonly SceneWalker _walker = new SceneWalker();
+        private bool _walkFoundForest;
 
         public RemoveGumdropsMod()
         {
@@ -49,27 +50,23 @@ namespace CascadeMenu.Mods.Visual
 
         public override void Update()
         {
-            if (Time.unscaledTime < _nextScan) return;
-            _nextScan = Time.unscaledTime + 2f;
             try
             {
-                // Walking the whole map is the expensive part: only when the loaded
-                // maps change (a map loaded or unloaded), or now and then.
-                string scenes = LoadedScenes();
-                if (scenes != _scenes || Time.unscaledTime >= _nextFullWalk)
+                // The map is searched a few thousand objects per frame (no hitch),
+                // again whenever a map loads or unloads, and now and then.
+                bool wasBusy = _walker.Busy;
+                if (!wasBusy) _walkFoundForest = false;
+                bool finished = _walker.Tick(Visit, _where == 1);
+                if (finished)
                 {
-                    _scenes = scenes;
-                    _nextFullWalk = Time.unscaledTime + 30f;
+                    _forestFound = _walkFoundForest;
                     _hidden.RemoveAll(go => go == null);
-                    _forestFound = false;
-                    for (int i = 0; i < SceneManager.sceneCount; i++)
-                    {
-                        Scene scene = SceneManager.GetSceneAt(i);
-                        if (!scene.isLoaded) continue;
-                        foreach (GameObject root in scene.GetRootGameObjects()) Walk(root.transform, _where == 1);
-                    }
                 }
-                _combined.Apply(InScope);
+                if (Time.unscaledTime >= _nextScan)
+                {
+                    _nextScan = Time.unscaledTime + 2f;
+                    _combined.Apply(InScope);
+                }
             }
             catch (Exception e)
             {
@@ -77,33 +74,26 @@ namespace CascadeMenu.Mods.Visual
             }
         }
 
-        /// <summary>Walks the scene; inside the forest (or anywhere, for every map) gumdrops are switched off.</summary>
-        private void Walk(Transform t, bool inScope)
+        /// <summary>One object of the walk: inside the forest (or anywhere, for every map) gumdrops are switched off.</summary>
+        private SceneWalker.Visit Visit(Transform t, bool inScope)
         {
-            if (t.name == ForestName)
+            string name = t.name;
+            if (name == ForestName)
             {
                 inScope = true;
-                _forestFound = true;
+                _walkFoundForest = true;
             }
-            if (inScope && IsGumdrop(t.name))
+            if (inScope && IsGumdrop(name))
             {
                 Hide(t.gameObject);
-                return;
+                return new SceneWalker.Visit { Descend = false };
             }
-            for (int i = 0; i < t.childCount; i++) Walk(t.GetChild(i), inScope);
+            return new SceneWalker.Visit { Descend = true, ChildFlag = inScope };
         }
-
-        private float _nextFullWalk;
 
         internal static string LoadedScenes()
         {
-            var b = new System.Text.StringBuilder();
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-            {
-                Scene scene = SceneManager.GetSceneAt(i);
-                if (scene.isLoaded) b.Append(scene.handle).Append(',');
-            }
-            return b.ToString();
+            return SceneWalker.LoadedScenes();
         }
 
         /// <summary>This one object is a gumdrop in scope (parents are checked by the caller).</summary>
@@ -137,8 +127,7 @@ namespace CascadeMenu.Mods.Visual
             foreach (GameObject go in _hidden) if (go != null) go.SetActive(true);
             _hidden.Clear();
             _combined.Restore();
-            _scenes = string.Empty;
-            _nextFullWalk = 0f;
+            _walker.Reset();
         }
 
         private string StatusText()

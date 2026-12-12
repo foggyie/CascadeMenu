@@ -93,6 +93,13 @@ namespace CascadeMenu.ImGuiMenu
         private Vector3 _smoothOrigin;
         private Vector3 _smoothDirection;
         private bool _grabbing;
+
+        // VR resize grip (bottom-right corner): point, hold the trigger, drag.
+        private const float MinPanelSize = 0.25f;
+        private const float GripPixels = 56f;
+        private bool _resizing;
+        private Vector3 _resizeAnchor;   // top-left corner, stays put while resizing
+        private bool _gripHover;
         private Vector3 _grabPosition;
         private Quaternion _grabRotation;
         private bool _wasPressed;
@@ -389,6 +396,7 @@ namespace CascadeMenu.ImGuiMenu
             try
             {
                 _view.Draw(width, height);
+                if (world) DrawResizeGrip(width, height);
             }
             catch (Exception exception)
             {
@@ -1061,7 +1069,7 @@ namespace CascadeMenu.ImGuiMenu
                     if (Mathf.Abs(grow) > 0.3f)
                     {
                         if (_liveSize < 0f) _liveSize = _config.ImGuiPanelSize.Value;
-                        _liveSize = Mathf.Clamp(_liveSize + grow * Time.unscaledDeltaTime * 0.5f, 0.4f, 1.6f);
+                        _liveSize = Mathf.Clamp(_liveSize + grow * Time.unscaledDeltaTime * 0.5f, MinPanelSize, 1.6f);
                         SizePanel(_liveSize * MountSizeFactor * PlayerScale);
                     }
                     t.position = hand.TransformPoint(_grabPosition);
@@ -1073,6 +1081,39 @@ namespace CascadeMenu.ImGuiMenu
             // Clicks land where you aimed: pulling the trigger tips the hand a
             // little, so small drift while pressed is ignored. A bigger move
             // still drags (sliders, drag-to-scroll).
+            // Resize grip: a press that starts on the bottom-right corner resizes
+            // the panel instead of clicking.
+            _gripHover = hit && !_grabbing && pixel.x > width - GripPixels && pixel.y > height - GripPixels;
+            if (!_resizing && hit && click && !_wasPressed && !_grabbing && _gripHover && hand != null)
+            {
+                _resizing = true;
+                _resizeAnchor = t.TransformPoint(new Vector3(-0.5f, 0.5f, 0f));
+                if (_liveSize < 0f) _liveSize = _config.ImGuiPanelSize.Value;
+            }
+            if (_resizing)
+            {
+                if (click)
+                {
+                    ResizeTo(origin, direction);
+                    hit = RayToPanel(t, origin, direction, width, height, out hitWorld, out pixel);
+                }
+                else
+                {
+                    _resizing = false;
+                    if (_liveSize > 0f)
+                    {
+                        _config.ImGuiPanelSize.Value = Mathf.Round(_liveSize * 100f) / 100f;
+                        _liveSize = -1f;
+                    }
+                    if (HeldWristMode) StoreWristPose();
+                }
+                _wasPressed = click;
+                if (hit) io.AddMousePosEvent(pixel.x, pixel.y);
+                io.AddMouseButtonEvent(0, false);
+                if (vr) DrawLaser(origin, hitWorld, hit, true);
+                return;
+            }
+
             bool pressed = hit && click && !_grabbing;
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
             _pendingScroll = 0f;
@@ -1421,7 +1462,7 @@ namespace CascadeMenu.ImGuiMenu
             float k = WristFollow(snap);
             _panel.transform.position = Vector3.Lerp(_panel.transform.position, target, k);
             _panel.transform.rotation = Quaternion.Slerp(_panel.transform.rotation, facing, k);
-            SizePanel(Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * MountSizeFactor * scale);
+            SizePanel(Mathf.Clamp(_config.ImGuiPanelSize.Value, MinPanelSize, 1.6f) * MountSizeFactor * scale);
         }
 
         /// <summary>
@@ -1432,7 +1473,7 @@ namespace CascadeMenu.ImGuiMenu
         /// </summary>
         private void FollowHeldWrist(Transform hand, Vector3 head, float scale, bool snap)
         {
-            float width = Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * MountSizeFactor * scale;
+            float width = Mathf.Clamp(_config.ImGuiPanelSize.Value, MinPanelSize, 1.6f) * MountSizeFactor * scale;
             SizePanel(width);
 
             if (!_hasWristPose && LoadWristPose()) snap = true;
@@ -1469,6 +1510,37 @@ namespace CascadeMenu.ImGuiMenu
             if (snap || smoothing <= 0.01f) return 1f;
             float rate = Mathf.Lerp(40f, 6f, smoothing);
             return 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime);
+        }
+
+        /// <summary>Drag from the grip: the top-left corner stays put, the bottom-right follows the beam.</summary>
+        private void ResizeTo(Vector3 origin, Vector3 direction)
+        {
+            Transform t = _panel.transform;
+            var plane = new Plane(t.forward, _resizeAnchor);
+            float enter;
+            if (!plane.Raycast(new Ray(origin, direction), out enter) || enter <= 0f) return;
+            Vector3 corner = origin + direction * enter;
+            float widthMeters = Vector3.Dot(corner - _resizeAnchor, t.right);
+            float per = Mathf.Max(0.0001f, CompactFactor * MountSizeFactor * PlayerScale);
+            _liveSize = Mathf.Clamp(widthMeters / per, MinPanelSize, 1.6f);
+            SizePanel(_liveSize * MountSizeFactor * PlayerScale);
+            Vector3 scale = t.localScale;
+            t.position = _resizeAnchor + t.right * (scale.x * 0.5f) - t.up * (scale.y * 0.5f);
+        }
+
+        /// <summary>The corner grip, drawn over the menu on the VR panel.</summary>
+        private void DrawResizeGrip(int width, int height)
+        {
+            ImDrawListPtr draw = ImGui.GetForegroundDrawList();
+            bool lit = _resizing || _gripHover;
+            Color accent = ImGuiStyleBuilder.Accent(_config);
+            uint color = ImGuiStyleBuilder.U32(lit ? new Color(accent.r, accent.g, accent.b, 0.95f) : new Color(1f, 1f, 1f, 0.35f));
+            float x = width - 8f, y = height - 8f;
+            for (int i = 0; i < 3; i++)
+            {
+                float d = 12f + i * 12f;
+                draw.AddLine(new NVec2(x - d, y), new NVec2(x, y - d), color, lit ? 3f : 2f);
+            }
         }
 
         /// <summary>Remembers where the panel is relative to the wrist hand (and saves it when you moved it).</summary>
@@ -1527,17 +1599,17 @@ namespace CascadeMenu.ImGuiMenu
             Vector3 position = head.position + forward * (distance * scale) + Vector3.up * (height * scale) + right * (side * scale);
             _panel.transform.position = position;
             _panel.transform.rotation = Quaternion.LookRotation(position - head.position, Vector3.up);
-            SizePanel(Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * scale);
+            SizePanel(Mathf.Clamp(_config.ImGuiPanelSize.Value, MinPanelSize, 1.6f) * scale);
         }
 
         private void UpdatePanel()
         {
             EnsurePanel();
-            if (WristMode && !_grabbing) FollowWrist(false);
+            if (WristMode && !_grabbing && !_resizing) FollowWrist(false);
             else if (!_grabbing && _liveSize < 0f)
             {
                 // Settings → Menu size / Panel size apply right away, not only on reopen.
-                float want = Mathf.Clamp(_config.ImGuiPanelSize.Value, 0.4f, 1.6f) * PlayerScale * _view.OpenScale;
+                float want = Mathf.Clamp(_config.ImGuiPanelSize.Value, MinPanelSize, 1.6f) * PlayerScale * _view.OpenScale;
                 if (Mathf.Abs(_panel.transform.localScale.x - want * CompactFactor) > 0.002f) SizePanel(want);
             }
             if (!_panel.activeSelf) _panel.SetActive(true);

@@ -979,13 +979,14 @@ namespace CascadeMenu.ImGuiMenu
             _childClear = mode != 0;
             if (mode == 0)
             {
-                if (!BackgroundFxOn) return 0;
-                // Solid + an effect: panels go part see-through so the effect
-                // shows behind them; the window itself stays solid.
+                // Solid means solid: the Window opacity slider does not make it see-through.
+                NVec4 solidBg = ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg];
+                solidBg.W = 1f;
                 NVec4 solidChild = ImGui.GetStyle().Colors[(int)ImGuiCol.ChildBg];
-                solidChild.W = Mathf.Min(solidChild.W, 0.45f);
+                // With an effect, panels go part see-through so the effect shows behind them.
+                solidChild.W = BackgroundFxOn ? Mathf.Min(solidChild.W, 0.45f) : 1f;
                 ImGui.PushStyleColor(ImGuiCol.ChildBg, solidChild);
-                ImGui.PushStyleColor(ImGuiCol.WindowBg, ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg]);
+                ImGui.PushStyleColor(ImGuiCol.WindowBg, solidBg);
                 return 2;
             }
             // Child panels (sidebar, cards) go see-through so the glass/picture shows.

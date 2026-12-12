@@ -124,7 +124,7 @@ namespace CascadeMenu.Menu
 
             string[] imguiImages = CascadeBackgroundManager.ListImageNames(config.BackgroundImagePath.Value);
             s.Subheader("Background")
-                .Dropdown("Background", "Solid is the default. Clear is see-through, Frosted is milky glass, Image shows your picture",
+                .Dropdown("Background", "Solid is fully solid (ignores Window opacity). Clear is see-through, Frosted is milky glass (in VR there is nothing behind to blur), Image shows your picture",
                     new[] { "Solid (default)", "Clear", "Frosted glass", "Image" },
                     () => config.ImGuiBackground.Value,
                     index =>
@@ -179,7 +179,7 @@ namespace CascadeMenu.Menu
 
             s.Subheader("Background effect")
                 .Dropdown("Effect", "An animated layer behind the menu (works with every background)",
-                    new[] { "None", "Liquid", "Smoke", "Flow lines", "Particles" },
+                    new[] { "None", "Liquid", "Smoke", "Flow lines", "Particles", "Aurora", "Starfield", "Synthwave grid", "Digital rain", "Bubbles", "Hex pulse" },
                     () => config.ImGuiBgEffect.Value,
                     index => config.ImGuiBgEffect.Value = index)
                 .Toggle("Follows cursor", "The effect reacts when the mouse or VR pointer moves over the menu",
@@ -318,8 +318,8 @@ namespace CascadeMenu.Menu
                     value => Mathf.Abs(value) < 0.01f ? "Center" : (value < 0f ? "Left " : "Right ") + Mathf.Abs(value).ToString("0.00") + " m")
                 .Button("Reopen panel here", "Move the VR panel to the spot set above, now", "Place",
                     () => ImGuiMenu.ImGuiBridge.Recenter(), false)
-                .Slider("Panel size", "Width of the VR panel (saved; grip it and push the stick left/right to resize)",
-                    0.4f, 1.6f,
+                .Slider("Panel size", "Width of the VR panel (saved). In VR: drag the grip in its bottom-right corner, or grip it and push the stick left/right",
+                    0.25f, 1.6f,
                     () => config.ImGuiPanelSize.Value,
                     value => config.ImGuiPanelSize.Value = value,
                     value => value.ToString("0.00") + " m")
