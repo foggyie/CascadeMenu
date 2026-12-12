@@ -903,8 +903,10 @@ namespace CascadeMenu.Menu
             GunMaxDistance = config.Bind(
                 "GunLib",
                 "Max Distance",
-                30f,
-                new ConfigDescription("Maximum aim distance in metres", new AcceptableValueRange<float>(3f, 80f)));
+                300f,
+                new ConfigDescription("Maximum aim distance in metres", new AcceptableValueRange<float>(3f, 1000f)));
+            // The old 80 m cap: a saved value at the old default becomes the new long range.
+            if (Mathf.Abs(GunMaxDistance.Value - 30f) < 0.01f) GunMaxDistance.Value = 300f;
 
             // -----------------------------------------------------------------
             // Placement: the menu spawns as a world object in front of the head.
@@ -1299,7 +1301,7 @@ namespace CascadeMenu.Menu
             GunBeamWidth.Value = 0.006f;
             GunRingColor.Value = "#4DB2FF";
             GunRingSize.Value = 0.38f;
-            GunMaxDistance.Value = 30f;
+            GunMaxDistance.Value = 300f;
             MenuHeight.Value = 1.25f;
             MenuRaiseAbove.Value = 1.8f;
             MenuReanchorDistance.Value = 100f;

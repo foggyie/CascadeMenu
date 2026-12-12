@@ -103,8 +103,8 @@ namespace CascadeMenu.Menu
                     () => config.GunRingSize.Value,
                     value => config.GunRingSize.Value = value,
                     value => value.ToString("0.00") + " m")
-                .Slider("Max distance", "Longest aim ray in metres",
-                    3f, 80f,
+                .Slider("Max distance", "Longest aim ray in metres (walls still block it)",
+                    3f, 1000f,
                     () => config.GunMaxDistance.Value,
                     value => config.GunMaxDistance.Value = value,
                     value => value.ToString("0") + " m")
