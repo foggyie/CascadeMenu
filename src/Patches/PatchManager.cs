@@ -63,6 +63,7 @@ namespace CascadeMenu.Patches
             // Hard cap on the game's effect pools so they can never grow unbounded and starve FMOD.
             if (TryPatch(typeof(PoolFloodGuard), "pool flood guard")) installed++;
             if (TryPatch(typeof(SnowballColorPatch), "snowball color")) installed++;
+            if (TryPatch(typeof(StepSplashPatch), "step splashes")) installed++;
             if (TryPatch(typeof(ProjectileColorPatch), "projectile color")) installed++;
             if (TryPatch(typeof(SnowballHeldColorPatch), "held snowball color")) installed++;
             if (TryPatch(typeof(SnowballLaunchColorPatch), "thrown snowball color")) installed++;

@@ -57,6 +57,7 @@ The module tabs now contain real gameplay features: a toggleable hand-link block
 - **Skip Cutscenes** (World, Cutscenes): skips cutscenes the game marks as skippable, now or every time. Only on your game.
 - **Platforms** (Overlays tab, Players): lists everyone in the room with their platform (Steam / PC VR / Quest), read from what each client already reports.
 - **Spotify / Now Playing** (World tab, Media; HUD via the Now Playing overlay): shows the song your PC is playing and pauses / skips it, through Windows' own now-playing info. No Spotify login. Windows only.
+- **World FX: wet streets, light glow, step splashes** (World page, Sky & Weather): rain soaks the ground (darker shiny floors, mirror puddles with ripples, dries slowly after), smoky lit haze around every lamp, droplet orbs and ripple rings wherever a gorilla's hand hits the ground, a "Droplet orbs" rain, and a one-click "Rainy Night (RTX)" look. Screen-space GPU effects (Real shaders), local only.
 - **Too Much Info** (Overlays tab, Performance): one block with FPS, frame time, worst frame, ping, players and region.
 - **Drop Hoverboard** (Movement tab): drops one of your own free hoverboards in front of you. Capped by the game at two boards per player.
 - **Block Gun** (World tab, Shared Blocks): hold grip to aim, pull the trigger and a block from the shelves drops where the beam hits. Only works as the room host (the host checks your hand is near the block)

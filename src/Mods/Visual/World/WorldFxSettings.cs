@@ -83,6 +83,13 @@ namespace CascadeMenu.Mods.Visual.World
         public float WeatherVolume = 0.6f;
         public bool IndoorMuffle = true;
 
+        // ---- Step splashes ------------------------------------------------
+        public bool StepSplashes = true;      // droplets fly up where hands hit the ground
+        public int SplashWhen = 0;            // 0 every step, 1 only when wet (rain)
+        public bool SplashEveryone = true;    // other gorillas' steps splash too
+        public float SplashSize = 1f;
+        public bool SplashRipples = true;
+
         // ---- Lightning ------------------------------------------------------
         public bool LightningEnabled = false;
         public float LightningInterval = 9f;

@@ -20,6 +20,7 @@ namespace CascadeMenu.Mods.Visual.World
         private readonly WorldGrade _grade = new WorldGrade();
         private readonly WorldWeather _weather = new WorldWeather();
         private readonly WorldLightning _lightning = new WorldLightning();
+        private readonly WorldSteps _steps = new WorldSteps();
 
         internal WorldTime Clock { get { return _time; } }
         internal WorldLightning Lightning { get { return _lightning; } }
@@ -50,6 +51,7 @@ namespace CascadeMenu.Mods.Visual.World
             WorldFxSettings s = WorldFx.S;
             Guard("weather", () => _weather.Update(s, true));
             Guard("lightning", () => _lightning.Update(s, true));
+            Guard("splashes", () => _steps.Update(s, true));
             _grade.FlashStops = s.PostEnabled ? _lightning.Flash * Mathf.Max(0f, s.FlashStrength) * 1.4f : 0f;
             Guard("shaders", () => _grade.Update(s));
             Guard("fog", () => _look.Update(s));
@@ -58,6 +60,8 @@ namespace CascadeMenu.Mods.Visual.World
         public override void OnDisable()
         {
             Guard("restore lightning", () => _lightning.Destroy());
+            WorldSteps.Listening = false;
+            Guard("restore splashes", () => _steps.Destroy());
             Guard("restore weather", () => _weather.Restore());
             _grade.FlashStops = 0f;
             Guard("restore shaders", () => _grade.Destroy());
@@ -115,6 +119,7 @@ namespace CascadeMenu.Mods.Visual.World
                 text += " · " + mod._weather.ParticleCount + " drops" + (mod._weather.Covered ? " (covered)" : string.Empty);
             }
             if (WorldFx.S.LightningEnabled) text += " · " + mod._lightning.Strikes + " strikes";
+            if (WorldFx.S.StepSplashes) text += " · " + mod._steps.Splashes + " splashes";
             return text;
         }
     }
@@ -125,8 +130,12 @@ namespace CascadeMenu.Mods.Visual.World
         internal static readonly string[] Names =
         {
             "Vibrant Day", "Golden Hour", "Stormy Night", "Snowy Morning",
-            "Foggy Forest", "Neon Dream", "Cinematic", "Moody", "Cherry Blossom", "Autumn", "Frosted Dusk"
+            "Foggy Forest", "Neon Dream", "Cinematic", "Moody", "Cherry Blossom", "Autumn", "Frosted Dusk",
+            "Rainy Night (RTX)"
         };
+
+        /// <summary>Index of the Rainy Night preset (the World page button uses it).</summary>
+        internal const int RainyNight = 11;
 
         internal static readonly string[] Descriptions =
         {
@@ -140,7 +149,8 @@ namespace CascadeMenu.Mods.Visual.World
             "Dark, cold and contrasty",
             "Pink petals drifting on a soft spring day",
             "Falling leaves and a warm, hazy afternoon",
-            "Orange dusk sky over deep blue-purple snow, crisp and saturated"
+            "Orange dusk sky over deep blue-purple snow, crisp and saturated",
+            "Night rain: wet mirror streets, smoky glowing lights, splashing steps, RTX shaders"
         };
 
         internal static void Apply(int index)
@@ -247,6 +257,27 @@ namespace CascadeMenu.Mods.Visual.World
                     {
                         CascadeMenu.Mods.Visual.Shaders.PostShadersMod.SetOn(true);
                         CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.ChoosePreset(1);
+                    }
+                    break;
+                case 11: // Rainy Night (RTX): GTA-style wet night streets
+                    Time(s, 21.5f);
+                    s.Vibrance = 35f; s.Contrast = 18f; s.Exposure = -0.1f; s.Temperature = -12f;
+                    s.FogEnabled = true; s.FogStyle = 1; s.FogColor = new Color(0.18f, 0.2f, 0.28f, 1f);
+                    s.FogDensity = 0.35f; s.FogDistance = 90f;
+                    s.WeatherEnabled = true; s.WeatherType = 0; s.WeatherIntensity = 1.2f;
+                    s.WindStrength = 1.5f; s.WindAngle = 40f; s.HideGameRain = true;
+                    s.StepSplashes = true; s.SplashWhen = 0; s.SplashEveryone = true; s.SplashRipples = true;
+                    s.Vignette = true; s.VignetteIntensity = 0.3f;
+                    if (CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance != null &&
+                        CascadeMenu.Mods.Visual.Shaders.PostShaders.Shader != null)
+                    {
+                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.SetOn(true);
+                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.ChoosePreset(7);
+                        var look = CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.Look;
+                        look.LightGlow = 0.6f; look.LightSmoke = 0.65f;
+                        look.WetInRain = true; look.Puddles = 0.7f; look.Ripples = true;
+                        look.SunRays = 0f; look.Clouds = 0.7f;
+                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.SaveNow();
                     }
                     break;
             }

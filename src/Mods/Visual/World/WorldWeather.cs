@@ -29,6 +29,7 @@ namespace CascadeMenu.Mods.Visual.World
             public bool Spin;
             public int Sound;         // 0 none, 1 rain bed, 2 wind bed
             public float SoundLevel;
+            public bool Orb;          // round glassy droplets instead of soft dots
         }
 
         private static readonly Kind[] Kinds =
@@ -49,6 +50,8 @@ namespace CascadeMenu.Mods.Visual.World
                 Color = new Color(1f, 0.72f, 0.82f, 1f), Noise = 1f, Settle = true, Spin = true, Sound = 2, SoundLevel = 0.15f },
             new Kind { Name = "Autumn leaves", Streak = false, Rate = 110f, Speed = 1.1f, Size = 0.11f,
                 Color = new Color(0.95f, 0.55f, 0.18f, 1f), Noise = 1.2f, Settle = true, Spin = true, Sound = 2, SoundLevel = 0.25f },
+            new Kind { Name = "Droplet orbs", Streak = false, Rate = 750f, Speed = 6.5f, Size = 0.045f,
+                Color = new Color(0.84f, 0.92f, 1f, 0.9f), Splash = true, Sound = 1, SoundLevel = 0.75f, Orb = true },
         };
 
         internal static readonly string[] KindNames = BuildNames();
@@ -292,6 +295,8 @@ namespace CascadeMenu.Mods.Visual.World
             var rotation = _main.rotationOverLifetime;
             rotation.enabled = kind.Spin;
             if (kind.Spin) rotation.z = new ParticleSystem.MinMaxCurve(-2.5f, 2.5f);
+
+            if (_mainMat != null) _mainMat.mainTexture = kind.Orb ? WorldSteps.DropletTexture() : ModKit.SoftCircleTexture();
 
             var renderer = _root.GetComponent<ParticleSystemRenderer>();
             if (kind.Streak)
