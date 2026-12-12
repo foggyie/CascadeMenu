@@ -54,8 +54,11 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<bool> ImGuiBgEffectReact;
         public readonly ConfigEntry<float> ImGuiBgEffectStrength;
         public readonly ConfigEntry<float> ImGuiBgEffectSpeed;
+        public readonly ConfigEntry<bool> ImGuiBgEffectCycle;
         public readonly ConfigEntry<int> ImGuiWristHand;
         public readonly ConfigEntry<float> ImGuiWristSmoothing;
+        public readonly ConfigEntry<bool> ImGuiVrCompact;
+        public readonly ConfigEntry<string> ImGuiWristSpot;
         public readonly ConfigEntry<float> ImGuiGlassBlur;
         public readonly ConfigEntry<float> ImGuiGlassTint;
         public readonly ConfigEntry<bool> ImGuiGlassFlip;
@@ -401,13 +404,15 @@ namespace CascadeMenu.Menu
                 new ConfigDescription("How frosted the background image is: 0 = sharp, 1 = heavily frosted",
                     new AcceptableValueRange<float>(0f, 1f)));
             ImGuiBgEffect = config.Bind("Dear ImGui", "Background Effect", 0,
-                new ConfigDescription("Animated layer behind the menu: 0 = None, 1 = Liquid, 2 = Smoke, 3 = Flow lines, 4 = Particles",
-                    new AcceptableValueRange<int>(0, 4)));
+                new ConfigDescription("Animated layer behind the menu: 0 = None, 1 = Liquid, 2 = Smoke, 3 = Flow lines, 4 = Particles, 5 = Aurora, 6 = Starfield, 7 = Synthwave grid, 8 = Digital rain, 9 = Bubbles, 10 = Hex pulse",
+                    new AcceptableValueRange<int>(0, 10)));
             ImGuiBgEffectReact = config.Bind("Dear ImGui", "Background Effect Follows Cursor", true,
                 "The background effect reacts to the mouse / VR pointer moving over the menu");
             ImGuiBgEffectStrength = config.Bind("Dear ImGui", "Background Effect Strength", 0.6f,
                 new ConfigDescription("How visible the background effect is",
                     new AcceptableValueRange<float>(0.1f, 1f)));
+            ImGuiBgEffectCycle = config.Bind("Dear ImGui", "Background Effect Cycle", false,
+                "Moves through every background effect on its own, one every 20 seconds");
             ImGuiBgEffectSpeed = config.Bind("Dear ImGui", "Background Effect Speed", 1f,
                 new ConfigDescription("How fast the background effect moves",
                     new AcceptableValueRange<float>(0.2f, 3f)));
@@ -524,7 +529,11 @@ namespace CascadeMenu.Menu
                     new AcceptableValueRange<float>(-0.6f, 0.6f)));
             ImGuiPanelSize = config.Bind("Dear ImGui", "Panel Size", 0.85f,
                 new ConfigDescription("Width of the VR panel (meters); the wrist panel is smaller",
-                    new AcceptableValueRange<float>(0.4f, 1.6f)));
+                    new AcceptableValueRange<float>(0.25f, 1.6f)));
+            ImGuiVrCompact = config.Bind("Dear ImGui", "Compact VR Panel", true,
+                "In VR, lay the menu out like the PC window (smaller panel, same text size) instead of the big full panel");
+            ImGuiWristSpot = config.Bind("Dear ImGui", "Held Wrist Spot", string.Empty,
+                "Where you last put the held wrist panel, relative to the hand (saved automatically)");
             ImGuiWristSmoothing = config.Bind("Dear ImGui", "Wrist Smoothing", 0.5f,
                 new ConfigDescription("How smoothly the wrist panel follows your hand: 0 = locked, 1 = very smooth",
                     new AcceptableValueRange<float>(0f, 1f)));
@@ -897,8 +906,10 @@ namespace CascadeMenu.Menu
             GunMaxDistance = config.Bind(
                 "GunLib",
                 "Max Distance",
-                30f,
-                new ConfigDescription("Maximum aim distance in metres", new AcceptableValueRange<float>(3f, 80f)));
+                300f,
+                new ConfigDescription("Maximum aim distance in metres", new AcceptableValueRange<float>(3f, 1000f)));
+            // The old 80 m cap: a saved value at the old default becomes the new long range.
+            if (Mathf.Abs(GunMaxDistance.Value - 30f) < 0.01f) GunMaxDistance.Value = 300f;
 
             // -----------------------------------------------------------------
             // Placement: the menu spawns as a world object in front of the head.
@@ -1293,7 +1304,7 @@ namespace CascadeMenu.Menu
             GunBeamWidth.Value = 0.006f;
             GunRingColor.Value = "#4DB2FF";
             GunRingSize.Value = 0.38f;
-            GunMaxDistance.Value = 30f;
+            GunMaxDistance.Value = 300f;
             MenuHeight.Value = 1.25f;
             MenuRaiseAbove.Value = 1.8f;
             MenuReanchorDistance.Value = 100f;

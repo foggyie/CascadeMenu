@@ -47,7 +47,7 @@ namespace CascadeMenu.Mods.Core
 
         public ExampleSpeedBoostMod()
         {
-            Name = "Example Speed Boost";
+            Name = "Simple Speed Boost";
             isToggle = true;
 
             AddSetting(ModSetting.Slider(
@@ -94,7 +94,7 @@ namespace CascadeMenu.Mods.Core
     {
         public ExampleCustomHudMod()
         {
-            Name = "Example Telemetry HUD";
+            Name = "Telemetry HUD";
             // Choose from: WindowCard, Capsule, GaugeWindow, KeyCap, TerminalWindow
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.35f, 0.90f, 1f, 1f);

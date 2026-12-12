@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using CascadeMenu.Mods.Core;
 using CascadeMenu.Mods.Fun;
 using CascadeMenu.Mods.Player;
+using CascadeMenu.UI;
 
 namespace CascadeMenu.Menu.Skins
 {
@@ -34,9 +35,29 @@ namespace CascadeMenu.Menu.Skins
         private const int RowScale = 4;
         private const int RowStep = 40;
 
-        private static readonly string[] TabNames = { "MOVEMENT", "VISUAL", "FUN", "CLIENT", "ROOM", "PLAYER", "SETTINGS" };
-        private const int RoomTab = 4;
-        private const int SettingsTab = 6;
+        // Main tabs come from SimpleTabs, so every menu style shows the same ones.
+        private static readonly string[] TabNames = BuildTabNames();
+        private static int RoomTab { get { return IndexOf("Room"); } }
+        private static int SettingsTab { get { return IndexOf("Settings"); } }
+        private static int EnabledTab { get { return IndexOf("Enabled"); } }
+        // Search is Wave's own last tab, after the shared ones.
+        private static int SearchTab { get { return TabNames.Length - 1; } }
+
+        private static string[] BuildTabNames()
+        {
+            string[] names = SimpleTabs.TabNames();
+            var upper = new string[names.Length + 1];
+            for (int i = 0; i < names.Length; i++) upper[i] = names[i].ToUpperInvariant();
+            upper[names.Length] = "SEARCH";
+            return upper;
+        }
+
+        private static int IndexOf(string name)
+        {
+            for (int i = 0; i < SimpleTabs.Tabs.Length; i++)
+                if (string.Equals(SimpleTabs.Tabs[i].Name, name, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
 
         private static readonly Color32 White = new Color32(240, 240, 240, 255);
         private static readonly Color32 Grey = new Color32(176, 176, 180, 255);
@@ -51,6 +72,9 @@ namespace CascadeMenu.Menu.Skins
             public string Tag;
             public int TagKind; // 0 none, 1 on (blue), 2 off (red), 3 info (cyan)
             public Action Click;
+            public Action Dec;      // "<" on a value line
+            public Action Inc;      // ">" on a value line
+            public bool Header;     // a section title
         }
 
         private sealed class Hit
@@ -63,6 +87,13 @@ namespace CascadeMenu.Menu.Skins
         private CascadeMenuBehaviour _menu;
         private MenuConfig _config;
         private bool _open;
+        private string _query = string.Empty;
+        private string _searchKey;
+        private Func<Texture> _image;        // live picture on this view (ESP preview)
+        private Action<float> _imageDrag;
+        private GameObject _imageQuad;
+        private Material _imageMaterial;
+        private bool _turning;
 
         // Picture
         private WavePixels _pixels;
@@ -78,6 +109,7 @@ namespace CascadeMenu.Menu.Skins
         // Navigation
         private int _tab;
         private int _sub;
+        private int _subFirst;
         private int _page;
         private int _hover = -1;
         private int _flash = -1;
@@ -138,6 +170,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 if (_panel != null) _panel.SetActive(false);
                 if (_laser != null) _laser.enabled = false;
+                if (_imageQuad != null) _imageQuad.SetActive(false);
                 _grabbing = false;
                 _dragging = false;
                 RestoreCursor();
@@ -177,7 +210,13 @@ namespace CascadeMenu.Menu.Skins
                     Follow();
                     Pointer();
                 }
+                if (_tab == SearchTab)
+                {
+                    if (MenuSearch.ReadKeyboard(ref _query)) { _page = 0; _dirty = true; }
+                }
+                else MenuSearch.Discard();
                 Refresh();
+                UpdateImage(screen);
             }
             catch (Exception exception)
             {
@@ -187,7 +226,7 @@ namespace CascadeMenu.Menu.Skins
 
         private static float PlayerScale
         {
-            get { return GorillaLocomotion.GTPlayer.Instance != null ? GorillaLocomotion.GTPlayer.Instance.scale : 1f; }
+            get { return MenuAnchor.PlayerScale; }
         }
 
         private static Transform Anchor
@@ -260,7 +299,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 hand = left ? GorillaTagger.Instance.leftHandTransform : GorillaTagger.Instance.rightHandTransform;
                 if (hand == null) return;
-                Vector3 rawOrigin = hand.position + hand.forward * 0.04f;
+                Vector3 rawOrigin = hand.position + hand.forward * (0.04f * PlayerScale);
                 float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
                 if (!_hasSmooth)
                 {
@@ -333,7 +372,7 @@ namespace CascadeMenu.Menu.Skins
             _down = click;
             if (HoverAndClick(onPanel && !_grabbing, pixel, pressed)) Buzz(left, 0.3f);
 
-            if (vr) DrawLaser(origin, onPanel ? hitWorld : origin + direction * 0.6f, onPanel, click || _grabbing);
+            if (vr) DrawLaser(origin, onPanel ? hitWorld : origin + direction * (0.6f * PlayerScale), onPanel, click || _grabbing);
             else if (_laser != null) _laser.enabled = false;
         }
 
@@ -417,6 +456,18 @@ namespace CascadeMenu.Menu.Skins
             bool pressed = click && !_down;
             _down = click;
 
+            // Drag on the live picture beside the menu: turn around the gorilla.
+            if (_image != null && _imageDrag != null)
+            {
+                if (pressed && ImageRect().Contains(at)) _turning = true;
+                if (!click) _turning = false;
+                if (_turning)
+                {
+                    _imageDrag(mouse.delta.ReadValue().x);
+                    return;
+                }
+            }
+
             if (_dragging)
             {
                 if (!click) _dragging = false;
@@ -445,6 +496,12 @@ namespace CascadeMenu.Menu.Skins
             if (Event.current == null || Event.current.type != EventType.Repaint) return;
             GUI.depth = -9000;
             GUI.DrawTexture(ScreenRect(), _pixels.Texture, ScaleMode.StretchToFill, true);
+            if (_image != null)
+            {
+                Texture texture = null;
+                try { texture = _image(); } catch { }
+                if (texture != null) GUI.DrawTexture(ImageRect(), texture, ScaleMode.StretchToFill, false);
+            }
         }
 
         private void FreeCursor()
@@ -529,99 +586,206 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         // Content
         // -----------------------------------------------------------------
+        // The same pages as Dear ImGui and the macOS window, rebuilt now and then
+        // (rows read their values live, so only new players need a rebuild).
+        private List<CascadePage> _pages;
+        private float _pagesAt = -100f;
+        private readonly List<PageLine> _lines = new List<PageLine>();
+        private string _linesKey;
+        private const string WaveSubTab = "WAVE";
+
+        private List<CascadePage> Pages()
+        {
+            float every = _tab == RoomTab || _tab == EnabledTab ? 3f : 30f;
+            if (_pages == null || Time.unscaledTime - _pagesAt > every)
+            {
+                try
+                {
+                    _pages = _menu.BuildPagesForImGui();
+                    // Wave always shows the main tabs, even with Simple tabs off elsewhere.
+                    if (!_config.SimpleTabs.Value) SimpleTabs.Apply(_pages);
+                }
+                catch (Exception exception) { Plugin.Log?.LogWarning("Wave pages: " + exception.Message); }
+                _pagesAt = Time.unscaledTime;
+                _linesKey = null;
+            }
+            return _pages;
+        }
+
+        private CascadePage CurrentPage()
+        {
+            return PageLines.TabPage(Pages(), _tab);
+        }
+
+        /// <summary>Sub-tabs: the page's own, exactly as in Dear ImGui (Settings starts with WAVE).</summary>
         private List<string> SubTabs()
         {
-            var list = new List<string>();
-            if (_tab == RoomTab || _tab == SettingsTab) return list;
-            // Same tab map as every other menu style (SimpleTabs).
-            foreach (string category in SimpleTabs.Tabs[_tab].Categories)
-            {
-                if (ModRegistry.CountIn(category) > 0) list.Add(category);
-            }
-            foreach (string category in ModRegistry.Categories())
-            {
-                if (list.Contains(category) || SimpleTabs.TabOfCategory(category) != _tab) continue;
-                if (ModRegistry.CountIn(category) > 0) list.Add(category);
-            }
-            return list;
+            if (_tab == SearchTab) return new List<string>();
+            List<string> groups = PageLines.Groups(CurrentPage());
+            if (_tab == SettingsTab) groups.Insert(0, WaveSubTab);
+            return groups;
         }
 
         private void BuildEntries(List<string> subTabs)
         {
             _entries.Clear();
-            if (_tab == SettingsTab) BuildSettings();
-            else if (_tab == RoomTab) BuildRoom();
-            else if (subTabs.Count > 0)
+            _image = null;
+            _imageDrag = null;
+            if (_tab == SearchTab)
             {
-                string category = subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)];
-                foreach (KeyValuePair<string, List<Mod>> group in ModRegistry.OrderedIn(category))
+                BuildSearch();
+                return;
+            }
+            string group = subTabs.Count > 0 ? subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)] : null;
+            if (_tab == SettingsTab && group == WaveSubTab)
+            {
+                BuildSettings();
+                return;
+            }
+            if (_tab == RoomTab) BuildRoom();
+
+            CascadePage page = CurrentPage();
+            if (page == null)
+            {
+                _entries.Add(new Entry { Label = "OPEN IN MACOS MENU", Click = () => _menu.SetMenuStyle(0) });
+                return;
+            }
+            string key = _tab + "|" + (group ?? "*") + "|" + page.GetHashCode();
+            if (key != _linesKey)
+            {
+                _linesKey = key;
+                _lines.Clear();
+                PageLines.Build(page, group, _lines);
+            }
+            foreach (PageLine line in _lines)
+            {
+                if (line.Kind == LineKind.Image)
                 {
-                    foreach (Mod mod in group.Value) AddMod(mod);
+                    // Pictures are shown beside the menu, not as a line.
+                    if (_image == null) { _image = line.Image; _imageDrag = line.Drag; }
+                    continue;
+                }
+                _entries.Add(ToEntry(line));
+            }
+        }
+
+        /// <summary>SEARCH tab: every matching mod and setting, from every page.</summary>
+        private void BuildSearch()
+        {
+            string q = _query.Trim();
+            if (q.Length == 0) return;
+            string key = "search|" + q + "|" + _pagesAt;
+            if (key != _searchKey)
+            {
+                _searchKey = key;
+                _linesKey = null;
+                _lines.Clear();
+                MenuSearch.Find(Pages(), q, _lines);
+                key = "search|" + q + "|" + _pagesAt; // Pages() may have rebuilt
+                _searchKey = key;
+            }
+            foreach (PageLine line in _lines) _entries.Add(ToEntry(line));
+            if (_entries.Count == 0) _entries.Add(new Entry { Label = "NO MATCHES FOR " + q.ToUpperInvariant() });
+        }
+
+        /// <summary>Shows the page's live picture beside the menu (VR: a panel on its right; PC: next to it).</summary>
+        private void UpdateImage(bool screen)
+        {
+            Texture texture = null;
+            if (_image != null)
+            {
+                try { texture = _image(); } catch { texture = null; }
+            }
+            if (screen || texture == null || _panel == null)
+            {
+                if (_imageQuad != null && _imageQuad.activeSelf) _imageQuad.SetActive(false);
+                return;
+            }
+            if (_imageQuad == null)
+            {
+                _imageQuad = new GameObject("CascadeWaveImage");
+                _imageQuad.transform.SetParent(_panel.transform, false);
+                _imageQuad.AddComponent<MeshFilter>().sharedMesh = _mesh;
+                var renderer = _imageQuad.AddComponent<MeshRenderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                _imageMaterial = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3101 };
+                renderer.sharedMaterial = _imageMaterial;
+            }
+            if (_imageMaterial.mainTexture != texture) _imageMaterial.mainTexture = texture;
+            // Same height as 60% of the menu, keeping the picture's shape, just right of it.
+            float ly = 0.6f;
+            float lx = ly * TexH / (float)TexW * (texture.width / (float)Mathf.Max(1, texture.height));
+            _imageQuad.transform.localScale = new Vector3(lx, ly, 1f);
+            _imageQuad.transform.localPosition = new Vector3(0.5f + lx * 0.5f + 0.02f, 0.05f, 0f);
+            _imageQuad.transform.localRotation = Quaternion.identity;
+            if (!_imageQuad.activeSelf) _imageQuad.SetActive(true);
+        }
+
+        /// <summary>PC: where the live picture sits, right of the menu.</summary>
+        private Rect ImageRect()
+        {
+            Rect menu = ScreenRect();
+            float h = menu.height * 0.6f;
+            float w = h * EspPreview.Aspect;
+            return new Rect(menu.xMax + 8f, menu.y + menu.height * 0.15f, w, h);
+        }
+
+        private static Entry ToEntry(PageLine line)
+        {
+            var entry = new Entry { Label = line.Label, Click = line.Click, Dec = line.Dec, Inc = line.Inc };
+            switch (line.Kind)
+            {
+                case LineKind.Header:
+                    entry.Header = true;
+                    entry.Click = null;
+                    break;
+                case LineKind.On:
+                case LineKind.Off:
+                    bool on = line.On;
+                    entry.Tag = on ? "[ON]" : "[OFF]";
+                    entry.TagKind = on ? 1 : 2;
+                    break;
+                case LineKind.Action:
+                {
+                    string text = line.ValueText;
+                    entry.Tag = string.IsNullOrEmpty(text) ? null : "[" + text + "]";
+                    entry.TagKind = 3;
+                    break;
+                }
+                default:
+                {
+                    string text = line.ValueText;
+                    entry.Tag = string.IsNullOrEmpty(text) ? null : text;
+                    entry.TagKind = 3;
+                    break;
                 }
             }
+            return entry;
         }
 
-        private void AddMod(Mod mod)
-        {
-            if (mod == null) return;
-            Mod captured = mod;
-            if (mod.isToggle)
-            {
-                bool on = mod.Enabled;
-                _entries.Add(new Entry
-                {
-                    Label = mod.Name,
-                    Tag = on ? "[ON]" : "[OFF]",
-                    TagKind = on ? 1 : 2,
-                    Click = () => ModRegistry.SetEffect(captured, !captured.Enabled)
-                });
-            }
-            else
-            {
-                _entries.Add(new Entry
-                {
-                    Label = mod.Name,
-                    Click = () => captured.Execute()
-                });
-            }
-        }
-
+        /// <summary>Quick room controls on top of the Room page.</summary>
         private void BuildRoom()
         {
             NetworkSystem net = NetworkSystem.Instance;
             bool inRoom = net != null && net.InRoom;
             _entries.Add(new Entry { Label = "ROOM:", Tag = inRoom ? FunActions.RoomName() : "NOT IN A ROOM", TagKind = 3 });
-            if (inRoom)
+            if (!inRoom) return;
+            _entries.Add(new Entry { Label = "DISCONNECT", Click = () => net.ReturnToSinglePlayer() });
+            _entries.Add(new Entry
             {
-                _entries.Add(new Entry { Label = "DISCONNECT", Click = () => net.ReturnToSinglePlayer() });
-                _entries.Add(new Entry
+                Label = "TOGGLE MUTE",
+                Tag = _muteAll ? "[ON]" : "[OFF]",
+                TagKind = _muteAll ? 1 : 2,
+                Click = () =>
                 {
-                    Label = "TOGGLE MUTE",
-                    Tag = _muteAll ? "[ON]" : "[OFF]",
-                    TagKind = _muteAll ? 1 : 2,
-                    Click = () =>
-                    {
-                        _muteAll = !_muteAll;
-                        FunActions.MuteAll(_muteAll);
-                    }
-                });
-            }
-            NetPlayer me = PlayerActions.LocalPlayer();
-            foreach (NetPlayer player in PlayerActions.GetPlayers())
-            {
-                if (player == null || (me != null && player.UserId == me.UserId)) continue;
-                NetPlayer captured = player;
-                bool muted = PlayerActions.IsMuted(player.UserId);
-                _entries.Add(new Entry
-                {
-                    Label = PlayerActions.SafeName(player),
-                    Tag = muted ? "[MUTED]" : "[MUTE]",
-                    TagKind = muted ? 2 : 3,
-                    Click = () => PlayerActions.ToggleMute(captured)
-                });
-            }
+                    _muteAll = !_muteAll;
+                    FunActions.MuteAll(_muteAll);
+                }
+            });
         }
 
+        /// <summary>Settings → WAVE: options of this menu style itself.</summary>
         private void BuildSettings()
         {
             _entries.Add(new Entry { Label = "SWITCH TO MACOS WINDOW", Click = () => _menu.SetMenuStyle(0) });
@@ -645,23 +809,16 @@ namespace CascadeMenu.Menu.Skins
                 TagKind = _config.WaveBackdrop.Value ? 1 : 2,
                 Click = () => _config.WaveBackdrop.Value = !_config.WaveBackdrop.Value
             });
-            string size = "[" + _config.WaveSize.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "M]";
-            _entries.Add(new Entry { Label = "BIGGER", Tag = size, TagKind = 3, Click = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f) });
-            _entries.Add(new Entry { Label = "SMALLER", Tag = size, TagKind = 3, Click = () => _config.WaveSize.Value = Mathf.Max(0.4f, _config.WaveSize.Value - 0.1f) });
-            _entries.Add(new Entry { Label = "RECENTER", Click = Place });
-            bool joins = _config.NotifyJoins.Value;
             _entries.Add(new Entry
             {
-                Label = "NOTIFICATIONS",
-                Tag = joins ? "[ON]" : "[OFF]",
-                TagKind = joins ? 1 : 2,
-                Click = () =>
-                {
-                    bool next = !_config.NotifyJoins.Value;
-                    _config.NotifyJoins.Value = next;
-                    _config.NotifyLeaves.Value = next;
-                }
+                Label = "SIZE",
+                Tag = _config.WaveSize.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "M",
+                TagKind = 3,
+                Dec = () => _config.WaveSize.Value = Mathf.Max(0.4f, _config.WaveSize.Value - 0.1f),
+                Inc = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f),
+                Click = () => _config.WaveSize.Value = Mathf.Min(1.8f, _config.WaveSize.Value + 0.1f)
             });
+            _entries.Add(new Entry { Label = "RECENTER", Click = Place });
             _entries.Add(new Entry { Label = "SAVE SETTINGS", Click = () => _menu.SaveAllSettings() });
             _entries.Add(new Entry { Label = "TURN ALL MODS OFF", Click = ModRegistry.DisableAll });
         }
@@ -682,7 +839,8 @@ namespace CascadeMenu.Menu.Skins
             BuildEntries(subTabs);
             var sig = new StringBuilder(256);
             sig.Append(_tab).Append('|').Append(_sub).Append('|').Append(_page).Append('|').Append(_hover).Append('|').Append(_flash)
-               .Append('|').Append(_config.WaveBackdrop.Value);
+               .Append('|').Append(_config.WaveBackdrop.Value).Append('|').Append(_query)
+               .Append('|').Append(NetworkSystem.Instance != null && NetworkSystem.Instance.InRoom);
             for (int i = 0; i < _entries.Count; i++) sig.Append('|').Append(_entries[i].Label).Append(_entries[i].Tag);
             string signature = sig.ToString();
             if (!_dirty && signature == _signature) return;
@@ -714,6 +872,18 @@ namespace CascadeMenu.Menu.Skins
             px.Text("X", cx, 30, 5, _hover == closeId ? Red : Grey);
             _hits.Add(new Hit { Box = new RectInt(cx - 14, 16, 58, 64), Id = closeId, Click = () => SetOpen(false) });
 
+            // Disconnect: leave the lobby from any tab.
+            NetworkSystem net = NetworkSystem.Instance;
+            if (net != null && net.InRoom)
+            {
+                const int leaveId = 9001;
+                string leave = "[DISCONNECT]";
+                int lw = WavePixels.TextWidth(leave, 3);
+                int lx = cx - 40 - lw;
+                px.Text(leave, lx, 38, 3, _hover == leaveId ? Red : new Color32(255, 140, 140, 255));
+                _hits.Add(new Hit { Box = new RectInt(lx - 10, 24, lw + 20, 46), Id = leaveId, Click = () => net.ReturnToSinglePlayer() });
+            }
+
             // Tabs down the left.
             int y = 118;
             int tabStep = 7 * TabScale + 14;
@@ -736,6 +906,7 @@ namespace CascadeMenu.Menu.Skins
                         {
                             _tab = tab;
                             _sub = 0;
+                            _subFirst = 0;
                             _page = 0;
                         }
                     }
@@ -747,21 +918,60 @@ namespace CascadeMenu.Menu.Skins
             int rx = Margin + tabW + 34;
             int right = TexW - Margin;
             int top = 118;
+            if (_tab == SearchTab) top = DrawKeyboard(px, rx, right, top);
             if (subTabs.Count > 1)
             {
-                int sx = rx;
+                // A window of sub-tabs around the chosen one; < > step through the rest.
+                const int prevSubId = 290, nextSubId = 291;
+                int arrowW = WavePixels.TextWidth("<", 3) + 24;
+                int[] widths = new int[subTabs.Count];
+                string[] texts = new string[subTabs.Count];
                 for (int i = 0; i < subTabs.Count; i++)
                 {
+                    string name = PageLines.Clean(subTabs[i]).ToUpperInvariant();
+                    texts[i] = i == _sub ? "[" + name + "]" : name;
+                    widths[i] = WavePixels.TextWidth(texts[i], 3);
+                }
+                int room = right - rx - arrowW * 2;
+                if (_subFirst > _sub) _subFirst = _sub;
+                while (true)
+                {
+                    int used = 0, last = _subFirst - 1;
+                    for (int i = _subFirst; i < subTabs.Count; i++)
+                    {
+                        if (used + widths[i] > room && i > _subFirst) break;
+                        used += widths[i] + 30;
+                        last = i;
+                    }
+                    if (_sub <= last || _subFirst >= _sub) break;
+                    _subFirst++;
+                }
+                _subFirst = Mathf.Clamp(_subFirst, 0, subTabs.Count - 1);
+
+                int sx = rx;
+                if (_subFirst > 0)
+                {
+                    px.Text("<", sx, top, 3, _hover == prevSubId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, arrowW, 41), Id = prevSubId, Click = () => { _sub = Mathf.Max(0, _sub - 1); _page = 0; } });
+                }
+                sx += arrowW;
+                int shownLast = _subFirst;
+                for (int i = _subFirst; i < subTabs.Count; i++)
+                {
+                    if (sx + widths[i] > right - arrowW && i > _subFirst) break;
                     int id = 200 + i;
                     int sub = i;
-                    string name = ModRegistry.DisplayName(subTabs[i]).ToUpperInvariant();
-                    string text = i == _sub ? "[" + name + "]" : name;
-                    int w = WavePixels.TextWidth(text, 3);
-                    if (sx + w > right) break;
-                    if (i == _sub) px.TextGlow(text, sx, top, 3, White, Ice, Blue);
-                    else px.Text(text, sx, top, 3, _hover == id ? White : Grey);
-                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, w + 16, 21 + 20), Id = id, Click = () => { _sub = sub; _page = 0; } });
-                    sx += w + 30;
+                    if (i == _sub) px.TextGlow(texts[i], sx, top, 3, White, Ice, Blue);
+                    else px.Text(texts[i], sx, top, 3, _hover == id ? White : Grey);
+                    _hits.Add(new Hit { Box = new RectInt(sx - 8, top - 10, widths[i] + 16, 41), Id = id, Click = () => { _sub = sub; _page = 0; } });
+                    sx += widths[i] + 30;
+                    shownLast = i;
+                }
+                if (shownLast < subTabs.Count - 1)
+                {
+                    int ax = right - arrowW + 12;
+                    px.Text(">", ax, top, 3, _hover == nextSubId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(ax - 8, top - 10, arrowW, 41), Id = nextSubId, Click = () => { _sub = Mathf.Min(subTabs.Count - 1, _sub + 1); _page = 0; } });
                 }
                 top += 44;
             }
@@ -777,22 +987,49 @@ namespace CascadeMenu.Menu.Skins
                 Entry entry = _entries[first + i];
                 int id = 1000 + first + i;
                 int ry = top + i * RowStep;
+                if (entry.Header)
+                {
+                    // Section title: small blue line, not clickable.
+                    px.Text(WavePixels.Fit("- " + (entry.Label ?? string.Empty).ToUpperInvariant() + " -", 3, right - rx), rx, ry + 6, 3, Blue, Cyan);
+                    continue;
+                }
+                bool stepper = entry.Dec != null && entry.Inc != null;
                 bool hovered = _hover == id && entry.Click != null;
                 if (hovered || _flash == id)
                     px.Fill(rx - 12, ry - 6, right - rx + 24, 7 * RowScale + 12, new Color32(Cyan.r, Cyan.g, Cyan.b, (byte)(_flash == id ? 90 : 40)));
                 int x = rx + (hovered ? 10 : 0);
-                int tagW = string.IsNullOrEmpty(entry.Tag) ? 0 : WavePixels.TextWidth(" " + entry.Tag, RowScale);
+                string tagText = string.IsNullOrEmpty(entry.Tag) ? string.Empty : entry.Tag.ToUpperInvariant();
+                int arrow = WavePixels.TextWidth("<", RowScale);
+                int tagW = tagText.Length == 0 ? 0 : WavePixels.TextWidth(" " + tagText, RowScale);
+                if (stepper) tagW += (arrow + 6 * RowScale) * 2;
+                tagW = Mathf.Min(tagW, (right - x) / 2);
                 string label = WavePixels.Fit((entry.Label ?? string.Empty).ToUpperInvariant(), RowScale, right - x - tagW);
-                int w = px.Text(label, x, ry, RowScale, entry.Click != null ? White : Grey);
-                if (!string.IsNullOrEmpty(entry.Tag))
+                int w = px.Text(label, x, ry, RowScale, entry.Click != null || stepper ? White : Grey);
+                int tx = x + w + 6 * RowScale;
+                if (stepper)
                 {
-                    int tx = x + w + 6 * RowScale;
-                    string tag = WavePixels.Fit(entry.Tag.ToUpperInvariant(), RowScale, right - tx);
+                    int decId = 50000 + first + i, incId = 60000 + first + i;
+                    px.Text("<", tx, ry, RowScale, _hover == decId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(tx - 10, ry - 6, arrow + 20, RowStep), Id = decId, Click = entry.Dec });
+                    tx += arrow + 6 * RowScale;
+                    string value = WavePixels.Fit(tagText, RowScale, right - tx - arrow - 6 * RowScale);
+                    int vw = px.Text(value, tx, ry, RowScale, Cyan);
+                    tx += vw + 6 * RowScale;
+                    px.Text(">", tx, ry, RowScale, _hover == incId ? Cyan : White);
+                    _hits.Add(new Hit { Box = new RectInt(tx - 10, ry - 6, arrow + 20, RowStep), Id = incId, Click = entry.Inc });
+                }
+                else if (tagText.Length > 0)
+                {
+                    string tag = WavePixels.Fit(tagText, RowScale, right - tx);
                     if (entry.TagKind == 1) px.Text(tag, tx, ry, RowScale, Blue, Cyan);
                     else px.Text(tag, tx, ry, RowScale, entry.TagKind == 2 ? Red : Cyan);
                 }
+                // The row itself (left part when it has < >, so the arrows keep their own clicks).
                 if (entry.Click != null)
-                    _hits.Add(new Hit { Box = new RectInt(rx - 12, ry - 6, right - rx + 24, RowStep), Id = id, Click = entry.Click });
+                {
+                    int width = stepper ? Mathf.Max(40, x + w + 4 - (rx - 12)) : right - rx + 24;
+                    _hits.Add(new Hit { Box = new RectInt(rx - 12, ry - 6, width, RowStep), Id = id, Click = entry.Click });
+                }
             }
 
             // Pages.
@@ -813,6 +1050,51 @@ namespace CascadeMenu.Menu.Skins
             }
 
             px.Upload();
+        }
+
+        /// <summary>SEARCH tab: the query and an on-menu keyboard. Returns where the results start.</summary>
+        private int DrawKeyboard(WavePixels px, int rx, int right, int top)
+        {
+            bool blink = (int)(Time.unscaledTime * 2f) % 2 == 0;
+            string shown = _query.Length == 0 ? "TYPE TO SEARCH" : _query + (blink ? "_" : " ");
+            px.Fill(rx - 12, top - 8, right - rx + 24, 40, new Color32(Blue.r, Blue.g, Blue.b, 50));
+            px.Text(WavePixels.Fit(shown, RowScale, right - rx), rx, top, RowScale, _query.Length == 0 ? Grey : White);
+            top += 46;
+
+            const int keyW = 56, keyH = 36, gap = 6;
+            for (int r = 0; r < MenuSearch.KeyRows.Length; r++)
+            {
+                string row = MenuSearch.KeyRows[r];
+                int x = rx + r * 18;
+                for (int k = 0; k < row.Length; k++)
+                {
+                    string key = row[k].ToString();
+                    x = DrawKey(px, key, key, x, top, keyW, keyH, 400 + r * 20 + k) + gap;
+                }
+                if (r == MenuSearch.KeyRows.Length - 1)
+                {
+                    x = DrawKey(px, "SPACE", "SPACE", x + 10, top, 96, keyH, 480) + gap;
+                    x = DrawKey(px, "DEL", "DEL", x, top, 64, keyH, 481) + gap;
+                    DrawKey(px, "CLEAR", "CLEAR", x, top, 90, keyH, 482);
+                }
+                top += keyH + gap;
+            }
+            return top + 10;
+        }
+
+        private int DrawKey(WavePixels px, string text, string key, int x, int y, int w, int h, int id)
+        {
+            bool hover = _hover == id || _flash == id;
+            px.Fill(x, y, w, h, hover ? new Color32(Cyan.r, Cyan.g, Cyan.b, 120) : new Color32(255, 255, 255, 28));
+            px.Outline(x, y, w, h, 2, hover ? Cyan : new Color32(Blue.r, Blue.g, Blue.b, 200));
+            int tw = WavePixels.TextWidth(text, 3);
+            px.Text(text, x + (w - tw) / 2, y + (h - 21) / 2, 3, White);
+            _hits.Add(new Hit
+            {
+                Box = new RectInt(x, y, w, h), Id = id,
+                Click = () => { _query = MenuSearch.Press(_query, key); _page = 0; }
+            });
+            return x + w;
         }
 
         // -----------------------------------------------------------------
@@ -852,6 +1134,7 @@ namespace CascadeMenu.Menu.Skins
             if (_mesh != null) Destroy(_mesh);
             if (_pixels != null) Destroy(_pixels.Texture);
             if (_laser != null) Destroy(_laser.gameObject);
+            if (_imageMaterial != null) Destroy(_imageMaterial);
         }
     }
 }

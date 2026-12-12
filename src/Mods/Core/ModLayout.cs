@@ -42,6 +42,7 @@ namespace CascadeMenu.Mods.Core
             Put("Movement", "Hands & Climbing", null,
                 "WallWalkMod", "GrappleHookMod", "AirPlatformsMod", "HandJetpackMod", "LongArmsMod");
             Put("Movement", "Body", null, "TinyBodyMod", "GiantBodyMod", "Noclip", "CheckpointMod");
+            Put("Movement", "Hoverboard", null, "HoverboardMod");
             Put("Movement", "Flight", "Fly", "JoystickFly", "WASDFly", "JumpJetMod", "RocketBootsMod");
             Put("Movement", "Flight", "Glide", "GlideMod", "FeatherFallMod");
             Put("Movement", "PC Controls", null, "WalkSimMod", "HandTouchMod");
@@ -57,21 +58,27 @@ namespace CascadeMenu.Mods.Core
             Put("Visual", "Screen Filters", null,
                 "VignetteMod", "LetterboxMod", "ScanlinesMod", "FilmGrainMod", "NightVisionMod",
                 "AlignmentGridMod", "SafeZoneMod");
-            Put("Visual", "Light & Fog", null,
-                "FullbrightMod", "FullbrightNoFogMod", "FogOffMod", "FogDensityMod", "LongShadowsMod");
             Put("Visual", "Effects", null,
                 "StarfieldMod", "TapRipplesMod", "CyberAuraRingsMod", "NeonHandTrailsMod",
                 "VoiceAudioVisualizerMod", "LyricsPlusMod");
+            Put("Visual", "Map Look", null, "HideVimMod", "RemoveGumdropsMod", "CustomBoardMod");
 
-            // ---- World (its own page; Snake lives here) -----------------------
-            Put("World", "Snake", "Play",
+            // ---- World (its own main tab) ---------------------------------
+            // Each group here is one of the World page's own tabs, so the
+            // mods sit next to the controls they belong with.
+            Put("World", "Theme Presets", "World FX switch", "WorldFxMod");
+            Put("World", "Lighting", "Light & fog switches",
+                "FullbrightMod", "FullbrightNoFogMod", "FogOffMod", "FogDensityMod", "LongShadowsMod");
+            Put("World", "Shaders", "Shaders switch", "PostShadersMod");
+            Put("World", "Sky & Weather", "Game weather", "WeatherControlMod");
+
+            // ---- Snake (a sub-tab of Fun) -----------------------------------
+            Put("Snake", "Play", null,
                 "SnakeOpenMod", "SnakeExitMod", "SnakeAutoPlayMod", "SnakeAutoRestartMod", "SnakeSpeedControlMod");
-            Put("World", "Snake", "Cheats",
+            Put("Snake", "Cheats", null,
                 "SnakeWallBreakerMod", "SnakeInstantWinMod", "SnakeInvincibilityMod", "SnakeScoreSetterMod", "SnakePelletControlMod");
-            Put("World", "Snake", "Stats",
+            Put("Snake", "Stats", null,
                 "SnakeStatusOverlay", "SnakePathVisualizerMod", "SnakeStatsTrackerMod", "SnakeBestBeatNotifierMod");
-            Put("World", "Media & Mirror", null, "MediaPlayerMod", "MirrorHdMod");
-            Put("World", "Weather", null, "WeatherControlMod");
 
             // ---- Fun ----------------------------------------------------------
             Put("Fun", "Trails", null, "MotionTrailMod", "HandTrailMod", "RainbowTrailMod", "BreadcrumbsMod");
@@ -79,15 +86,18 @@ namespace CascadeMenu.Mods.Core
                 "SnowfallMod", "RainfallMod", "ConfettiMod", "FireworksMod", "FirefliesMod", "PartyLightsMod", "BubbleBlowerMod");
             Put("Fun", "Around You", null,
                 "ChinaHatMod", "OrbitingOrbsMod", "HaloOrbitMod", "GroundRingMod", "BeaconLightMod", "LaserSightMod", "BuddyPetMod");
-            Put("Fun", "Games", null, "SpeedrunGhostMod", "SnowballColorMod", "BouncyGorillaMod");
+            Put("Fun", "Games", null, "SpeedrunGhostMod", "BouncyGorillaMod");
+            Put("Fun", "Projectiles", null, "ProjectileSpray", "ChangeProjectileType", "SnowballColorMod");
+            Put("Fun", "Media & Mirror", null, "MediaPlayerMod", "SpotifyMod", "MirrorHdMod");
 
             // ---- Player -------------------------------------------------------
             Put("Player", "You", null, "CosmeticSpoofMod", "GhostMod", "InvisibleMod", "NameChangerMod", "StatSpooferMod", "CustomPropertyMod");
             Put("Player", "Teleport", null,
                 "TeleportGunEnhanced", "TeleportToPositionMod", "SavedSpotsMod", "TeleportToNearestMod", "TeleportToRandomMod", "TeleportCycleMod", "FollowPlayerMod");
             Put("Player", "Tag", null, "TagGunMod");
+            Put("Player", "Tag", null, "TagAllMod");
             Put("Player", "Room", null, "JoinRoomByCodeMod", "RoomSizeMod");
-            Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod");
+            Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod", "AntiVoiceCrashMod");
 
             // ---- Overlays -----------------------------------------------------
             Put("Overlays", "Motion", null,
@@ -96,16 +106,17 @@ namespace CascadeMenu.Mods.Core
                 "WaterStateOverlay", "CoordinatesOverlay", "Compass");
             Put("Overlays", "Players", null,
                 "NameTags", "PlayerHud", "NearbyPlayersOverlay", "ProximityRadarMod", "VoiceIndicator",
-                "TargetOverlay", "RigStateOverlay");
+                "TargetOverlay", "RigStateOverlay", "PlatformsOverlay");
             Put("Overlays", "Room & Time", null,
+                "NowPlayingOverlay",
                 "RoomInfoOverlay", "SessionClockOverlay", "SessionStats", "Clock", "BananaMailOverlay",
                 "BananaMailReadAllMod", "CustomPropsOverlay");
-            Put("Overlays", "Performance", null, "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
+            Put("Overlays", "Performance", null, "TooMuchInfoOverlay", "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
             Put("Overlays", "Input", null, "InputMonitorOverlay", "InputVisualizerMod", "KeybindOverlay", "ActiveModsOverlay");
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
             // ---- Tools --------------------------------------------------------
-            Put("Tools", "Build", null, "Construction", "GunLibMod");
+            Put("Tools", "Build", null, "Construction", "GunLibMod", "ButtonClickerGunMod");
             Put("Tools", "Inspect", null,
                 "RulerMod", "LookDistanceMod", "ObjectInfoMod", "ObjectTogglerMod", "RestoreDisabledObjectsMod", "BeaconMod");
             Put("Tools", "Copy", null, "RoomCodeCopyMod", "PlayerListCopyMod", "LocalIdCopyMod", "PositionCopyMod", "RoomPropsCopyMod");
@@ -114,25 +125,28 @@ namespace CascadeMenu.Mods.Core
 
             // ---- Game ---------------------------------------------------------
             Put("Game", "Size", null,
-                "SizeChangerMaxMod", "SizeChangerMinMod", "ForcePlayerSizeMod", "SizeChangerInfoOverlay",
+                "NativeSizeLockMod", "SizeChangerMaxMod", "SizeChangerMinMod", "ForcePlayerSizeMod", "SizeChangerInfoOverlay",
                 "SizeChangerTeleportMod", "SizeChangerListMod");
             Put("Game", "Safety", null, "LocalRigGuardMod", "SafeQuitBoxMod", "CatchAssistMod");
-            Put("Game", "Gadgets", null, "InstantPlatformGadgetMod", "NetworkTriggersMod");
-            Put("Game", "Built-in", null, "FreezeMovementMod", "SwimAnywhereMod", "TagReachMod", "SitOutMod");
+            Put("Game", "Gadgets", null, "ItemSpawnerMod", "InstantPlatformGadgetMod", "NetworkTriggersMod");
+            Put("Game", "Built-in", null, "FreezeMovementMod", "SwimAnywhereMod", "TagReachMod", "SitOutMod", "SkipCutscenesMod");
+            Put("Game", "Shared Blocks", null, "BlockGunMod", "SharedBlocksReturnMod");
             Put("Game", "Master", null, "MasterTagTargetGunMod", "MasterHitTargetsMod", "MasterRoomAccessMod", "MasterTagAllMod", "MasterUntagAllMod", "MasterRestartRoundMod", "MasterSwitchModeMod", "MasterTagCooldownMod");
-            Put("World", "Events", null, "TurkeyHuntMod", "TurkeyEspMod");
 
-            // ---- Performance --------------------------------------------------
-            Put("Tools", "Performance", "Graphics",
+            // ---- Performance (its own sub-tab of Client) ----------------------
+            Put("Performance", "Graphics", null,
                 "PotatoGraphicsMod", "ShadowOffMod", "ShadowDistanceLowMod", "LodBiasLowMod", "TextureQualityLowMod",
                 "AntiAliasingOffMod", "PixelLightLowMod");
-            Put("Tools", "Performance", "Players", "NoMoreCosmetics", "PlayerCullingMod");
-            Put("Tools", "Performance", "Frame Rate", "FpsCap60Mod", "FpsCap72Mod", "FpsCap90Mod", "UnlimitedFps");
+            Put("Performance", "Players", null, "NoMoreCosmetics", "PlayerCullingMod");
+            Put("Performance", "Frame Rate", null, "FpsCap60Mod", "FpsCap72Mod", "FpsCap90Mod", "UnlimitedFps");
 
-            // ---- Desktop ------------------------------------------------------
-            Put("Tools", "Desktop", "Cursor", "LockCursorMod", "ShowCursorMod");
-            Put("Tools", "Desktop", "Menu", "BigMenuMod", "CompactMenuMod", "MenuNearMod");
-            Put("Tools", "Desktop", "Windows", "PCButtonClicker", "WindowsOverlayMod");
+            // ---- Desktop (one card on the Tools sub-tab) -----------------------
+            Put("Tools", "Desktop", null,
+                "LockCursorMod", "ShowCursorMod", "BigMenuMod", "CompactMenuMod", "MenuNearMod",
+                "PCButtonClicker", "WindowsOverlayMod", "WindowUnlockerMod");
+
+            // ---- Experimental ---------------------------------------------------
+            Put("Experimental", "Fly Brain", null, "FlyBrainMod");
         }
 
         internal static bool TryGet(Mod mod, out Place place)

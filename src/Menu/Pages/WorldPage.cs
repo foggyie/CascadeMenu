@@ -92,8 +92,10 @@ namespace CascadeMenu.Menu
             BuildLens(page);
             // Sky & Weather
             BuildWeather(page);
+            BuildSplashes(page);
+            BuildWetAndGlow(page);
             BuildLightning(page);
-            // World mods: Snake, the city TV / speakers and the mirror, weather.
+            // World mods (World FX, Shaders, fog and weather switches), each in the tab it belongs to.
             ModRegistry.AppendLayout(page, menu, "World", true);
             return page;
         }
@@ -474,6 +476,50 @@ namespace CascadeMenu.Menu
                     () => S.WeatherVolume, v => { S.WeatherVolume = v; Live(); }, Pct)
                 .Toggle("Muffle Indoors", "A ray up from your head checks for a roof",
                     () => S.IndoorMuffle, v => { S.IndoorMuffle = v; Live(v); });
+        }
+
+        private static void BuildSplashes(CascadePage page)
+        {
+            page.Section("Step splashes", "Droplet orbs fly up wherever a gorilla's hand hits the ground, with ripples on floors").InTab(TabSky)
+                .Toggle("Enable splashes", "Every step splashes (part of World FX)",
+                    () => S.StepSplashes, v => { S.StepSplashes = v; Live(v); })
+                .Dropdown("When", "On every step, or only once the ground is wet from rain", WorldSteps.WhenNames,
+                    () => S.SplashWhen, v => { S.SplashWhen = Mathf.Clamp(v, 0, 1); S.StepSplashes = true; Live(); })
+                .Toggle("Everyone's steps", "Other gorillas splash too (only you see it)",
+                    () => S.SplashEveryone, v => { S.SplashEveryone = v; Live(); })
+                .Slider("Splash size", "Smaller, finer drops to big splashes", 0.3f, 2.5f,
+                    () => S.SplashSize, v => { S.SplashSize = v; S.StepSplashes = true; Live(); }, v => N(v, "0.00") + "x")
+                .Toggle("Ripple rings", "A ring spreads out on the floor where you step",
+                    () => S.SplashRipples, v => { S.SplashRipples = v; Live(); });
+        }
+
+        private static void BuildWetAndGlow(CascadePage page)
+        {
+            page.Section("Wet streets & light glow", "GPU effects (Real shaders): wet ground with mirror puddles, smoky glow around every light").InTab(TabSky)
+                .Button("Rainy night look", "One click: night rain, wet mirror streets, smoky glowing lights, splashes and the RTX shaders", "Apply",
+                    () => WorldFxPresets.Apply(WorldFxPresets.RainyNight))
+                .Subheader("Rain on the ground")
+                .Toggle("Wet when it rains", "Rain (yours or the game's) soaks the ground: darker, shiny floors and puddles. Dries slowly after",
+                    () => L.WetInRain, v => { L.WetInRain = v; Ray(); })
+                .Slider("Wet ground", "Keep the ground wet even without rain (0 = only when it rains)", 0f, 1f,
+                    () => L.Wetness, v => { L.Wetness = v; Ray(); }, Pct)
+                .Slider("Puddles", "How much of the wet ground is mirror-like puddle", 0f, 1f,
+                    () => L.Puddles, v => { L.Puddles = v; Ray(); }, Pct)
+                .Toggle("Puddle ripples", "Raindrops ripple the reflections in puddles",
+                    () => L.Ripples, v => { L.Ripples = v; Ray(); })
+                .Subheader("Light glow")
+                .Slider("Light glow", "Lit haze around every lamp and light, like light in fog or smoke (0 = off)", 0f, 1f,
+                    () => L.LightGlow, v => { L.LightGlow = v; Ray(); }, Pct)
+                .Slider("Smoke", "Clear haze to thick, swirling smoke around the lights", 0f, 1f,
+                    () => L.LightSmoke, v => { L.LightSmoke = v; Ray(); }, Pct)
+                .LiveLabel("Now", "Lights glowing and how wet the world is",
+                    () =>
+                    {
+                        PostShadersMod mod = PostShadersMod.Instance;
+                        if (mod == null || !PostShadersMod.IsOn) return "Real shaders are off";
+                        string line = mod.GlowCount + " lights glowing · wet " + Mathf.RoundToInt(mod.WetNow * 100f) + "%";
+                        return CascadeMenu.Mods.Visual.Shaders.WetState.Raining ? line + " (raining)" : line;
+                    });
         }
 
         private static void BuildLightning(CascadePage page)

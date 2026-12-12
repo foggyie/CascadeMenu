@@ -61,7 +61,7 @@ namespace CascadeMenu.ImGuiMenu
         /// </summary>
         private bool BackgroundFxOn
         {
-            get { return _config != null && _config.ImGuiBgEffect.Value > 0; }
+            get { return _config != null && (_config.ImGuiBgEffect.Value > 0 || _config.ImGuiBgEffectCycle.Value); }
         }
 
         /// <summary>
@@ -85,6 +85,12 @@ namespace CascadeMenu.ImGuiMenu
         {
             if (!BackgroundFxOn) return;
             int effect = _config.ImGuiBgEffect.Value;
+            if (_config.ImGuiBgEffectCycle.Value)
+            {
+                // Every effect in turn (1..10), 20 seconds each.
+                const int count = 10;
+                effect = 1 + (int)(Time.unscaledTime / 20f) % count;
+            }
             ImDrawListPtr draw = ImGui.GetWindowDrawList();
             if (size.X < 20f || size.Y < 20f) return;
             NVec2 max = new NVec2(min.X + size.X, min.Y + size.Y);
@@ -114,6 +120,7 @@ namespace CascadeMenu.ImGuiMenu
                 case 2: DrawSmoke(draw, min, size, dt * speed, dt, strength, accent); break;
                 case 3: DrawFlowLines(draw, min, size, strength, accent, second); break;
                 case 4: DrawParticles(draw, min, size, dt * speed, strength, accent, second); break;
+                default: DrawMoreFx(effect, draw, min, size, dt * speed, strength, accent, second); break;
             }
             draw.PopClipRect();
         }
@@ -342,8 +349,8 @@ namespace CascadeMenu.ImGuiMenu
         }
 
         // -----------------------------------------------------------------
-        // Particles: drifting dots joined by faint lines; the cursor links to
-        // the nearby ones and nudges them away.
+        // Particles: drifting dots joined by faint lines; the cursor nudges
+        // the nearby ones away.
         // -----------------------------------------------------------------
         private void DrawParticles(ImDrawListPtr draw, NVec2 min, NVec2 size, float step, float strength, Color a, Color b)
         {
@@ -378,17 +385,7 @@ namespace CascadeMenu.ImGuiMenu
                     draw.AddLine(min + _dotPos[i], min + _dotPos[j], FxColor(Color.Lerp(a, b, (i % 5) / 4f), alpha), 1f);
                 }
             }
-            if (_fxHasCursor)
-            {
-                for (int i = 0; i < FxDots; i++)
-                {
-                    float dist = NVec2.Distance(_dotPos[i], _fxCursor);
-                    if (dist >= reach) continue;
-                    float alpha = (1f - dist / reach) * (0.45f + 0.4f * _fxMotion) * strength;
-                    draw.AddLine(min + _fxCursor, min + _dotPos[i], FxColor(Color.Lerp(b, Color.white, 0.3f), alpha), 1.2f);
-                }
-                SoftCircle(draw, min + _fxCursor, 26f + 20f * _fxMotion, b, 0.35f * strength, 6);
-            }
+            // (No glow or lines at the cursor: the dots just move out of its way.)
             for (int i = 0; i < FxDots; i++)
             {
                 Color c = Color.Lerp(a, Color.white, 0.35f);

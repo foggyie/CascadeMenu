@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CascadeMenu.Menu;
+using CascadeMenu.Mods.Player;
 using CascadeMenu.UI;
 using ImGuiNET;
 using UnityEngine;
@@ -359,7 +360,8 @@ namespace CascadeMenu.ImGuiMenu
                 bool simple = Simple;
                 if (simple)
                 {
-                    // Normal ImGui: just the title bar and tabs, nothing on top.
+                    // Normal ImGui: a slim search + Disconnect bar above the tabs.
+                    DrawSimpleBar();
                 }
                 else if (CleanHeader)
                 {
@@ -486,7 +488,7 @@ namespace CascadeMenu.ImGuiMenu
 
             if (world)
             {
-                if (ImGui.Button("◎##recenter", new NVec2(button, button))) _host.Recenter();
+                if (ImGui.Button("◎##recenter", new NVec2(button, button))) _host.RecenterAndForget();
                 Tip("Recenter", "Bring the menu back in front of you");
                 Tip("Bring the panel in front of you");
                 ImGui.SameLine();
@@ -511,6 +513,38 @@ namespace CascadeMenu.ImGuiMenu
             // Disconnect (same as the macOS window): asks first; holding grip skips the question.
             ImGui.SameLine();
             if (ImGui.Button("Disconnect##leave", new NVec2(disconnectW, 0f))) AskDisconnect();
+            Tip("Disconnect", "Leave this lobby (hold grip while pressing to skip the question)");
+        }
+
+        /// <summary>Normal ImGui: search every page, and leave the lobby.</summary>
+        private void DrawSimpleBar()
+        {
+            ImGuiStylePtr style = ImGui.GetStyle();
+            float button = ImGui.GetFrameHeight();
+            bool world = _host.WorldMode;
+            float disconnectW = ImGui.CalcTextSize("Disconnect").X + style.FramePadding.X * 2f;
+            float searchW = ImGui.GetContentRegionAvail().X - disconnectW - style.ItemSpacing.X -
+                            (world ? button + style.ItemSpacing.X : 0f);
+            searchW = Mathf.Max(80f, searchW);
+            if (world)
+            {
+                if (ImGui.Button("⌨##kbsimple", new NVec2(button, button))) OpenKeyboard(SearchTarget, _search);
+                Tip("Keyboard", "Type a search with the on-screen keyboard");
+                ImGui.SameLine();
+                if (FieldButton("##searchsimple", string.IsNullOrEmpty(_search) ? "Search mods and settings" : _search, searchW,
+                        _kbOpen && _kbTarget == SearchTarget, string.IsNullOrEmpty(_search)))
+                {
+                    OpenKeyboard(SearchTarget, _search);
+                }
+            }
+            else
+            {
+                ImGui.SetNextItemWidth(searchW);
+                ImGui.InputTextWithHint("##searchsimple", "Search mods and settings", ref _search, 64);
+            }
+            Tip("Search", "Search every page for a mod or setting");
+            ImGui.SameLine();
+            if (ImGui.Button("Disconnect##leavesimple", new NVec2(disconnectW, 0f))) AskDisconnect();
             Tip("Disconnect", "Leave this lobby (hold grip while pressing to skip the question)");
         }
 
@@ -643,6 +677,7 @@ namespace CascadeMenu.ImGuiMenu
 
         private string PlayerName()
         {
+            if (SpoofState.NameActive) return SpoofState.DisplayName;
             string custom = _config != null ? _config.ImGuiName.Value : null;
             if (!string.IsNullOrEmpty(custom) && custom.Trim().Length > 0) return custom.Trim();
             try
@@ -944,13 +979,14 @@ namespace CascadeMenu.ImGuiMenu
             _childClear = mode != 0;
             if (mode == 0)
             {
-                if (!BackgroundFxOn) return 0;
-                // Solid + an effect: panels go part see-through so the effect
-                // shows behind them; the window itself stays solid.
+                // Solid means solid: the Window opacity slider does not make it see-through.
+                NVec4 solidBg = ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg];
+                solidBg.W = 1f;
                 NVec4 solidChild = ImGui.GetStyle().Colors[(int)ImGuiCol.ChildBg];
-                solidChild.W = Mathf.Min(solidChild.W, 0.45f);
+                // With an effect, panels go part see-through so the effect shows behind them.
+                solidChild.W = BackgroundFxOn ? Mathf.Min(solidChild.W, 0.45f) : 1f;
                 ImGui.PushStyleColor(ImGuiCol.ChildBg, solidChild);
-                ImGui.PushStyleColor(ImGuiCol.WindowBg, ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg]);
+                ImGui.PushStyleColor(ImGuiCol.WindowBg, solidBg);
                 return 2;
             }
             // Child panels (sidebar, cards) go see-through so the glass/picture shows.
@@ -1417,12 +1453,22 @@ namespace CascadeMenu.ImGuiMenu
             Color accent = ImGuiStyleBuilder.Accent(_config);
             NVec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
             NVec4 dim = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+
+            // If every tab fits on one row, stretch them to fill the whole width
+            // so the tab bar spans the window; otherwise keep natural widths and wrap.
+            float natural = 0f;
+            for (int i = 0; i < ids.Count; i++) natural += ImGui.CalcTextSize(labels[i]).X + pad * 2f + (i > 0 ? 2f : 0f);
+            bool stretch = ids.Count > 0 && natural <= avail;
+            float stretchW = stretch ? Mathf.Floor((avail - (ids.Count - 1) * 2f) / ids.Count) : 0f;
+
             for (int i = 0; i < ids.Count; i++)
             {
-                float w = ImGui.CalcTextSize(labels[i]).X + pad * 2f;
+                float w = stretch
+                    ? (i == ids.Count - 1 ? avail - x : stretchW)
+                    : ImGui.CalcTextSize(labels[i]).X + pad * 2f;
                 if (i > 0)
                 {
-                    if (x + w > avail) x = 0f;
+                    if (!stretch && x + w > avail) x = 0f;
                     else ImGui.SameLine(startX + x, 0f);
                 }
                 if (x == 0f) ImGui.SetCursorPosX(startX);
@@ -1442,10 +1488,17 @@ namespace CascadeMenu.ImGuiMenu
                     draw.AddRectFilled(p, new NVec2(p.X + w, p.Y + h), ImGuiStyleBuilder.U32(new Color(1f, 1f, 1f, 0.05f)), Mathf.Min(h * 0.3f, ImGui.GetStyle().FrameRounding));
                 NVec4 c = selected ? text : hovered ? NVec4.Lerp(dim, text, 0.6f) : dim;
                 float fy = p.Y + (h - ImGui.GetFontSize()) * 0.5f;
-                draw.AddText(new NVec2(p.X + pad, fy), ImGuiStyleBuilder.U32(new Color(c.X, c.Y, c.Z, c.W)), labels[i]);
+                // Centered when stretched to fill, left-aligned when wrapping.
+                float labelW = ImGui.CalcTextSize(labels[i]).X;
+                float fx = stretch ? p.X + (w - labelW) * 0.5f : p.X + pad;
+                draw.AddText(new NVec2(fx, fy), ImGuiStyleBuilder.U32(new Color(c.X, c.Y, c.Z, c.W)), labels[i]);
                 if (selected)
-                    draw.AddRectFilled(new NVec2(p.X + pad * 0.6f, p.Y + h + 1f), new NVec2(p.X + w - pad * 0.6f, p.Y + h + 3.5f),
+                {
+                    float barL = stretch ? p.X + 4f : p.X + pad * 0.6f;
+                    float barR = stretch ? p.X + w - 4f : p.X + w - pad * 0.6f;
+                    draw.AddRectFilled(new NVec2(barL, p.Y + h + 1f), new NVec2(barR, p.Y + h + 3.5f),
                         ImGuiStyleBuilder.U32(accent), Mathf.Min(2f, ImGui.GetStyle().FrameRounding));
+                }
                 x += w + 2f;
             }
             // A faint line under the tab rows.
@@ -2782,6 +2835,10 @@ namespace CascadeMenu.ImGuiMenu
                     DrawThemePreview(preview);
                     return;
 
+                case CascadeImageRow image:
+                    DrawImageRow(image);
+                    return;
+
                 default:
                     ImGui.TextUnformatted(Clean(row.Title));
                     ImGui.SameLine();
@@ -3000,6 +3057,27 @@ namespace CascadeMenu.ImGuiMenu
             }
             draw.AddText(new NVec2(x + 6f, start.Y + (height - ImGui.GetTextLineHeight()) * 0.5f),
                 ImGui.GetColorU32(ImGuiCol.Text), Clean(preset.Title) + (selected ? "  ✓" : string.Empty));
+        }
+
+        /// <summary>A live picture (ESP preview), full width; dragging it calls the row's Drag.</summary>
+        private void DrawImageRow(CascadeImageRow row)
+        {
+            Texture texture = row.Texture;
+            if (!string.IsNullOrEmpty(row.Title)) ImGui.TextDisabled(Clean(row.Title) + (string.IsNullOrEmpty(row.Subtitle) ? string.Empty : "  -  " + Clean(row.Subtitle)));
+            if (texture == null)
+            {
+                ImGui.TextDisabled("Starting...");
+                return;
+            }
+            float width = ImGui.GetContentRegionAvail().X;
+            float height = Mathf.Min(width / row.Aspect, ImGui.GetFontSize() * 22f);
+            width = height * row.Aspect;
+            float pad = (ImGui.GetContentRegionAvail().X - width) * 0.5f;
+            if (pad > 0f) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + pad);
+            // Unity textures start at the bottom row; ImGui's UV 0 is the top.
+            ImGui.Image(_host.TextureId(texture), new NVec2(width, height), new NVec2(0f, 1f), new NVec2(1f, 0f));
+            if (row.Drag != null && ImGui.IsItemHovered() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 0f))
+                row.Drag(ImGui.GetIO().MouseDelta.X);
         }
 
         private void DrawThemePreview(CascadePreviewRow row)

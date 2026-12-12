@@ -36,6 +36,9 @@ namespace CascadeMenu.Mods.Tools
     {
         private const float StickySeconds = 0.35f;
         private const float AimAssistRadius = 0.55f;
+        // Far away a player is tiny: the catch zone around the beam grows with
+        // distance (this many degrees), but only counts with a clear line of sight.
+        private const float FarAssistDegrees = 1.4f;
 
         internal enum HandSide
         {
@@ -362,7 +365,7 @@ namespace CascadeMenu.Mods.Tools
                 return;
             }
 
-            float maxDistance = Mathf.Clamp(_config.GunMaxDistance.Value, 3f, 80f);
+            float maxDistance = Mathf.Clamp(_config.GunMaxDistance.Value, 3f, 1000f);
             bool beamVisible = _config.GunBeamEnabled.Value;
             _beam.enabled = beamVisible;
 
@@ -386,7 +389,7 @@ namespace CascadeMenu.Mods.Tools
             // Remote rig colliders are often triggers or missing, so the
             // proximity pass remains the reliable player targeter.
             RaycastHit rigHit;
-            VRRig nearRig = FindRigAlongBeam(origin, direction, solidDistance + 0.05f, out rigHit);
+            VRRig nearRig = FindRigAlongBeam(origin, direction, solidDistance + 0.05f, out rigHit, BlockMask());
             if (nearRig != null)
             {
                 currentRig = nearRig;
@@ -723,18 +726,24 @@ namespace CascadeMenu.Mods.Tools
         /// invisible blockers and props without a renderer still stop the beam.
         /// The array and mask are reused, so this allocates nothing.
         /// </summary>
-        private bool FindNearestHit(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit best)
+        private int BlockMask()
         {
-            best = default;
-            bool found = false;
-            float nearest = float.MaxValue;
-
             int mask = _raycastMask;
             if (GTPlayer.Instance != null && GTPlayer.Instance.locomotionEnabledLayers.value != 0)
             {
                 mask |= GTPlayer.Instance.locomotionEnabledLayers.value;
                 mask &= ~LayerMask.GetMask("UI", "Ignore Raycast");
             }
+            return mask;
+        }
+
+        private bool FindNearestHit(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit best)
+        {
+            best = default;
+            bool found = false;
+            float nearest = float.MaxValue;
+
+            int mask = BlockMask();
 
             int hitCount = Physics.RaycastNonAlloc(
                 origin, direction, _raycastHits, maxDistance, mask, QueryTriggerInteraction.Ignore);
@@ -788,8 +797,9 @@ namespace CascadeMenu.Mods.Tools
         /// raycastable colliders. The result is clamped to
         /// <paramref name="maxDistance"/>, so visible walls still block.
         /// </summary>
-        private static VRRig FindRigAlongBeam(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit)
+        private static VRRig FindRigAlongBeam(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, int blockMask)
         {
+            float farSlope = Mathf.Tan(FarAssistDegrees * Mathf.Deg2Rad);
             hit = default;
             VRRig bestRig = null;
             float bestDistance = float.MaxValue;
@@ -816,24 +826,24 @@ namespace CascadeMenu.Mods.Tools
                 float along;
                 Vector3 point;
 
-                if (TryRayCorridor(origin, direction, basePos, radius, maxDistance, out along, out point) &&
-                    along < bestDistance)
+                if (TryRayCorridor(origin, direction, basePos, radius, farSlope, maxDistance, out along, out point) &&
+                    along < bestDistance && ClearTo(origin, basePos, point, radius, rig, blockMask))
                 {
                     bestRig = rig;
                     bestDistance = along;
                     bestPoint = point;
                 }
 
-                if (TryRayCorridor(origin, direction, mid, radius, maxDistance, out along, out point) &&
-                    along < bestDistance)
+                if (TryRayCorridor(origin, direction, mid, radius, farSlope, maxDistance, out along, out point) &&
+                    along < bestDistance && ClearTo(origin, mid, point, radius, rig, blockMask))
                 {
                     bestRig = rig;
                     bestDistance = along;
                     bestPoint = point;
                 }
 
-                if (TryRayCorridor(origin, direction, head, radius, maxDistance, out along, out point) &&
-                    along < bestDistance)
+                if (TryRayCorridor(origin, direction, head, radius, farSlope, maxDistance, out along, out point) &&
+                    along < bestDistance && ClearTo(origin, head, point, radius, rig, blockMask))
                 {
                     bestRig = rig;
                     bestDistance = along;
@@ -875,7 +885,7 @@ namespace CascadeMenu.Mods.Tools
         }
 
         private static bool TryRayCorridor(Vector3 origin, Vector3 direction, Vector3 sample,
-            float radius, float maxDistance, out float along, out Vector3 point)
+            float radius, float farSlope, float maxDistance, out float along, out Vector3 point)
         {
             along = Vector3.Dot(sample - origin, direction);
             point = origin;
@@ -883,7 +893,32 @@ namespace CascadeMenu.Mods.Tools
             if (along < 0.15f || along > maxDistance) return false;
 
             point = origin + direction * along;
-            return Vector3.Distance(point, sample) <= radius;
+            return Vector3.Distance(point, sample) <= Mathf.Max(radius, along * farSlope);
+        }
+
+        private static readonly RaycastHit[] _sightHits = new RaycastHit[32];
+
+        /// <summary>
+        /// A raycast from the gun to the player: when the catch zone is wider
+        /// than the player's body (far away), a wall between you and them
+        /// means no hit, even if the beam itself passes the wall's edge.
+        /// </summary>
+        private static bool ClearTo(Vector3 origin, Vector3 sample, Vector3 beamPoint, float radius, VRRig rig, int mask)
+        {
+            if (Vector3.Distance(beamPoint, sample) <= radius) return true; // on the beam: already checked
+            Vector3 to = sample - origin;
+            float distance = to.magnitude;
+            if (distance < 0.01f) return true;
+            int count = Physics.RaycastNonAlloc(origin, to / distance, _sightHits, distance - 0.05f, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = _sightHits[i].collider;
+                if (c == null || IsLocalPlayerCollider(c) || !IsSolidCollider(c)) continue;
+                VRRig owner = c.GetComponentInParent<VRRig>();
+                if (owner == rig) continue;
+                return false;
+            }
+            return true;
         }
 
         private static VRRig GetRemoteRig(Collider collider)

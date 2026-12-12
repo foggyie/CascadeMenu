@@ -67,6 +67,16 @@ namespace CascadeMenu.Mods.Visual.Shaders
         public float CloudThickness = 140f;     // how tall the cloud layer is (m)
         public float CloudSpeed = 0.3f;         // wind
 
+        // Light glow: smoky lit haze around every nearby lamp.
+        public float LightGlow = 0f;            // 0 off .. 1 strong
+        public float LightSmoke = 0.6f;         // 0 clear haze .. 1 thick swirling smoke
+
+        // Rain: wet floors and mirror puddles (needs no ray tracing switch).
+        public bool WetInRain = true;           // soak in while it rains, dry out after
+        public float Wetness = 0f;              // minimum wetness, even without rain
+        public float Puddles = 0.6f;            // how much of the ground is puddle
+        public bool Ripples = true;             // raindrop ripples in the puddles
+
         /// <summary>In VR: ray effects at a third of the size, fewer rays and samples.</summary>
         public bool VrPerformance = true;
 
@@ -131,6 +141,16 @@ namespace CascadeMenu.Mods.Visual.Shaders
         private static readonly int IdReflectTex = Shader.PropertyToID("_ReflectTex");
         private static readonly int IdSunDir = Shader.PropertyToID("_SunDir");
         private static readonly int IdSunColor = Shader.PropertyToID("_SunColor");
+        private static readonly int IdGlowPos = Shader.PropertyToID("_GlowPos");
+        private static readonly int IdGlowCol = Shader.PropertyToID("_GlowCol");
+        private static readonly int IdGlowInfo = Shader.PropertyToID("_GlowInfo");
+        private static readonly int IdWet = Shader.PropertyToID("_Wet");
+        private readonly GlowLights _glow = new GlowLights();
+
+        /// <summary>How many lamps are glowing right now (for the status line).</summary>
+        internal int GlowCount { get; private set; }
+        /// <summary>Current wetness 0..1 (for the status line).</summary>
+        internal float WetNow { get; private set; }
 
         // One material per blit: each one keeps its own _SourceTexel for the
         // level it reads, since all of them run later in the same frame.
@@ -274,8 +294,11 @@ namespace CascadeMenu.Mods.Visual.Shaders
         private void Record(RenderGraph renderGraph, ContextContainer frameData)
         {
             // Fog, ray tracing and sun rays read the scene depth: ask URP to keep a depth texture.
+            float wet = WetState.Get(Look);
+            WetNow = wet;
             bool needDepth = Look.Fog || Look.RayTracing || Look.SunRays > 0.001f ||
-                             Look.PlayerShadows > 0.001f || Look.FocusBlur > 0.001f || Look.Clouds > 0.001f;
+                             Look.PlayerShadows > 0.001f || Look.FocusBlur > 0.001f || Look.Clouds > 0.001f ||
+                             Look.LightGlow > 0.001f || wet > 0.001f;
             ConfigureInput(needDepth ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
             UniversalResourceData resources = frameData.Get<UniversalResourceData>();
             UniversalCameraData camera = frameData.Get<UniversalCameraData>();
@@ -401,7 +424,17 @@ namespace CascadeMenu.Mods.Visual.Shaders
 
             // ---- Reflections (reduced size, softened by the same depth-aware blur) --
             TextureHandle reflected = TextureHandle.nullHandle;
-            if (look.RayTracing && look.Reflections > 0.001f && depth.IsValid())
+            bool rtReflect = look.RayTracing && look.Reflections > 0.001f;
+            // Wet ground reflects even with the ray tracing switch off.
+            Vector4 wetVector = new Vector4(wet, Mathf.Clamp01(look.Puddles), Time.unscaledTime, look.Ripples ? 1f : 0f);
+            _reflect.SetVector(IdWet, wetVector);
+            _final.SetVector(IdWet, depth.IsValid() ? wetVector : Vector4.zero);
+            if (CloudNoise.Texture != null)
+            {
+                _reflect.SetTexture(IdCloudNoise, CloudNoise.Texture);
+                _final.SetTexture(IdCloudNoise, CloudNoise.Texture);
+            }
+            if ((rtReflect || wet > 0.01f) && depth.IsValid())
             {
                 lowDesc.name = "Cascade Reflect";
                 TextureHandle raw = renderGraph.CreateTexture(lowDesc);
@@ -456,7 +489,22 @@ namespace CascadeMenu.Mods.Visual.Shaders
             TextureHandle result = renderGraph.CreateTexture(finalDesc);
 
             SetFinal(look, width, height, traced.IsValid(), depth.IsValid());
-            _final.SetVector(IdReflectMix, new Vector4(Mathf.Clamp(look.Reflections, 0f, 1.5f), 0f, 0f, reflected.IsValid() ? 1f : 0f));
+            float reflectStrength = Mathf.Max(rtReflect ? Mathf.Clamp(look.Reflections, 0f, 1.5f) : 0f, wet);
+            _final.SetVector(IdReflectMix, new Vector4(reflectStrength, 0f, 0f, reflected.IsValid() ? 1f : 0f));
+
+            // Light glow: the nearest lamps around the camera.
+            int glowCount = 0;
+            if (look.LightGlow > 0.001f && depth.IsValid() && CloudNoise.Texture != null)
+            {
+                Vector3 glowEye = camera.camera != null ? camera.camera.transform.position : Vector3.zero;
+                glowCount = _glow.Collect(glowEye, perf ? 30f : 45f);
+                // VR performance mode: the 6 nearest lamps only (the glow loops per pixel, per eye).
+                if (perf) glowCount = Mathf.Min(glowCount, 6);
+            }
+            GlowCount = glowCount;
+            _final.SetVectorArray(IdGlowPos, _glow.Positions);
+            _final.SetVectorArray(IdGlowCol, _glow.Colors);
+            _final.SetVector(IdGlowInfo, new Vector4(glowCount, Mathf.Clamp01(look.LightGlow) * 0.5f, perf ? 0f : Mathf.Clamp01(look.LightSmoke), Time.unscaledTime));
             _final.SetVector(IdClouds, clouds.IsValid() ? CloudVector(look) : Vector4.zero);
             // No bloom: _BloomTex is a black texture (the final pass adds nothing).
             if (!bloom.IsValid()) bloom = renderGraph.defaultResources.blackTexture;

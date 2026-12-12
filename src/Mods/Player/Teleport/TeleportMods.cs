@@ -43,6 +43,61 @@ namespace CascadeMenu.Mods.Player
             return Ground(p, true);
         }
 
+        /// <summary>
+        /// Where your feet should go to stand on the exact spot you aimed at:
+        /// on a floor right there, against a wall a body-width off it on the floor below.
+        /// </summary>
+        internal static Vector3 FeetAt(Vector3 point, Vector3 normal, float extra)
+        {
+            normal = normal.sqrMagnitude > 0.01f ? normal.normalized : Vector3.up;
+            Vector3 feet;
+            if (normal.y > 0.55f)
+            {
+                feet = point + normal * extra;   // a floor: stand right on it
+            }
+            else
+            {
+                // A wall or ceiling: step out of it, then find the floor below.
+                Vector3 off = normal;
+                off.y = 0f;
+                off = off.sqrMagnitude > 0.001f ? off.normalized : normal;
+                feet = point + off * (BodyRadius + 0.15f + extra);
+                RaycastHit hit;
+                if (Physics.Raycast(feet + Vector3.up * 0.2f, Vector3.down, out hit, 4f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    feet = hit.point;
+            }
+            // Lift out of anything solid at body height.
+            for (int i = 0; i < 8; i++)
+            {
+                if (!Physics.CheckSphere(feet + Vector3.up * (BodyRadius + 0.08f), BodyRadius,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) break;
+                feet += Vector3.up * 0.2f;
+            }
+            return feet;
+        }
+
+        /// <summary>
+        /// Your player position minus where your feet are right now. The player's
+        /// position is not your feet (and in VR your head moves around the play
+        /// space), so landing "at" a point needs this offset to be exact.
+        /// </summary>
+        internal static Vector3 FeetOffset()
+        {
+            GorillaLocomotion.GTPlayer local = GorillaLocomotion.GTPlayer.Instance;
+            if (local == null || local.headCollider == null || local.bodyCollider == null)
+                return Vector3.up * StandHeight;
+            Vector3 feet = local.headCollider.transform.position;
+            feet.y = local.bodyCollider.bounds.min.y;
+            return local.transform.position - feet;
+        }
+
+        /// <summary>Teleports so your feet (under your head) land exactly on <paramref name="feet"/>.</summary>
+        internal static void GoFeet(Vector3 feet, bool remember = true)
+        {
+            Go(feet + FeetOffset(), remember);
+        }
+
         /// <summary>Next to a player, on the side facing <paramref name="from"/>.</summary>
         internal static Vector3 NextTo(VRRig rig, Vector3 from, float distance)
         {
@@ -122,7 +177,7 @@ namespace CascadeMenu.Mods.Player
     [ModCategory("Player")]
     public sealed class TeleportGunEnhanced : Mod
     {
-        private float _cooldown = 0.35f;
+        private float _cooldown = 0.15f;
         private float _distanceFromTarget = 0f;
         private bool _teleportNearPlayer = true;
         private float _playerDistance = 1.3f;
@@ -159,11 +214,22 @@ namespace CascadeMenu.Mods.Player
         private void Fire(RaycastHit hit, VRRig rig, NetPlayer player)
         {
             Vector3 from = SafeTeleport.Here;
-            bool toPlayer = _teleportNearPlayer && rig != null && rig != VRRig.LocalRig;
-            Vector3 target = toPlayer
-                ? SafeTeleport.NextTo(rig, from, _playerDistance)
-                : SafeTeleport.Landing(hit.point, hit.normal, _distanceFromTarget);
-            SafeTeleport.Go(target);
+            // The gun can hand over a player you aimed at a moment ago (sticky aim);
+            // only go to a player when the beam is actually on them.
+            bool toPlayer = _teleportNearPlayer && rig != null && rig != VRRig.LocalRig &&
+                            Vector3.Distance(rig.transform.position, hit.point) < 1.2f;
+            Vector3 target;
+            if (toPlayer)
+            {
+                target = SafeTeleport.NextTo(rig, from, _playerDistance);
+                SafeTeleport.Go(target);
+            }
+            else
+            {
+                Vector3 feet = SafeTeleport.FeetAt(hit.point, hit.normal, _distanceFromTarget);
+                target = feet + SafeTeleport.FeetOffset();
+                SafeTeleport.Go(target);
+            }
             if (_notify)
             {
                 string who = toPlayer && player != null ? " to " + PlayerActions.SafeName(player) : string.Empty;

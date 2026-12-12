@@ -150,8 +150,13 @@ namespace CascadeMenu.Menu.Skins
             Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
             Transform c = camera.transform;
-            float width = 0.34f;
-            _quad.transform.SetPositionAndRotation(c.position + c.rotation * new Vector3(-0.14f, -0.07f, 0.55f), c.rotation);
+            float size = MenuAnchor.PlayerScale;
+            float width = 0.34f * size;
+            // Follows Settings -> Notifications -> Position, kept inside what a VR lens shows.
+            int column = NotifyStyle.Column, row = NotifyStyle.Row;
+            float x = (column - 1) * 0.13f;
+            float y = (1 - row) * 0.1f;
+            _quad.transform.SetPositionAndRotation(c.position + c.rotation * (new Vector3(x, y, 0.55f) * size), c.rotation);
             _quad.transform.localScale = new Vector3(width, width * TexH / TexW, 1f);
         }
 

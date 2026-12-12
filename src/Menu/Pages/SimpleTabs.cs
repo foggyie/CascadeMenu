@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using CascadeMenu.UI;
+using CascadeMenu.Mods.Core;
 
 namespace CascadeMenu.Menu
 {
     /// <summary>
     /// Simple tabs (Settings → Appearance → Simple tabs, on by default): every
-    /// menu style shows the same 7 main tabs — Movement, Visual, Fun, Client,
-    /// Room, Player, Settings — and the old pages become sub-tabs inside them.
+    /// menu style shows the same main tabs — Movement, Visual, World, Fun, Client,
+    /// Room, Enabled, Player, Settings, Mothership, Experimental — and the old pages become sub-tabs inside them.
     /// The old pages stay in the list (hidden) so links to them keep working.
     /// </summary>
     internal static class SimpleTabs
@@ -21,6 +22,10 @@ namespace CascadeMenu.Menu
             public string[] Pages;
             /// <summary>Mod categories shown on this tab (handheld and Wave menus).</summary>
             public string[] Categories;
+            /// <summary>One page that stays itself (keeps its tag and live refresh), just renamed.</summary>
+            public bool Keep;
+            /// <summary>Pairs of (old page title, sub-tab name): pages that share one sub-tab.</summary>
+            public string[] Join;
         }
 
         internal static readonly Tab[] Tabs =
@@ -33,27 +38,43 @@ namespace CascadeMenu.Menu
             },
             new Tab
             {
-                Name = "Visual", Subtitle = "ESP, overlays, world and shaders", Icon = CascadeIcon.Eye,
-                Pages = new[] { "Visual", "World", "Overlays" },
-                Categories = new[] { "Visual", "Overlays", "World" }
+                Name = "Visual", Subtitle = "ESP, camera, filters and overlays", Icon = CascadeIcon.Eye,
+                Pages = new[] { "Visual", "Overlays" },
+                Categories = new[] { "Visual", "Overlays" }
+            },
+            new Tab
+            {
+                Name = "World", Subtitle = "Time, fog, shaders, weather and lightning", Icon = CascadeIcon.Palette,
+                Pages = new[] { "World" },
+                Categories = new[] { "World" },
+                Keep = true
             },
             new Tab
             {
                 Name = "Fun", Subtitle = "Toys, games and props", Icon = CascadeIcon.Sparkle,
-                Pages = new[] { "Fun", "Snake", "PropForge", "Events" },
-                Categories = new[] { "Fun", "Snake", "Events" }
+                Pages = new[] { "Fun", "Snake", "PropForge" },
+                Categories = new[] { "Fun", "Snake" }
             },
             new Tab
             {
                 Name = "Client", Subtitle = "Tools, performance and the PC side", Icon = CascadeIcon.Wrench,
-                Pages = new[] { "Tools", "Desktop", "Performance", "GunLib", "Utilities", EnabledModsPage.Title, "Profiler", "Debug Console" },
-                Categories = new[] { "Tools", "Desktop", "Performance" }
+                Pages = new[] { "Tools", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console" },
+                Categories = new[] { "Tools", "Desktop", "Performance" },
+                Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" }
             },
             new Tab
             {
                 Name = "Room", Subtitle = "The room and its players", Icon = CascadeIcon.Person,
                 Pages = new[] { "Player List" },
-                Categories = new string[0]
+                Categories = new string[0],
+                Keep = true
+            },
+            new Tab
+            {
+                Name = "Enabled", Subtitle = "Every mod that is on right now", Icon = CascadeIcon.Check,
+                Pages = new[] { EnabledModsPage.Title },
+                Categories = new string[0],
+                Keep = true
             },
             new Tab
             {
@@ -67,7 +88,49 @@ namespace CascadeMenu.Menu
                 Pages = new[] { "Settings", "Home", "Themes", "Notifications", "About", "Controls" },
                 Categories = new string[0]
             },
+            new Tab
+            {
+                Name = "Mothership", Subtitle = "Gorilla Tag's own account backend", Icon = CascadeIcon.Cube,
+                Pages = new[] { "Mothership" },
+                Categories = new string[0]
+            },
+            new Tab
+            {
+                Name = "Experimental", Subtitle = "Odd experiments (private lobbies only)", Icon = CascadeIcon.Bolt,
+                Pages = new[] { "Experimental" },
+                Categories = new[] { "Experimental" }
+            },
         };
+
+        /// <summary>The main tab names in order, shared by every menu style.</summary>
+        internal static string[] TabNames()
+        {
+            var names = new string[Tabs.Length];
+            for (int i = 0; i < Tabs.Length; i++) names[i] = Tabs[i].Name;
+            return names;
+        }
+
+        /// <summary>
+        /// The sub-tab names of one main tab, in display order, the same on every
+        /// menu style. These are the mod categories this tab holds that have at
+        /// least one mod right now (Room, Settings and Mothership have none).
+        /// </summary>
+        internal static List<string> SubTabNames(int tabIndex)
+        {
+            var list = new List<string>();
+            if (tabIndex < 0 || tabIndex >= Tabs.Length) return list;
+            foreach (string category in Tabs[tabIndex].Categories)
+            {
+                if (!list.Contains(category) && ModRegistry.CountIn(category) > 0) list.Add(category);
+            }
+            // Any discovered category that maps here but was not listed above.
+            foreach (string category in ModRegistry.Categories())
+            {
+                if (list.Contains(category) || TabOfCategory(category) != tabIndex) continue;
+                if (ModRegistry.CountIn(category) > 0) list.Add(category);
+            }
+            return list;
+        }
 
         /// <summary>The tab (by index) a mod category belongs to; leftovers go to Fun. -1 = never shown.</summary>
         internal static int TabOfCategory(string category)
@@ -80,10 +143,21 @@ namespace CascadeMenu.Menu
                     if (string.Equals(c, category, StringComparison.OrdinalIgnoreCase)) return t;
                 }
             }
-            return 2;
+            return FunTab;
         }
 
-        /// <summary>Rebuilds the sidebar as the 7 tabs. Pages that fit nowhere go under Fun.</summary>
+        /// <summary>Where leftovers go (the Fun tab).</summary>
+        private static int FunTab
+        {
+            get
+            {
+                for (int t = 0; t < Tabs.Length; t++)
+                    if (Tabs[t].Name == "Fun") return t;
+                return 0;
+            }
+        }
+
+        /// <summary>Rebuilds the sidebar as the main tabs. Pages that fit nowhere go under Fun.</summary>
         internal static void Apply(List<CascadePage> pages)
         {
             var used = new HashSet<CascadePage>();
@@ -99,7 +173,7 @@ namespace CascadeMenu.Menu
                     sources.Add(source);
                     used.Add(source);
                 }
-                if (t == 2)
+                if (t == FunTab)
                 {
                     // Leftovers (new mod categories, ...) land in Fun.
                     foreach (CascadePage page in pages)
@@ -109,7 +183,7 @@ namespace CascadeMenu.Menu
                         used.Add(page);
                     }
                 }
-                if (sources.Count == 1 && t == 4)
+                if (sources.Count == 1 && Tabs[t].Keep)
                 {
                     // The live player list stays itself (it refreshes by its tag), just renamed.
                     sources[0].Title = Tabs[t].Name;
@@ -149,12 +223,26 @@ namespace CascadeMenu.Menu
                     var copy = new CascadeSection(section.Title, section.Description);
                     copy.Rows.AddRange(section.Rows);
                     // Several old pages: one sub-tab each. One page: keep its own sub-tabs.
-                    copy.Tab = many ? source.Title : section.Tab;
+                    // A section that names its own sub-tab keeps it.
+                    // Pages joined into one sub-tab (Join) share it.
+                    string joined = JoinedTab(tab, source.Title);
+                    if (joined != null) copy.Tab = joined;
+                    else copy.Tab = many && string.IsNullOrEmpty(section.Tab) ? source.Title : section.Tab;
                     page.Sections.Add(copy);
                 }
             }
             if (page.Sections.Count == 0) page.Section("Empty").Label("Nothing here", "No pages for this tab yet", "-");
             return page;
+        }
+
+        private static string JoinedTab(Tab tab, string pageTitle)
+        {
+            if (tab.Join == null) return null;
+            for (int i = 0; i + 1 < tab.Join.Length; i += 2)
+            {
+                if (string.Equals(tab.Join[i], pageTitle, StringComparison.OrdinalIgnoreCase)) return tab.Join[i + 1];
+            }
+            return null;
         }
     }
 }

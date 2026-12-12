@@ -269,6 +269,7 @@ namespace CascadeMenu.Menu
             _waveMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveMenu>();
             _waveMenu.Initialize(this, _config);
             Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveNotify>().Initialize(_config);
+            CascadeMenu.Menu.Skins.PageLines.PopOut = PopOut;
             _menuState = new MenuState();
             _lastPageTag = _config.LastPageTag.Value;
             _lastPageTitle = _config.LastPageTitle.Value;
@@ -559,6 +560,7 @@ namespace CascadeMenu.Menu
         private void Update()
         {
             SubscribeTextInput();
+            SpoofState.Tick();
 
             // A rebind row is waiting for the next key press. The menu keeps
             // responding (pointer, scrolling, buttons) while we listen; only the
@@ -596,6 +598,7 @@ namespace CascadeMenu.Menu
             {
                 HandleToggleInput();
             }
+            if (_imguiPopout && !ImGuiBridge.IsOpen) _imguiPopout = false;
             EnforceOneMenu();
 
             // Runs even when the menu is closed so join/leave/master alerts are
@@ -689,15 +692,16 @@ namespace CascadeMenu.Menu
                 _knownPlayers.Clear();
                 _knownPlayerNames.Clear();
                 RememberPlayers(players);
-                if (changed && _config != null && _config.NotifyRoom.Value)
+                if (changed && _config != null && _config.NotifyRoom.Value && !RoomScanner.Running)
                 {
                     ShowToast("Room changed", string.IsNullOrEmpty(room) ? "Joined a new room." : room);
                 }
                 return;
             }
 
-            bool joinsEnabled = _config != null && _config.NotifyJoins.Value;
-            bool leavesEnabled = _config != null && _config.NotifyLeaves.Value;
+            // A room scan hops between rooms: keep quiet meanwhile.
+            bool joinsEnabled = _config != null && _config.NotifyJoins.Value && !RoomScanner.Running;
+            bool leavesEnabled = _config != null && _config.NotifyLeaves.Value && !RoomScanner.Running;
             bool modderAlerts = _config != null && _config.NotifyModder.Value;
             var current = new HashSet<string>();
             var joinedNames = new List<string>();
@@ -845,7 +849,7 @@ namespace CascadeMenu.Menu
         {
             if (_config == null || !_config.SetupDone.Value) return; // welcome screen uses the window
             int style = Mathf.Clamp(_config.MenuStyle.Value, 0, 3);
-            if (style != 2 && ImGuiBridge.IsOpen) ImGuiBridge.SetOpen(false);
+            if (style != 2 && ImGuiBridge.IsOpen && !_imguiPopout) ImGuiBridge.SetOpen(false);
             if (style != 3 && _waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
             if (style != 0 && _open && !_welcomeActive) CloseMenu();
             if (style != 1 && _handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
@@ -1625,8 +1629,30 @@ namespace CascadeMenu.Menu
         /// by the binding cache; this only refreshes the few widgets that keep
         /// their own state, plus the 3D pointer.
         /// </summary>
+        // True while Dear ImGui is open as a pop-out beside the Wave or handheld menu.
+        private bool _imguiPopout;
+
+        /// <summary>
+        /// Opens <paramref name="page"/> in the Dear ImGui window next to the
+        /// Wave or handheld menu, for things too big for them (typing, colour
+        /// pickers, pictures, long lists). The simple menu stays open.
+        /// </summary>
+        internal void PopOut(CascadePage page)
+        {
+            if (_config == null) return;
+            if (!ImGuiBridge.Ensure(this, _config))
+            {
+                ShowToast("Full view unavailable", ImGuiBridge.Problem ?? "Dear ImGui could not start on this PC.");
+                return;
+            }
+            _imguiPopout = true;
+            if (!ImGuiBridge.IsOpen) ImGuiBridge.Toggle(this, _config);
+            if (page != null) ImGuiBridge.Navigate(page.Tag as string, page.Title);
+        }
+
         internal void SetMenuStyle(int style)
         {
+            _imguiPopout = false;
             if (_config == null) return;
             style = Mathf.Clamp(style, 0, 3);
             _config.MenuStyle.Value = style;
@@ -2750,7 +2776,7 @@ namespace CascadeMenu.Menu
             float num = Mathf.Max(0.3f, _config.Distance.Value);
             float num2 = XRSettings.isDeviceActive ? 0.00145f : 0.0013f;
             float num3 = Mathf.Clamp(num / 0.95f, 0.35f, 1.7f);
-            _canvasRect.localScale = Vector3.one * (_config.Scale.Value * num2 * num3);
+            _canvasRect.localScale = Vector3.one * (_config.Scale.Value * num2 * num3 * MenuAnchor.PlayerScale);
             // A teleport (map change, teleport mods): the view jumped several metres
             // in one frame, so bring the menu along instead of leaving it behind.
             Vector3 viewPosition = camera.transform.position;
@@ -3107,14 +3133,16 @@ namespace CascadeMenu.Menu
                 _hitSmoothed = false;
             }
             Vector3 front = -planeTransform.forward;
-            Vector3 cursorPoint = flag2 ? (hit + front * 0.006f) : Vector3.zero;
+            Vector3 cursorPoint = flag2 ? (hit + front * (0.006f * MenuAnchor.PlayerScale)) : Vector3.zero;
             if (_pointerLine != null)
             {
                 bool showLine = !_desktopPointer;
                 _pointerLine.enabled = showLine;
                 if (showLine)
                 {
-                    Vector3 end = flag2 ? cursorPoint : vector + vector2 * 2f;
+                    float size = MenuAnchor.PlayerScale;
+                    _pointerLine.widthMultiplier = size;
+                    Vector3 end = flag2 ? cursorPoint : vector + vector2 * (2f * size);
                     _pointerLine.SetPosition(0, vector);
                     _pointerLine.SetPosition(1, end);
                 }
@@ -3127,7 +3155,7 @@ namespace CascadeMenu.Menu
                 {
                     _menuCursorObj.transform.position = cursorPoint;
                     _menuCursorObj.transform.rotation = planeTransform.rotation;
-                    float scale = (_config != null ? _config.Scale.Value : 1f) * 0.00095f;
+                    float scale = (_config != null ? _config.Scale.Value : 1f) * 0.00095f * MenuAnchor.PlayerScale;
                     _menuCursorObj.transform.localScale = Vector3.one * scale;
                 }
             }

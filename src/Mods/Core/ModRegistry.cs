@@ -503,9 +503,7 @@ namespace CascadeMenu.Mods.Core
             switch (raw)
             {
                 case "Flight": return "Movement";
-                case "Performance":
-                case "Desktop": return "Tools";   // fewer tabs: both live under Tools
-                case "Snake": return "World";
+                case "Desktop": return "Tools";   // fewer tabs: Desktop is a card on Tools
                 default: return raw;
             }
         }
@@ -1068,6 +1066,16 @@ namespace CascadeMenu.Mods.Core
                     section.Button(setting.Title, setting.Description,
                         setting.Options.Length > 0 ? setting.Options[0] : "Go",
                         () => setting.Press(), false);
+                    break;
+
+                case ModSettingKind.Color:
+                    section.ColorWheel(setting.Title, setting.Description,
+                        () => setting.GetColor(),
+                        color =>
+                        {
+                            setting.SetColor(color);
+                            MarkSettingsDirty(mod);
+                        });
                     break;
 
                 case ModSettingKind.Text:

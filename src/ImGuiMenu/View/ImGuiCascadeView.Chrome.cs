@@ -364,10 +364,10 @@ namespace CascadeMenu.ImGuiMenu
             try
             {
                 string name = PlayerActions.SafeName(PlayerActions.LocalPlayer());
-                if (!string.IsNullOrEmpty(name)) return name;
+                if (!string.IsNullOrEmpty(name)) return SpoofState.ApplyName(name);
             }
             catch { }
-            return "You";
+            return SpoofState.ApplyName("You");
         }
 
         private static string RoomLine()

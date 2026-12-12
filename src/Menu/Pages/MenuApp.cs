@@ -16,6 +16,7 @@ using CascadeMenu.Mods.Player;
 using CascadeMenu.Mods.Snake;
 using CascadeMenu.Mods.Tools;
 using CascadeMenu.Mods.Visual;
+using CascadeMenu.Menu.Skins;
 
 namespace CascadeMenu.Menu
 {
@@ -123,7 +124,7 @@ namespace CascadeMenu.Menu
 
             string[] imguiImages = CascadeBackgroundManager.ListImageNames(config.BackgroundImagePath.Value);
             s.Subheader("Background")
-                .Dropdown("Background", "Solid is the default. Clear is see-through, Frosted is milky glass, Image shows your picture",
+                .Dropdown("Background", "Solid is fully solid (ignores Window opacity). Clear is see-through, Frosted is milky glass (in VR there is nothing behind to blur), Image shows your picture",
                     new[] { "Solid (default)", "Clear", "Frosted glass", "Image" },
                     () => config.ImGuiBackground.Value,
                     index =>
@@ -178,9 +179,12 @@ namespace CascadeMenu.Menu
 
             s.Subheader("Background effect")
                 .Dropdown("Effect", "An animated layer behind the menu (works with every background)",
-                    new[] { "None", "Liquid", "Smoke", "Flow lines", "Particles" },
+                    new[] { "None", "Liquid", "Smoke", "Flow lines", "Particles", "Aurora", "Starfield", "Synthwave grid", "Digital rain", "Bubbles", "Hex pulse" },
                     () => config.ImGuiBgEffect.Value,
                     index => config.ImGuiBgEffect.Value = index)
+                .Toggle("Cycle effects", "Moves through every effect on its own, one every 20 seconds",
+                    () => config.ImGuiBgEffectCycle.Value,
+                    value => config.ImGuiBgEffectCycle.Value = value)
                 .Toggle("Follows cursor", "The effect reacts when the mouse or VR pointer moves over the menu",
                     () => config.ImGuiBgEffectReact.Value,
                     value => config.ImGuiBgEffectReact.Value = value)
@@ -288,6 +292,13 @@ namespace CascadeMenu.Menu
                         config.ImGuiWristHand.Value = index;
                         ImGuiMenu.ImGuiBridge.Recenter();
                     })
+                .Toggle("Compact VR panel", "Small panel laid out like the PC window, same text size. Off = the big full panel",
+                    () => config.ImGuiVrCompact.Value,
+                    value =>
+                    {
+                        config.ImGuiVrCompact.Value = value;
+                        ImGuiMenu.ImGuiBridge.Recenter();
+                    })
                 .Slider("Wrist smoothing", "How smoothly the wrist panel follows your hand (0 = locked to it, takes out shake)",
                     0f, 1f,
                     () => config.ImGuiWristSmoothing.Value,
@@ -310,8 +321,8 @@ namespace CascadeMenu.Menu
                     value => Mathf.Abs(value) < 0.01f ? "Center" : (value < 0f ? "Left " : "Right ") + Mathf.Abs(value).ToString("0.00") + " m")
                 .Button("Reopen panel here", "Move the VR panel to the spot set above, now", "Place",
                     () => ImGuiMenu.ImGuiBridge.Recenter(), false)
-                .Slider("Panel size", "Width of the VR panel (saved; grip it and push the stick left/right to resize)",
-                    0.4f, 1.6f,
+                .Slider("Panel size", "Width of the VR panel (saved). In VR: drag the grip in its bottom-right corner, or grip it and push the stick left/right",
+                    0.25f, 1.6f,
                     () => config.ImGuiPanelSize.Value,
                     value => config.ImGuiPanelSize.Value = value,
                     value => value.ToString("0.00") + " m")
@@ -392,6 +403,7 @@ namespace CascadeMenu.Menu
             pages.Add(ThemesPage.Build(menu));
             pages.Add(GunLibPage.Build(menu, config));
             pages.Add(PlayerActions.BuildPlayersPage(menu));
+            pages.Add(MothershipPage.Build());
             pages.Add(BuildNotifications(menu, config));
             pages.Add(BuildFun(menu, config));
             pages.Add(SandboxPage.Build(menu));
@@ -762,6 +774,45 @@ namespace CascadeMenu.Menu
             // gets its own small section.
             AddRigOverlayToggle(rigs, menu, "Talking Players",
                 "Speaker list with each player's color while they talk");
+
+            CascadeSection espPreview = visual.Section("ESP Preview", "Your real gorilla filmed from the front with the real ESP mods drawn on it. Only the preview sees the ESP on you");
+            espPreview.Tab = "ESP Preview"; // its own sub-tab, not buried under the mod list
+            espPreview
+                .Image("Live preview", "Drag the picture to turn around the gorilla", () => EspPreview.Texture, EspPreview.Aspect, EspPreview.DragTurn)
+                .Button("Detach preview", "Show the preview in its own window (PC) or panel (VR) instead of inside the menu", "Detach / Attach",
+                    EspPreview.ToggleDetached, true)
+                .Dropdown("Preview background", "Studio shows only the gorilla and its ESP (nothing can block it); World shows what is around it",
+                    new[] { "Studio", "World" },
+                    () => EspPreview.Background,
+                    value => EspPreview.Background = Mathf.Clamp(value, 0, 1))
+                .Dropdown("Preview gorilla", "Your own rig, or the nearest player in the room",
+                    new[] { "You", "Nearest player" },
+                    () => EspPreview.Target,
+                    value => EspPreview.Target = Mathf.Clamp(value, 0, 1))
+                .Slider("Turn gorilla", "Spin around the gorilla in the preview", -180f, 180f,
+                    () => EspPreview.Turn,
+                    value => EspPreview.Turn = value,
+                    value => value.ToString("0") + " deg")
+                .Toggle("Show as infected", "Preview the infected colour and INFECTED tag on yourself",
+                    () => EspPreview.PretendInfected,
+                    value => EspPreview.PretendInfected = value)
+                .Button("Bring preview here", "VR: move the detached preview panel back beside you", "Move",
+                    EspPreview.BringHere, false)
+                .Toggle("Player Boxes", "Box ESP", () => config.EspEnabled.Value, value => config.EspEnabled.Value = value)
+                .Dropdown("Box style", "3D box, 3D corners or 2D box",
+                    new[] { "3D Box", "3D Corners", "2D Box" },
+                    () => Mathf.Clamp(config.EspBoxStyle.Value, 0, 2),
+                    value => config.EspBoxStyle.Value = Mathf.Clamp(value, 0, 2))
+                .Toggle("Skeleton", "Bone lines", () => config.EspSkeleton.Value, value => config.EspSkeleton.Value = value)
+                .Toggle("Tracers", "Lines to the player", () => config.EspTracers.Value, value => config.EspTracers.Value = value)
+                .Toggle("Chams", "Through-wall body colour", () => config.EspChams.Value, value => config.EspChams.Value = value)
+                .Toggle("Names", "Name above the head", () => config.EspNames.Value, value => config.EspNames.Value = value)
+                .Toggle("Marker", "Diamond above the head", () => config.EspMarker.Value, value => config.EspMarker.Value = value)
+                .Toggle("Match player color", "Colour the ESP with the gorilla's colour", () => config.EspMatchPlayerColor.Value, value => config.EspMatchPlayerColor.Value = value)
+                .Slider("Line thickness", "Thickness of every ESP line", 0.4f, 3f,
+                    () => config.EspLineWidth.Value,
+                    value => config.EspLineWidth.Value = value,
+                    value => value.ToString("0.00") + "x");
 
             visual.Section("ESP Panels", "Each visual mod has its own dedicated configuration panel")
                 .Button("Box ESP panel", "3D Box, Corner Brackets, 2D Billboard & thickness", "Open",

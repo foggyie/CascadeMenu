@@ -36,6 +36,10 @@ namespace CascadeMenu.Mods.Visual.Shaders
         /// <summary>Sun rays are on but the map has no sun light.</summary>
         internal bool NoSun { get { return _pass.NoSun; } }
 
+        /// <summary>Lights glowing this frame, and how wet the world is (0..1).</summary>
+        internal int GlowCount { get { return _pass.GlowCount; } }
+        internal float WetNow { get { return _pass.WetNow; } }
+
         internal static readonly string[] FogShapeNames = { "Distance (everything far away)", "Ground (low, below a height)", "Both" };
 
         internal static string[] Presets { get { return PresetNames; } }
@@ -174,6 +178,23 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 () => _look.CloudThickness, v => _look.CloudThickness = v, M));
             AddSetting(ModSetting.Slider("ps_cloud_speed", "Wind", "How fast the clouds drift", 0f, 1f,
                 () => _look.CloudSpeed, v => _look.CloudSpeed = v, Pct));
+            // Light glow and rain.
+            AddSetting(ModSetting.Slider("ps_glow", "Light glow", "Smoky lit haze around every lamp and light, like light in fog (0 = off)", 0f, 1f,
+                () => _look.LightGlow, v => _look.LightGlow = v, Pct));
+            AddSetting(ModSetting.Slider("ps_glow_smoke", "Glow smoke", "Clear haze to thick, swirling smoke around the lights", 0f, 1f,
+                () => _look.LightSmoke, v => _look.LightSmoke = v, Pct));
+            AddSetting(ModSetting.Toggle("ps_wet_rain", "Wet when it rains", "Rain soaks the ground: darker, shiny floors and mirror puddles. Dries slowly after",
+                () => _look.WetInRain, v => _look.WetInRain = v));
+            AddSetting(ModSetting.Slider("ps_wet", "Wet ground", "Keep the ground wet even without rain (0 = only when it rains)", 0f, 1f,
+                () => _look.Wetness, v => _look.Wetness = v, Pct));
+            AddSetting(ModSetting.Slider("ps_puddles", "Puddles", "How much of the wet ground is mirror-like puddle", 0f, 1f,
+                () => _look.Puddles, v => _look.Puddles = v, Pct));
+            AddSetting(ModSetting.Toggle("ps_ripples", "Puddle ripples", "Raindrops ripple the puddle reflections",
+                () => _look.Ripples, v => _look.Ripples = v));
+            AddSetting(ModSetting.Info("ps_glow_status", "Lights & rain", "How many lights are glowing and how wet the world is",
+                () => !IsActive ? "-" : _pass.GlowCount + " lights glowing · wet " + Mathf.RoundToInt(_pass.WetNow * 100f) + "%" +
+                      (WetState.Raining ? " (raining)" : string.Empty)));
+
             AddSetting(ModSetting.Toggle("ps_temporal", "Temporal smoothing", "Blends each frame with the last ones like real ray-traced games: many more rays per pixel over time, no grain",
                 () => _look.Temporal, v => _look.Temporal = v));
             AddSetting(ModSetting.Dropdown("ps_rt_res", "Ray resolution", "How many pixels the ray effects trace. Full is the sharpest and heaviest",
@@ -352,6 +373,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                     l.Reflections = 0.9f; l.ReflectWalls = 0.1f; l.SunRays = 0.7f;
                     l.PlayerShadows = 0.9f; l.ShadowSoftness = 0.45f;
                     l.Clouds = 0.5f;
+                    l.LightGlow = 0.45f; l.LightSmoke = 0.6f;
                     break;
             }
         }

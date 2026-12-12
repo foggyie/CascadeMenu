@@ -19,6 +19,9 @@
 // Pass 8  Clouds           volumetric clouds: ray-marched 3D noise slab, sun-lit, reduced size
 // Pass 9  Temporal         accumulates trace / reflections / clouds over frames (reprojected, clamped)
 // Player shadows (in Final): rays toward the light tested against body/hand spheres
+// Light glow (in Final): smoky lit haze around every nearby lamp, integrated
+//                        analytically along each view ray, swirled by 3D noise
+// Rain (Reflect + Final): wet floors darken and turn glossy, puddles mirror and ripple
 Shader "Hidden/Cascade/Post"
 {
     SubShader
@@ -75,6 +78,13 @@ Shader "Hidden/Cascade/Post"
         float4 _Clouds;           // x coverage (0 = off), y base height (world m), z thickness (m), w wind offset
         float4 _CloudSun;         // xyz direction toward the sun, w ray-march steps
         float4 _CloudLight;       // rgb sun color for the clouds
+
+        // Light glow: the nearest lamps (point / spot lights).
+        #define CASCADE_MAX_LIGHTS 16
+        float4 _GlowPos[CASCADE_MAX_LIGHTS];   // xyz world position, w reach (m)
+        float4 _GlowCol[CASCADE_MAX_LIGHTS];   // rgb linear color x brightness
+        float4 _GlowInfo;         // x count, y strength, z smoke (0 clear haze .. 1 thick swirls), w time
+        float4 _Wet;              // x wetness 0..1, y puddles 0..1, z time, w ripples (1/0)
 
         TEXTURE2D_X(_TraceTex);
         TEXTURE2D_X(_ReflectTex);
@@ -197,7 +207,23 @@ Shader "Hidden/Cascade/Post"
             float3 v = normalize(p - GetCameraPositionWS());
 
             // Floors are glossy; walls only as much as the "walls" setting says.
-            half shiny = lerp(_Reflect.y, 1.0, smoothstep(0.55, 0.85, n.y));
+            half floorish = smoothstep(0.55, 0.85, n.y);
+            half shiny = lerp(_Reflect.y, 1.0, floorish);
+
+            // Rain: wet floors, and puddles (noise blobs on the ground) that mirror and ripple.
+            half puddle = 0.0;
+            if (_Wet.x > 0.001 && floorish > 0.01)
+            {
+                half pn = SAMPLE_TEXTURE3D_LOD(_CloudNoise, sampler_CloudNoise, float3(p.xz * 0.09, 0.37), 0).r;
+                half cut = 0.66 - 0.32 * _Wet.y;
+                puddle = floorish * smoothstep(cut, cut + 0.08, pn) * _Wet.x;
+                if (_Wet.w > 0.5 && puddle > 0.01)
+                {
+                    half2 rn = SAMPLE_TEXTURE3D_LOD(_CloudNoise, sampler_CloudNoise, float3(p.xz * 1.7, frac(_Wet.z * 0.35)), 0).rg - 0.5;
+                    n = normalize(n + float3(rn.x, 0.0, rn.y) * 0.09 * puddle);
+                }
+                shiny = max(shiny, max(puddle, floorish * _Wet.x * 0.8));
+            }
             if (shiny < 0.01) return 0.0;
 
             float3 r = reflect(v, n);
@@ -237,7 +263,8 @@ Shader "Hidden/Cascade/Post"
                     half edge = saturate(min(min(hit.x, 1.0 - hit.x), min(hit.y, 1.0 - hit.y)) * 10.0);
                     half fade = 1.0 - saturate(b / maxDist);
                     half facing = smoothstep(-0.35, 0.15, dot(r, v)); // rays back at the camera hit things off-screen
-                    half amount = edge * fade * facing * shiny * lerp(0.35, 1.0, fresnel);
+                    half base = saturate(0.35 + 0.6 * puddle + 0.2 * _Wet.x * floorish);
+                    half amount = edge * fade * facing * shiny * lerp(base, 1.0, fresnel);
                     return half4(SampleSrc(hit), amount);
                 }
                 prev = dist;
@@ -562,6 +589,19 @@ Shader "Hidden/Cascade/Post"
                 c = c * ao + tr.rgb * albedo * _TraceMix.x * ao;
             }
 
+            // Rain: wet ground is darker (the reflections below then sit on top).
+            if (_Wet.x > 0.001)
+            {
+                float wraw = DepthAt(uv);
+                if (!IsSky(wraw) && LinearEyeDepth(wraw, _ZBufferParams) < 80.0)
+                {
+                    float3 wp = ComputeWorldSpacePosition(uv, wraw, UNITY_MATRIX_I_VP);
+                    float3 wn = NormalAt(uv, wp);
+                    half wf = smoothstep(0.55, 0.85, wn.y) * _Wet.x;
+                    c *= lerp(1.0, 0.7, wf);
+                }
+            }
+
             // Reflections: glossy surfaces mirror what their reflected ray hit.
             if (_ReflectMix.w > 0.5)
             {
@@ -645,6 +685,45 @@ Shader "Hidden/Cascade/Post"
                     }
                 }
                 c = lerp(c, _FogColor.rgb, saturate(fog));
+            }
+
+            // Light glow: lit haze around every nearby lamp. Along this pixel's view
+            // ray (camera to the surface), the light scattered by the air from a
+            // point light is the integral of 1/(h^2 + (t - t0)^2), which has a
+            // closed form, so no ray march is needed. Walls in front of a lamp end
+            // the ray early, so they block its glow. 3D noise turns it into smoke.
+            if (_GlowInfo.x > 0.5)
+            {
+                float graw = DepthAt(uv);
+                float3 o = GetCameraPositionWS();
+                float3 dv = ComputeWorldSpacePosition(uv, graw, UNITY_MATRIX_I_VP) - o;
+                float dl = max(length(dv), 1e-4);
+                float L = IsSky(graw) ? 400.0 : dl;
+                float3 vdir = dv / dl;
+                half3 glow = 0.0;
+                int count = min((int)_GlowInfo.x, CASCADE_MAX_LIGHTS);
+                [loop] for (int i = 0; i < count; i++)
+                {
+                    float reach = _GlowPos[i].w;
+                    float3 ol = _GlowPos[i].xyz - o;
+                    float t0 = dot(ol, vdir);
+                    float h = sqrt(max(dot(ol, ol) - t0 * t0, 1e-4));
+                    if (h > reach) continue;
+                    h = max(h, 0.05);
+                    float scatter = min((atan((L - t0) / h) + atan(t0 / h)) / h, 12.0);
+                    half fall = saturate(1.0 - h / reach);
+                    fall *= fall;
+                    half smoke = 1.0;
+                    if (_GlowInfo.z > 0.001)
+                    {
+                        float3 q = o + vdir * clamp(t0, 0.0, L);
+                        float3 nq = q * 0.33 + float3(_GlowInfo.w * 0.031, _GlowInfo.w * 0.052, _GlowInfo.w * 0.017);
+                        half sn = SAMPLE_TEXTURE3D_LOD(_CloudNoise, sampler_CloudNoise, nq, 0).r;
+                        smoke = lerp(1.0, saturate(sn * 2.4 - 0.3), _GlowInfo.z);
+                    }
+                    glow += _GlowCol[i].rgb * (scatter * fall * smoke);
+                }
+                c += min(glow * _GlowInfo.y, 6.0);
             }
 
             // Sun rays: march from this pixel toward the sun on screen and

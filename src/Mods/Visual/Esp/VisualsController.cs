@@ -171,12 +171,17 @@ namespace CascadeMenu.Mods.Visual
 
             // Public lobby with the ESP lock on: draw no player ESP at all.
             bool espLocked = ModdedRoomGuard.EspLocked;
-            bool drawEsp = !espLocked && (_config.EspEnabled.Value || _config.EspSkeleton.Value ||
-                           _config.EspNames.Value || _config.EspTracers.Value ||
-                           _config.EspChams.Value || _config.EspMarker.Value);
+            bool anyEsp = _config.EspEnabled.Value || _config.EspSkeleton.Value ||
+                          _config.EspNames.Value || _config.EspTracers.Value ||
+                          _config.EspChams.Value || _config.EspMarker.Value;
+            bool drawEspAll = !espLocked && anyEsp;
+            // ESP Preview: the real ESP is also drawn on your own rig, on a layer
+            // only the preview camera sees (the lobby lock does not apply to you).
+            Camera previewCam = CascadeMenu.Menu.Skins.EspPreview.SelfCamera;
+            VRRig selfRig = previewCam != null && GorillaTagger.Instance != null ? GorillaTagger.Instance.offlineVRRig : null;
             bool cosmeticTags = _config.EspCosmeticTags.Value;
             bool cosmeticNotify = _config.CosmeticNotifications.Value;
-            if (!drawEsp && !cosmeticTags && !cosmeticNotify)
+            if (!drawEspAll && !cosmeticTags && !cosmeticNotify && selfRig == null)
             {
                 ClearSlots();
                 return;
@@ -190,13 +195,20 @@ namespace CascadeMenu.Mods.Visual
                 _highlightMaterial.color = hl;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
-            Vector3 eye = camera != null ? camera.transform.position : transform.position;
+            Camera viewCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            Vector3 viewEye = viewCamera != null ? viewCamera.transform.position : transform.position;
             float range = _config.EspRange.Value;
             bool matchPlayerColor = _config.EspMatchPlayerColor.Value;
             float widthMult = Mathf.Clamp(_config.EspLineWidth.Value, 0.4f, 3f);
 
             List<VRRig> rigs = PlayerActions.GetRemoteRigs();
+            if (selfRig != null)
+            {
+                _rigScratch.Clear();
+                _rigScratch.AddRange(rigs);
+                if (!_rigScratch.Contains(selfRig)) _rigScratch.Add(selfRig);
+                rigs = _rigScratch;
+            }
             NetworkSystem network = NetworkSystem.Instance;
             string room = network != null && network.InRoom ? network.RoomName ?? string.Empty : string.Empty;
             if (!string.Equals(room, _roomName, StringComparison.Ordinal))
@@ -208,7 +220,7 @@ namespace CascadeMenu.Mods.Visual
             }
 
             _frameChammedRigs.Clear();
-            Vector3 tracerOrigin = GetTracerOrigin(camera, _config.EspTracerOrigin.Value);
+            Vector3 viewTracerOrigin = GetTracerOrigin(viewCamera, _config.EspTracerOrigin.Value);
             int used = 0;
             _presentCosmeticIds.Clear();
 
@@ -217,7 +229,14 @@ namespace CascadeMenu.Mods.Visual
                 VRRig rig = rigs[i];
                 if (rig == null || rig.gameObject == null || !rig.gameObject.activeInHierarchy) continue;
 
+                bool self = rig == selfRig;
+                bool drawEsp = self ? anyEsp : drawEspAll;
+                Camera camera = self ? previewCam : viewCamera;
+                Vector3 eye = self ? previewCam.transform.position : viewEye;
+                Vector3 tracerOrigin = self ? PreviewTracerOrigin(previewCam, _config.EspTracerOrigin.Value) : viewTracerOrigin;
+
                 NetPlayer player = GunLibController.GetPlayerFromRig(rig);
+                if (player == null && self && network != null) player = network.LocalPlayer;
                 string playerName = player != null
                     ? PlayerActions.SafeName(player)
                     : (!string.IsNullOrEmpty(rig.playerNameVisible) ? rig.playerNameVisible : "Player");
@@ -248,7 +267,8 @@ namespace CascadeMenu.Mods.Visual
                 if (!drawEsp && !(cosmeticTags && meta.Has)) continue;
                 if (drawEsp && !inRange && !(cosmeticTags && meta.Has)) continue;
 
-                bool isInfected = PlayerActions.IsInfected(rig, player);
+                bool isInfected = PlayerActions.IsInfected(rig, player) ||
+                                  (self && CascadeMenu.Menu.Skins.EspPreview.PretendInfected);
                 int filterMode = _config.EspFilterMode.Value;
                 bool passesFilter = filterMode == 0 ||
                                     (filterMode == 1 && isInfected) ||
@@ -358,10 +378,13 @@ namespace CascadeMenu.Mods.Visual
                     slot.Name = null;
                 }
 
-                if (cosmeticTags && meta.Has)
+                if (cosmeticTags && meta.Has && !self)
                     UpdateCosmeticTag(slot, rig, meta, _config.EspNames.Value && inRange);
                 else
                     DestroyCosmeticTag(slot);
+
+                // Your own ESP lives on the preview layer, so only the preview camera sees it.
+                SetSlotLayer(slot, self ? CascadeMenu.Menu.Skins.EspPreview.Layer : 0);
             }
 
             if (_announcedCosmetics.Count > 0)
@@ -369,7 +392,7 @@ namespace CascadeMenu.Mods.Visual
                 _announcedCosmetics.RemoveWhere(key => !_presentCosmeticIds.Contains(key));
             }
 
-            if (!_config.EspChams.Value || espLocked)
+            if (!_config.EspChams.Value || (espLocked && selfRig == null))
             {
                 RestoreAllChams();
             }
@@ -379,6 +402,39 @@ namespace CascadeMenu.Mods.Visual
             }
 
             RemoveSlotsFrom(used);
+        }
+
+        private readonly List<VRRig> _rigScratch = new List<VRRig>(16);
+
+        private static void SetSlotLayer(Slot slot, int layer)
+        {
+            if (slot.Root == null) return;
+            Transform root = slot.Root.transform;
+            if (slot.Root.layer != layer) slot.Root.layer = layer;
+            for (int c = 0; c < root.childCount; c++)
+            {
+                GameObject child = root.GetChild(c).gameObject;
+                if (child.layer != layer) child.layer = layer;
+                for (int g = 0; g < child.transform.childCount; g++)
+                {
+                    GameObject grand = child.transform.GetChild(g).gameObject;
+                    if (grand.layer != layer) grand.layer = layer;
+                }
+            }
+        }
+
+        /// <summary>Tracers on your own rig start at the bottom of the preview picture.</summary>
+        private static Vector3 PreviewTracerOrigin(Camera camera, int originMode)
+        {
+            Transform t = camera.transform;
+            Vector3 bottom = t.position + t.forward * 0.6f - t.up * 0.3f;
+            switch (originMode)
+            {
+                case 0: return bottom + t.right * 0.3f;   // right hand
+                case 1: return bottom - t.right * 0.3f;   // left hand
+                case 3: return t.position + t.forward * 0.6f; // centre
+                default: return bottom;
+            }
         }
 
         private Color ResolvePresetColor()

@@ -25,7 +25,7 @@ namespace CascadeMenu.ImGuiMenu
     /// </summary>
     internal sealed partial class ImGuiCascadeView
     {
-        private static readonly string[] CommonCodes = { "MOD", "MODS", "MODDERS", "PBBV", "JMAN", "DAISY09", "VEN1", "SREN17" };
+        private static readonly string[] CommonCodes = RoomScanner.CommonCodes;
         private static string _roomCode = string.Empty;
         private static int _commonCode;
         private CascadeTextFieldRow _roomField;
@@ -65,7 +65,27 @@ namespace CascadeMenu.ImGuiMenu
 
             NetworkSystem net = NetworkSystem.Instance;
             bool inRoom = net != null && net.InRoom;
+            ImGui.PushStyleColor(ImGuiCol.Text, new System.Numerics.Vector4(1f, 0.75f, 0.3f, 1f));
+            ImGui.TextWrapped(RoomScanner.Notice);
+            ImGui.PopStyleColor();
             if (ImGui.Button("Join")) JoinCode(_roomCode);
+            ImGui.SameLine();
+            if (ImGui.Button(RoomScanner.Running ? "Stop scan" : "Scan"))
+            {
+                if (RoomScanner.Running) RoomScanner.Stop();
+                else Run(() => RoomScanner.Scan(RoomScanner.Split(_roomCode)));
+            }
+            Tip("Scan", "Really joins the typed code for a moment (they see you join and leave) to see who is in it, then comes back");
+            ImGui.SameLine();
+            if (ImGui.Button("Scan common") && !RoomScanner.Running) Run(RoomScanner.ScanCommon);
+            Tip("Scan common", string.Join(", ", RoomScanner.CommonCodes));
+            ImGui.SameLine();
+            if (ImGui.Button(RoomScanner.LobbyListening ? "Stop list" : "List rooms"))
+            {
+                if (RoomScanner.LobbyListening) RoomScanner.StopLobby();
+                else Run(RoomScanner.ListLobby);
+            }
+            Tip("List rooms", "Photon's public room list without joining anything: code, players and max. Player names only exist inside a room, so this cannot show them.");
             ImGui.SameLine();
             if (!inRoom) ImGui.BeginDisabled();
             if (ImGui.Button("Leave")) Run(() => net.ReturnToSinglePlayer());
@@ -92,6 +112,50 @@ namespace CascadeMenu.ImGuiMenu
                 ImGui.TextWrapped("Special cosmetics: " + room.VerifiedSpecials);
                 ImGui.TextWrapped("Modders flagged: " + room.FlaggedNames);
                 ImGui.TreePop();
+            }
+            // Scan results: code, players / max and who.
+            if (RoomScanner.Running || RoomScanner.Results.Count > 0)
+            {
+                bool scan = ImGui.TreeNodeEx("Scan results (" + RoomScanner.Results.Count + ")  -  " + RoomScanner.Status + "##scan",
+                    ImGuiTreeNodeFlags.DefaultOpen);
+                if (scan)
+                {
+                    for (int i = 0; i < RoomScanner.Results.Count; i++)
+                    {
+                        RoomScanner.Result r = RoomScanner.Results[i];
+                        ImGui.PushID(i);
+                        if (ImGui.SmallButton("Join")) JoinCode(r.Code);
+                        ImGui.SameLine();
+                        if (r.Players > 0) ImGui.TextWrapped(r.ToString());
+                        else ImGui.TextDisabled(r.ToString());
+                        ImGui.PopID();
+                    }
+                    if (!RoomScanner.Running && RoomScanner.Results.Count > 0 && ImGui.SmallButton("Clear results")) RoomScanner.Clear();
+                    ImGui.TreePop();
+                }
+            }
+            // Photon's own room list (no joining): code, players / max, open state and mode.
+            if (RoomScanner.LobbyListening || RoomScanner.LobbyResults.Count > 0)
+            {
+                bool lobby = ImGui.TreeNodeEx("Live rooms (" + RoomScanner.LobbyResults.Count + ")  -  " + RoomScanner.LobbyStatus + "##lobby",
+                    ImGuiTreeNodeFlags.DefaultOpen);
+                if (lobby)
+                {
+                    int shown = 0;
+                    for (int i = 0; i < RoomScanner.LobbyResults.Count && shown < 80; i++)
+                    {
+                        RoomScanner.LobbyRoom r = RoomScanner.LobbyResults[i];
+                        ImGui.PushID(500 + i);
+                        if (ImGui.SmallButton("Join")) JoinCode(r.Code);
+                        ImGui.SameLine();
+                        ImGui.TextWrapped(r.ToString());
+                        ImGui.PopID();
+                        shown++;
+                    }
+                    if (RoomScanner.LobbyResults.Count > shown)
+                        ImGui.TextDisabled("... " + (RoomScanner.LobbyResults.Count - shown) + " more room(s)");
+                    ImGui.TreePop();
+                }
             }
             ImGui.PopID();
 

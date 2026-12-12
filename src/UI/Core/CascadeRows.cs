@@ -295,6 +295,17 @@ namespace CascadeMenu.UI
         }
 
         /// <summary>A live preview of the current theme, built from the theme roles.</summary>
+        /// <summary>
+        /// A live picture (for example the ESP preview camera). <paramref name="getTexture"/>
+        /// is called every frame the row is on screen; <paramref name="drag"/> gets the
+        /// horizontal drag in pixels where the menu supports dragging.
+        /// </summary>
+        public CascadeSection Image(string title, string subtitle, Func<Texture> getTexture, float aspect, Action<float> drag = null)
+        {
+            Rows.Add(new CascadeImageRow(title, subtitle, getTexture, aspect, drag));
+            return this;
+        }
+
         public CascadeSection ThemePreview(string title, string subtitle)
         {
             Rows.Add(new CascadePreviewRow(title, subtitle));
@@ -883,6 +894,36 @@ namespace CascadeMenu.UI
         public override float Height
         {
             get { return 96f; }
+        }
+    }
+
+    /// <summary>A live picture row (render texture), e.g. the ESP preview.</summary>
+    internal sealed class CascadeImageRow : CascadeRow
+    {
+        public readonly Func<Texture> GetTexture;
+        public readonly float Aspect;
+        public readonly Action<float> Drag;
+
+        public CascadeImageRow(string title, string subtitle, Func<Texture> getTexture, float aspect, Action<float> drag)
+            : base(title, subtitle)
+        {
+            GetTexture = getTexture;
+            Aspect = aspect > 0.1f ? aspect : 1.333f;
+            Drag = drag;
+        }
+
+        public Texture Texture
+        {
+            get
+            {
+                try { return GetTexture != null ? GetTexture() : null; }
+                catch { return null; }
+            }
+        }
+
+        public override float Height
+        {
+            get { return 240f; }
         }
     }
 }

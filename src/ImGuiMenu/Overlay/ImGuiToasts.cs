@@ -28,7 +28,8 @@ namespace CascadeMenu.ImGuiMenu
             while (list.Count > NotifyStyle.Max) list.RemoveAt(0);
         }
 
-        internal static void Draw(List<ImGuiToastItem> list, int width, int height, ImGuiHost host, MenuConfig config, string id)
+        internal static void Draw(List<ImGuiToastItem> list, int width, int height, ImGuiHost host, MenuConfig config, string id,
+            bool keepInSight = false)
         {
             if (list.Count == 0) return;
             float now = Time.unscaledTime;
@@ -49,8 +50,13 @@ namespace CascadeMenu.ImGuiMenu
             Color text = NotifyStyle.TextOn(bg, ToColor(ImGui.GetStyle().Colors[(int)ImGuiCol.Text]));
             Color dim = new Color(text.r, text.g, text.b, 0.72f);
 
-            float x = column == 0 ? margin : column == 1 ? width * 0.5f : width - margin;
-            float y = row == 0 ? margin : row == 1 ? height * 0.5f : height - margin;
+            // In VR the overlay is held to your face and the lenses cut off its
+            // edges: corner and side spots move into a box you can see, like the HUDs.
+            float boxX = keepInSight ? 0.5f : 1f, boxY = keepInSight ? 0.62f : 1f;
+            float edgeLeft = (width - width * boxX) * 0.5f + margin, edgeRight = width - edgeLeft;
+            float edgeTop = (height - height * boxY) * 0.5f + margin, edgeBottom = height - edgeTop;
+            float x = column == 0 ? edgeLeft : column == 1 ? width * 0.5f : edgeRight;
+            float y = row == 0 ? edgeTop : row == 1 ? height * 0.5f : edgeBottom;
             bool upward = row == 2;
             var pivot = new NVec2(column * 0.5f, upward ? 1f : 0f);
             Vector2 slide = NotifyStyle.SlideFrom;

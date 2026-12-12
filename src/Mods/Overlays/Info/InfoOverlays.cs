@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CascadeMenu.UI;
 using GorillaLocomotion;
+using Photon.Pun;
 using GorillaNetworking;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -501,6 +502,149 @@ namespace CascadeMenu.Mods.Overlays
             return "<color=#BF85FF><b>HEAP MONITOR</b></color>  <b>" + ModKit.F(megabytes, "0.0") + " MB</b>\n" +
                    "<color=#8E9BAE>Gen 0</color>  " + GC.CollectionCount(0) +
                    "   <color=#8E9BAE>Gen 1/2</color>  " + GC.CollectionCount(1) + "/" + GC.CollectionCount(2);
+        }
+    }
+
+    /// <summary>
+    /// Everything at a glance (like "Too Much Info"): FPS, frame time, ping,
+    /// players and region in one block. Read-only readout; changes nothing.
+    /// </summary>
+    [PluginToggleable]
+    [ModCategory("Overlays")]
+    public sealed class TooMuchInfoOverlay : OverlayMod
+    {
+        private float _accum;
+        private int _frames;
+        private float _fps;
+        private float _worstMs;
+        private float _worstResetAt;
+
+        public TooMuchInfoOverlay()
+        {
+            Name = "Too Much Info";
+            DefaultAnchor = HudAnchor.TopLeft;
+            DefaultSlot = 0;
+            Design = HudDesign.TerminalWindow;
+            BadgeTitle = "TOO MUCH INFO";
+            AccentColor = new Color(0.45f, 1f, 0.72f, 1f);
+            CardWidth = 330f;
+            CardHeight = 196f;
+            FontSize = 17.5f;
+            SortingOrder = 236;
+            AutoSize = true;
+            RefreshInterval = 0.1f;
+        }
+
+        protected override string Build()
+        {
+            _accum += Time.unscaledDeltaTime;
+            _frames++;
+            float instantMs = Time.unscaledDeltaTime * 1000f;
+            if (Time.unscaledTime >= _worstResetAt) { _worstMs = 0f; _worstResetAt = Time.unscaledTime + 3f; }
+            if (instantMs > _worstMs) _worstMs = instantMs;
+            if (_accum >= 0.25f)
+            {
+                _fps = _frames / _accum;
+                _accum = 0f;
+                _frames = 0;
+            }
+
+            float ms = _fps > 0.01f ? 1000f / _fps : 0f;
+            string fpsColor = _fps >= 71f ? "#59FF94" : _fps >= 45f ? "#FFD65A" : "#FF6B6B";
+
+            NetworkSystem system = NetworkSystem.Instance;
+            string net;
+            if (system == null || !system.InRoom)
+            {
+                net = "<color=#8E9BAE>Net</color>      offline / solo";
+            }
+            else
+            {
+                int ping = 0;
+                try { ping = PhotonNetwork.GetPing(); } catch { }
+                string region = string.IsNullOrEmpty(system.CurrentRegion) ? "-" : system.CurrentRegion;
+                string pingColor = ping <= 70 ? "#59FF94" : ping <= 140 ? "#FFD65A" : "#FF6B6B";
+                net = "<color=#8E9BAE>Ping</color>     <color=" + pingColor + "><b>" + ping + " ms</b></color>   (" + region + ")\n" +
+                      "<color=#8E9BAE>Players</color>  " + (PlayerActions.GetPlayers().Count + 1);
+            }
+
+            return "<color=#8E9BAE>FPS</color>      <color=" + fpsColor + "><b>" + Mathf.RoundToInt(_fps) + "</b></color>   ·   " +
+                   ModKit.F(ms, "0.0") + " ms\n" +
+                   "<color=#8E9BAE>Worst</color>    " + ModKit.F(_worstMs, "0.0") + " ms (3s)\n" +
+                   net;
+        }
+    }
+
+    /// <summary>
+    /// Everyone in the room and their platform (Steam / PC VR / Quest), read
+    /// from the platform each client reports plus their first-login cosmetics.
+    /// Read-only; it only looks at information other clients already broadcast.
+    /// </summary>
+    [PluginToggleable]
+    [ModCategory("Overlays")]
+    public sealed class PlatformsOverlay : OverlayMod
+    {
+        private readonly List<string> _lines = new List<string>(12);
+
+        public PlatformsOverlay()
+        {
+            Name = "Platforms";
+            DefaultAnchor = HudAnchor.TopRight;
+            DefaultSlot = 4;
+            Design = HudDesign.TerminalWindow;
+            BadgeTitle = "PLATFORM CHECK";
+            AccentColor = new Color(0.4f, 0.85f, 0.55f, 1f);
+            CardWidth = 320f;
+            CardHeight = 220f;
+            FontSize = 17f;
+            SortingOrder = 236;
+            AutoSize = true;
+            RefreshInterval = 1f;
+        }
+
+        protected override string Build()
+        {
+            NetworkSystem system = NetworkSystem.Instance;
+            if (system == null || !system.InRoom) return "<color=#647082>offline / solo</color>";
+
+            _lines.Clear();
+            int steam = 0, pc = 0, quest = 0, unknown = 0;
+
+            // You.
+            string mineTag = PlayerActions.PlatformTag(system.LocalPlayer, ModKit.Rig) ?? "?";
+            Count(mineTag, ref steam, ref pc, ref quest, ref unknown);
+            _lines.Add(Line("You", mineTag));
+
+            List<NetPlayer> players = PlayerActions.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
+            {
+                NetPlayer player = players[i];
+                if (player == null) continue;
+                VRRig rig = PlayerActions.FindRigObject(player);
+                string tag = PlayerActions.PlatformTag(player, rig) ?? "?";
+                Count(tag, ref steam, ref pc, ref quest, ref unknown);
+                if (_lines.Count < 11) _lines.Add(Line(PlayerActions.SafeName(player), tag));
+            }
+
+            string head = "<color=#8E9BAE>Steam</color> " + steam + "  <color=#8E9BAE>PC VR</color> " + pc +
+                          "  <color=#8E9BAE>Quest</color> " + quest + (unknown > 0 ? "  <color=#8E9BAE>?</color> " + unknown : string.Empty);
+            return head + "\n" + string.Join("\n", _lines);
+        }
+
+        private static void Count(string tag, ref int steam, ref int pc, ref int quest, ref int unknown)
+        {
+            if (tag == "Steam") steam++;
+            else if (tag == "PC") pc++;
+            else if (tag == "Quest") quest++;
+            else unknown++;
+        }
+
+        private static string Line(string name, string tag)
+        {
+            string shown = tag == "PC" ? "PC VR" : tag == "Quest" ? "Quest" : tag;
+            string hex = ColorUtility.ToHtmlStringRGB(PlayerActions.PlatformColor(tag));
+            if (name != null && name.Length > 14) name = name.Substring(0, 14);
+            return "<color=#" + hex + ">●</color> " + name + "  <color=#8E9BAE>" + shown + "</color>";
         }
     }
 
