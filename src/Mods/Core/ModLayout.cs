@@ -74,7 +74,7 @@ namespace CascadeMenu.Mods.Core
             Put("World", "Media & Mirror", null, "MediaPlayerMod", "MirrorHdMod");
             Put("World", "Weather", null, "WeatherControlMod");
             Put("World", "Cutscenes", null, "SkipCutscenesMod");
-            Put("World", "Shared Blocks", null, "SharedBlocksReturnMod");
+            Put("World", "Shared Blocks", null, "BlockGunMod", "SharedBlocksReturnMod");
 
             // ---- Fun ----------------------------------------------------------
             Put("Fun", "Trails", null, "MotionTrailMod", "HandTrailMod", "RainbowTrailMod", "BreadcrumbsMod");
