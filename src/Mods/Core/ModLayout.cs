@@ -98,7 +98,7 @@ namespace CascadeMenu.Mods.Core
             Put("Player", "Tag", null, "TagGunMod");
             Put("Player", "Tag", null, "TagAllMod");
             Put("Player", "Rig", null, "SmoothRigMod", "SnappyRigMod");
-            Put("Player", "Room", null, "JoinRoomByCodeMod", "RoomSizeMod");
+            Put("Player", "Room", null, "CreateRoomMod", "JoinRoomByCodeMod", "RoomSizeMod");
             Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod");
             Put("Player", "Safety", null, "AntiCrashMod", "AntiVoiceCrashMod");
 
