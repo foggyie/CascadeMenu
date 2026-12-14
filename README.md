@@ -92,6 +92,7 @@ Everything else runs inside the game. These start a program on your PC, and each
 | Spotify / Now Playing | **PowerShell**, hidden (reads Windows' media controls) | While it's on |
 | Text To Speech | **PowerShell**, hidden, with Windows' voices | Each time it speaks |
 | Media Player | **yt-dlp** (+ **ffmpeg** if you add it) for YouTube links; **PowerShell** file picker; **File Explorer** for Open folder | When you play a YouTube link or press those buttons |
+| Custom Menu Sounds / Custom Hand Taps | **File Explorer** for Open folder | Only when you press it |
 | Menu background "Upload image" | **PowerShell** file picker | Only when you press it |
 | Restart game / Restart with console | **PowerShell**, hidden, relaunches through Steam | Only when you press it |
 

@@ -1259,7 +1259,7 @@ namespace CascadeMenu.Mods.Visual
             return material;
         }
 
-        private static void MakeMaterialThroughWalls(Material material)
+        internal static void MakeMaterialThroughWalls(Material material)
         {
             if (material == null) return;
 
@@ -1290,7 +1290,7 @@ namespace CascadeMenu.Mods.Visual
             material.DisableKeyword("_ALPHATEST_ON");
         }
 
-        private static void MakeTextThroughWalls(TextMeshPro text)
+        internal static void MakeTextThroughWalls(TextMeshPro text)
         {
             if (text == null) return;
             try

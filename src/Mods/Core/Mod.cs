@@ -186,6 +186,14 @@ namespace CascadeMenu.Mods.Core
         /// Starts or stops the effect of a toggle mod. One-shot mods run
         /// <see cref="Execute"/> instead and never report IsActive.
         /// </summary>
+        /// <summary>A mod was switched on or off, or an action mod ran (true). For Custom Menu Sounds.</summary>
+        internal static event Action<Mod, bool> Switched;
+
+        private void RaiseSwitched(bool on)
+        {
+            try { Switched?.Invoke(this, on); } catch { }
+        }
+
         public void SetActive(bool value)
         {
             if (!isToggle)
@@ -193,6 +201,7 @@ namespace CascadeMenu.Mods.Core
                 if (value && Enabled)
                 {
                     Invoke("execute", Execute);
+                    RaiseSwitched(true);
                 }
                 return;
             }
@@ -206,10 +215,12 @@ namespace CascadeMenu.Mods.Core
                 _effectRunning = true;
                 Invoke("activate", OnActivate);
                 Invoke("enable", OnEnable);
+                RaiseSwitched(true);
             }
             else
             {
                 _active = false;
+                RaiseSwitched(false);
                 if (!_effectRunning) return;
 
                 _effectRunning = false;
@@ -230,6 +241,7 @@ namespace CascadeMenu.Mods.Core
             else
             {
                 Invoke("execute", Execute);
+                RaiseSwitched(true);
             }
         }
 

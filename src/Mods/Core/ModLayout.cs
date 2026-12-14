@@ -50,7 +50,7 @@ namespace CascadeMenu.Mods.Core
             // ---- Visual -----------------------------------------------------
             Put("Visual", "ESP", "Players",
                 "PlayerChamsEspMod", "PlayerTracerEspMod", "PlayerBoxEspMod", "PlayerMarkerEspMod",
-                "PlayerSkeletonEspMod", "BodyEstimationMod", "OutlineEspMod");
+                "PlayerSkeletonEspMod", "BodyEstimationMod", "OutlineEspMod", "CsgoEspMod");
             Put("Visual", "ESP", "Radar & Tags",
                 "GhostRadarOverlay", "PulseRadarMod", "CosmeticTagsEspMod", "PersonalSpaceMod");
             Put("Visual", "Camera", null,
@@ -89,6 +89,7 @@ namespace CascadeMenu.Mods.Core
             Put("Fun", "Games", null, "SpeedrunGhostMod", "BouncyGorillaMod");
             Put("Fun", "Projectiles", null, "ProjectileSpray", "ChangeProjectileType", "SnowballColorMod");
             Put("Fun", "Media & Mirror", null, "MediaPlayerMod", "SpotifyMod", "MirrorHdMod");
+            Put("Fun", "Sounds", null, "CustomMenuSoundsMod", "CustomHandTapsMod");
 
             // ---- Player -------------------------------------------------------
             Put("Player", "You", null, "CosmeticSpoofMod", "GhostMod", "InvisibleMod", "NameChangerMod", "StatSpooferMod", "CustomPropertyMod");
@@ -96,6 +97,7 @@ namespace CascadeMenu.Mods.Core
                 "TeleportGunEnhanced", "TeleportToPositionMod", "SavedSpotsMod", "TeleportToNearestMod", "TeleportToRandomMod", "TeleportCycleMod", "FollowPlayerMod");
             Put("Player", "Tag", null, "TagGunMod");
             Put("Player", "Tag", null, "TagAllMod");
+            Put("Player", "Rig", null, "SmoothRigMod", "SnappyRigMod");
             Put("Player", "Room", null, "JoinRoomByCodeMod", "RoomSizeMod");
             Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod", "AntiVoiceCrashMod");
 

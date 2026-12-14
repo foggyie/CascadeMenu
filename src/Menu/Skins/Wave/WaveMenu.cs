@@ -400,6 +400,7 @@ namespace CascadeMenu.Menu.Skins
                 _dirty = true;
             }
             if (!pressed || action == null) return false;
+            MenuEvents.RaiseClicked();   // menu sounds
             _flash = hover;
             _flashUntil = Time.unscaledTime + 0.15f;
             try

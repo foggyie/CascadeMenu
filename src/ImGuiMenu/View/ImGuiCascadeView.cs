@@ -271,7 +271,11 @@ namespace CascadeMenu.ImGuiMenu
         {
             bool world = _host.WorldMode;
             if (!world) _vrDockLeft = float.MaxValue;
-            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left)) _rowPress = null; // a new press: the row under it claims it again
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+            {
+                _rowPress = null; // a new press: the row under it claims it again
+                if (ImGui.IsAnyItemHovered()) CascadeMenu.Menu.MenuEvents.RaiseClicked();   // menu sounds
+            }
             ImGuiWindowFlags flags = ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollbar |
                                      ImGuiWindowFlags.NoScrollWithMouse;
             // A skin (Primordial, Astral, Neverlose, Panorama, VGUI, Skeet) draws its own frame instead of the title bar.

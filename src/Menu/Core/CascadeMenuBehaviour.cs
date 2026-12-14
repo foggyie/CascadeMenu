@@ -239,6 +239,10 @@ namespace CascadeMenu.Menu
 
         internal static CascadeMenuBehaviour Instance => _instance;
 
+        /// <summary>Any menu style open (the main menu, Dear ImGui, handheld or Wave).</summary>
+        internal bool AnyMenuOpen =>
+            _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) || (_waveMenu != null && _waveMenu.IsOpen);
+
         internal MenuConfig Config => _config;
 
         /// <summary>
@@ -2117,6 +2121,7 @@ namespace CascadeMenu.Menu
         internal void NotifyPageChanged(CascadePage page)
         {
             SaveTab(page);
+            MenuEvents.RaisePageChanged();
 
             if (page != null && page.Tag as string == "cascade.shop")
             {
