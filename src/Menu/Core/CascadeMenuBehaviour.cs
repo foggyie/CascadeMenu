@@ -73,6 +73,8 @@ namespace CascadeMenu.Menu
         private CascadeWindow _window;
         private CascadeHandheldMenu _handheldMenu;
         private CascadeMenu.Menu.Skins.WaveMenu _waveMenu;
+        private CascadeMenu.Menu.Skins.FatefulMenu _fatefulMenu;
+        private CascadeMenu.Menu.Skins.OculusMenu _oculusMenu;
 
         // The window can be dragged by its titlebar. The offset is kept in
         // canvas units so it survives window rebuilds, and resets on open or
@@ -239,9 +241,11 @@ namespace CascadeMenu.Menu
 
         internal static CascadeMenuBehaviour Instance => _instance;
 
-        /// <summary>Any menu style open (the main menu, Dear ImGui, handheld or Wave).</summary>
+        /// <summary>Any menu style open (the main menu, Dear ImGui, handheld, Wave or Fateful).</summary>
         internal bool AnyMenuOpen =>
-            _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) || (_waveMenu != null && _waveMenu.IsOpen);
+            _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
+            (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
+            (_oculusMenu != null && _oculusMenu.IsOpen);
 
         internal MenuConfig Config => _config;
 
@@ -251,7 +255,11 @@ namespace CascadeMenu.Menu
         /// </summary>
         internal bool IsTyping
         {
-            get { return (_open && _window != null && _window.IsTyping) || ImGuiBridge.WantsKeyboard; }
+            get
+            {
+                return (_open && _window != null && _window.IsTyping) || ImGuiBridge.WantsKeyboard ||
+                       (_fatefulMenu != null && _fatefulMenu.IsTyping);
+            }
         }
 
         /// <summary>True while a settings row is waiting for the next key press.</summary>
@@ -272,6 +280,10 @@ namespace CascadeMenu.Menu
             _handheldMenu.Initialize(this, _config);
             _waveMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveMenu>();
             _waveMenu.Initialize(this, _config);
+            _fatefulMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.FatefulMenu>();
+            _fatefulMenu.Initialize(this, _config);
+            _oculusMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.OculusMenu>();
+            _oculusMenu.Initialize(this, _config);
             Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveNotify>().Initialize(_config);
             CascadeMenu.Menu.Skins.PageLines.PopOut = PopOut;
             _menuState = new MenuState();
@@ -639,6 +651,10 @@ namespace CascadeMenu.Menu
             }
             if (!_open)
             {
+                // The laser and arrow cursor belong to the Cascade window. Wave,
+                // Handheld, Dear ImGui, Fateful and Oculus have their own pointers,
+                // so never let this one linger on top of theirs.
+                HidePointer();
                 return;
             }
             if (_desktopPointer)
@@ -852,9 +868,11 @@ namespace CascadeMenu.Menu
         private void EnforceOneMenu()
         {
             if (_config == null || !_config.SetupDone.Value) return; // welcome screen uses the window
-            int style = Mathf.Clamp(_config.MenuStyle.Value, 0, 3);
+            int style = Mathf.Clamp(_config.MenuStyle.Value, 0, 5);
             if (style != 2 && ImGuiBridge.IsOpen && !_imguiPopout) ImGuiBridge.SetOpen(false);
             if (style != 3 && _waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+            if (style != 4 && _fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+            if (style != 5 && _oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
             if (style != 0 && _open && !_welcomeActive) CloseMenu();
             if (style != 1 && _handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
         }
@@ -904,7 +922,8 @@ namespace CascadeMenu.Menu
 
             bool flag3 = handPressed || keyPressed || buttonPressed;
             bool anyOpen = _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
-                           (_waveMenu != null && _waveMenu.IsOpen);
+                           (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
+                           (_oculusMenu != null && _oculusMenu.IsOpen);
             if (flag3 && !_previousToggle && anyOpen && _config != null && _config.SetupDone.Value)
             {
                 // The menu button closes EVERY menu that is open, whatever the style,
@@ -913,6 +932,8 @@ namespace CascadeMenu.Menu
                 if (ImGuiBridge.IsOpen) ImGuiBridge.SetOpen(false);
                 if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+                if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
             }
             else if (flag3 && !_previousToggle)
             {
@@ -928,16 +949,36 @@ namespace CascadeMenu.Menu
                     if (_open) CloseMenu();
                     if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
                     ImGuiBridge.Toggle(this, _config);
                 }
                 else if (_config != null && _config.MenuStyle.Value == 3 && _waveMenu != null)
                 {
                     if (_open) CloseMenu();
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
                     _waveMenu.Toggle();
+                }
+                else if (_config != null && _config.MenuStyle.Value == 4 && _fatefulMenu != null)
+                {
+                    if (_open) CloseMenu();
+                    if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    _fatefulMenu.Toggle();
+                }
+                else if (_config != null && _config.MenuStyle.Value == 5 && _oculusMenu != null)
+                {
+                    if (_open) CloseMenu();
+                    if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
+                    _oculusMenu.Toggle();
                 }
                 else if (_config != null && _config.MenuStyle.Value == 1 && _handheldMenu != null)
                 {
                     if (_open) CloseMenu();
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
                     _handheldMenu.Toggle();
                 }
                 else if (_open)
@@ -948,6 +989,8 @@ namespace CascadeMenu.Menu
                 {
                     if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
                     OpenMenu();
                 }
             }
@@ -1167,14 +1210,7 @@ namespace CascadeMenu.Menu
                 Cursor.visible = true;
             }
             RestoreCursor();
-            if (_pointerLine != null)
-            {
-                _pointerLine.enabled = false;
-            }
-            if (_menuCursorObj != null)
-            {
-                _menuCursorObj.SetActive(false);
-            }
+            HidePointer();
             if (_hovered != null && _hovered.IsAlive)
             {
                 Action<bool> hover = _hovered.Hover;
@@ -1658,13 +1694,21 @@ namespace CascadeMenu.Menu
         {
             _imguiPopout = false;
             if (_config == null) return;
-            style = Mathf.Clamp(style, 0, 3);
+            style = Mathf.Clamp(style, 0, 5);
             _config.MenuStyle.Value = style;
             if (style != 3 && _waveMenu != null) _waveMenu.SetOpen(false);
+            if (style != 4 && _fatefulMenu != null) _fatefulMenu.SetOpen(false);
             // Settings only lists rows for the style in use: rebuild it for the new one.
             QueueRebuild();
 
-            if (style == 3)
+            if (style == 4)
+            {
+                ImGuiBridge.SetOpen(false);
+                CloseMenu();
+                if (_handheldMenu != null) _handheldMenu.SetOpen(false);
+                if (_fatefulMenu != null) _fatefulMenu.SetOpen(true);
+            }
+            else if (style == 3)
             {
                 ImGuiBridge.SetOpen(false);
                 CloseMenu();
@@ -1714,6 +1758,7 @@ namespace CascadeMenu.Menu
             ImGuiBridge.SetOpen(false);
             if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
             if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+            if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
             if (!_open) OpenMenu();
             if (_window == null) return;
 
@@ -1744,7 +1789,11 @@ namespace CascadeMenu.Menu
                 .Button("Glass Handheld", "Small wrist and dot menu for VR", "Use this",
                     () => ChooseStyle(1), false)
                 .Button("Wave", "Retro pixel menu: tabs on the left, NAME [ON] lines you click with the pointer", "Use this",
-                    () => ChooseStyle(3), false);
+                    () => ChooseStyle(3), false)
+                .Button("Fateful", "Dark glass menu with a floating window bar, icon sidebar and smooth rows", "Use this",
+                    () => ChooseStyle(4), false)
+                .Button("Oculus", "Meta Quest look you point at with a laser: Old, Universal (2023) or Navigator", "Use this",
+                    () => ChooseStyle(5), false);
             return page;
         }
 
@@ -1755,7 +1804,7 @@ namespace CascadeMenu.Menu
             _welcomeActive = false;
             try { _config.File.Save(); } catch { }
 
-            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave" };
+            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Oculus" };
             if (style == 0)
             {
                 _config.MenuStyle.Value = 0;
@@ -1765,7 +1814,7 @@ namespace CascadeMenu.Menu
             {
                 SetMenuStyle(style);
             }
-            ShowToast("Menu style saved", names[Mathf.Clamp(_config.MenuStyle.Value, 0, 3)] +
+            ShowToast("Menu style saved", names[Mathf.Clamp(_config.MenuStyle.Value, 0, 5)] +
                                           ". Change it any time in Settings → Appearance.");
         }
 
@@ -3078,6 +3127,18 @@ namespace CascadeMenu.Menu
             _previousDown = flag2;
         }
 
+        /// <summary>
+        /// Hides this window style's pointer renderers (the VR laser and the
+        /// arrow sprite it would otherwise park on the menu). Other styles own
+        /// the pointer while they are open, so this also runs every frame the
+        /// Cascade window is closed.
+        /// </summary>
+        internal void HidePointer()
+        {
+            if (_pointerLine != null && _pointerLine.enabled) _pointerLine.enabled = false;
+            if (_menuCursorObj != null && _menuCursorObj.activeSelf) _menuCursorObj.SetActive(false);
+        }
+
         private bool UpdatePointer(out Vector3 hit)
         {
             hit = Vector3.zero;
@@ -3087,14 +3148,7 @@ namespace CascadeMenu.Menu
             bool flag;
             if (!GetPointerRay(out vector, out vector2, out flag))
             {
-                if (_pointerLine != null)
-                {
-                    _pointerLine.enabled = false;
-                }
-                if (_menuCursorObj != null)
-                {
-                    _menuCursorObj.SetActive(false);
-                }
+                HidePointer();
                 return false;
             }
             _desktopPointer = flag;
@@ -3154,7 +3208,8 @@ namespace CascadeMenu.Menu
             }
             if (_menuCursorObj != null)
             {
-                bool showArrow = flag2 && !_desktopPointer && XRSettings.isDeviceActive;
+                bool showArrow = flag2 && !_desktopPointer && XRSettings.isDeviceActive &&
+                                 _config != null && _config.MenuStyle.Value == 0;
                 _menuCursorObj.SetActive(showArrow);
                 if (showArrow)
                 {

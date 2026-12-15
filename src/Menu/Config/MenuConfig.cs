@@ -32,6 +32,12 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> WaveSize;
         public readonly ConfigEntry<bool> WaveBackdrop;
         public readonly ConfigEntry<int> WavePointer;
+        public readonly ConfigEntry<float> OculusSize;
+        public readonly ConfigEntry<int> OculusPointer;
+        public readonly ConfigEntry<int> OculusEra;
+        public readonly ConfigEntry<float> FatefulSize;
+        public readonly ConfigEntry<int> FatefulPointer;
+        public readonly ConfigEntry<int> FatefulAccent;
         public readonly ConfigEntry<int> ModOrder;
         public readonly ConfigEntry<bool> SetupDone;
         public readonly ConfigEntry<int> ImGuiTabs;
@@ -348,14 +354,30 @@ namespace CascadeMenu.Menu
                 "Window",
                 "Menu Style",
                 0,
-                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave",
-                    new AcceptableValueRange<int>(0, 3)));
+                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Oculus",
+                    new AcceptableValueRange<int>(0, 5)));
 
             WaveSize = config.Bind("Wave", "Size", 0.9f,
                 new ConfigDescription("Width of the Wave menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
             WaveBackdrop = config.Bind("Wave", "Backdrop Box", false, "Dark see-through box behind the Wave menu's text");
             WavePointer = config.Bind("Wave", "Pointer Hand", 1,
                 new ConfigDescription("Hand that points and clicks on the Wave menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
+
+            OculusSize = config.Bind("Oculus", "Size", 0.9f,
+                new ConfigDescription("Width of the Oculus menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
+            OculusPointer = config.Bind("Oculus", "Pointer Hand", 1,
+                new ConfigDescription("Hand that points and clicks on the Oculus menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
+            OculusEra = config.Bind("Oculus", "Era", 1,
+                new ConfigDescription("Which Oculus look: 0 = Old (2019), 1 = Classic (2023 universal menu), 2 = Navigator (current)",
+                    new AcceptableValueRange<int>(0, 2)));
+
+            FatefulSize = config.Bind("Fateful", "Size", 0.9f,
+                new ConfigDescription("Width of the Fateful menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
+            FatefulPointer = config.Bind("Fateful", "Pointer Hand", 1,
+                new ConfigDescription("Hand that points and clicks on the Fateful menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
+            FatefulAccent = config.Bind("Fateful", "Accent", 0,
+                new ConfigDescription("Fateful's accent colour: 0 = Blue, 1 = Indigo, 2 = Purple, 3 = Rose, 4 = Orange, 5 = Yellow, 6 = Green, 7 = Cyan",
+                    new AcceptableValueRange<int>(0, 7)));
 
             ModOrder = config.Bind("Window", "Mod Order", 0,
                 new ConfigDescription("0 = Organized (grouped like the source), 1 = Alphabetical, 2 = Organized groups sorted A-Z",
@@ -1247,6 +1269,9 @@ namespace CascadeMenu.Menu
             GunAccentIndex.Value = 0;
             UiMode.Value = 0;
             MenuStyle.Value = 0;
+            FatefulSize.Value = 0.9f;
+            FatefulPointer.Value = 1;
+            FatefulAccent.Value = 0;
             HandheldAttach.Value = 0;
             HandheldAura.Value = true;
             BigSliders.Value = true;
