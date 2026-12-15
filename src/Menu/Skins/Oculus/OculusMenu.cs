@@ -31,9 +31,9 @@ namespace CascadeMenu.Menu.Skins
         private const float WinX = 70f, WinY = 24f, WinW = 1060f, WinH = 600f;
         private const float DockH = 104f, DockGap = 18f;
 
-        private static readonly Color Bg = new Color(0.09f, 0.11f, 0.15f, 0.97f);
-        private static readonly Color DockBg = new Color(0.05f, 0.06f, 0.09f, 0.88f);
-        private static readonly Color Edge = new Color(1f, 1f, 1f, 0.10f);
+        private static readonly Color Bg = new Color(0.09f, 0.11f, 0.15f, 1f);
+        private static readonly Color DockBg = new Color(0.05f, 0.06f, 0.09f, 0.99f);
+        private static readonly Color Edge = new Color(1f, 1f, 1f, 0.12f);
         private static readonly Color Accent = new Color(0.13f, 0.48f, 0.96f, 1f);
         private static readonly Color AccentSoft = new Color(0.13f, 0.48f, 0.96f, 0.28f);
         private static readonly Color TextCol = new Color(0.95f, 0.96f, 0.98f, 1f);
@@ -696,23 +696,38 @@ namespace CascadeMenu.Menu.Skins
             CascadeUI.Label(_rowsRoot, "CloseX", "X", 20f, DimCol, WinW - pad - 44f, 18f, 44f, 44f, TextAlignmentOptions.Center, true);
             _rowHits.Add(new Hit { X = WinX + WinW - pad - 44f, Y = WinY + 18f, Bw = 44f, Bh = 44f, Click = () => SetOpen(false), Highlight = closeImg, Base = RowCol, Over = new Color(Danger.r, Danger.g, Danger.b, 0.8f) });
 
-            // Sub-tab chips.
+            // Sub-tab chips: measure every chip first and scale the whole row so
+            // it always fits the window width (no run-off past the right edge).
             if (subTabs.Count > 1)
             {
-                float sx = pad;
-                for (int i = 0; i < subTabs.Count && sx < right - 60f; i++)
+                int n = subTabs.Count;
+                float gapC = 8f;
+                float avail = right - pad;
+                var labels = new string[n];
+                var ws = new float[n];
+                float total = gapC * (n - 1);
+                for (int i = 0; i < n; i++)
                 {
-                    string label = PageLines.Clean(subTabs[i]);
-                    float wch = Mathf.Min(220f, 26f + label.Length * 12.5f);
+                    labels[i] = PageLines.Clean(subTabs[i]);
+                    ws[i] = Mathf.Min(190f, 22f + labels[i].Length * 10.5f);
+                    total += ws[i];
+                }
+                float scale = total > avail ? avail / total : 1f;
+                float fs = 15f * Mathf.Clamp(scale, 0.62f, 1f);
+                float chipH = 40f;
+                float sx = pad;
+                for (int i = 0; i < n; i++)
+                {
+                    float wch = ws[i] * scale;
                     int sub = i;
                     bool sel = i == _sub;
-                    RectTransform chip = CascadeUI.TopLeft("Chip" + i, _rowsRoot, sx, y, wch, 40f);
+                    RectTransform chip = CascadeUI.TopLeft("Chip" + i, _rowsRoot, sx, y, wch, chipH);
                     Image chImg = CascadeUI.Image(chip, CascadeSprites.Pill(), sel ? Accent : RowCol);
-                    CascadeUI.Label(_rowsRoot, "ChipT" + i, label, 15f, sel ? Color.white : DimCol, sx, y, wch, 40f, TextAlignmentOptions.Center, sel);
-                    _rowHits.Add(new Hit { X = WinX + sx, Y = WinY + y, Bw = wch, Bh = 40f, Click = () => { _sub = sub; _page = 0; }, Highlight = chImg, Base = sel ? Accent : RowCol, Over = sel ? Accent : RowHover });
-                    sx += wch + 10f;
+                    CascadeUI.Label(_rowsRoot, "ChipT" + i, labels[i], fs, sel ? Color.white : DimCol, sx, y, wch, chipH, TextAlignmentOptions.Center, sel);
+                    _rowHits.Add(new Hit { X = WinX + sx, Y = WinY + y, Bw = wch, Bh = chipH, Click = () => { _sub = sub; _page = 0; }, Highlight = chImg, Base = sel ? Accent : RowCol, Over = sel ? Accent : RowHover });
+                    sx += wch + gapC * scale;
                 }
-                y += 52f;
+                y += 54f;
             }
 
             // Rows (paged).
@@ -882,6 +897,7 @@ namespace CascadeMenu.Menu.Skins
             _canvasRect = root.AddComponent<RectTransform>();
             _canvas = root.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.WorldSpace;
+            _canvas.sortingOrder = 110;
             _scaler = root.AddComponent<CanvasScaler>();
             root.AddComponent<GraphicRaycaster>();
             _canvasRect.sizeDelta = new Vector2(W, H);
@@ -891,10 +907,14 @@ namespace CascadeMenu.Menu.Skins
             _panel.sizeDelta = new Vector2(W, H);
             _panel.anchoredPosition = Vector2.zero;
 
-            // Window (content).
+            // Window (content). Fill and outline must live on separate nodes:
+            // a RectTransform holds one Image, so sharing one would overwrite
+            // the solid fill with the thin outline and the panel goes see-through.
             _window = CascadeUI.TopLeft("Window", _panel, WinX, WinY, WinW, WinH);
-            CascadeUI.Image(_window, CascadeSprites.Rounded(28), Bg);
-            CascadeUI.Outline(_window, Edge, 28, 2);
+            RectTransform winBg = CascadeUI.TopLeft("WinBg", _window, 0f, 0f, WinW, WinH);
+            CascadeUI.Image(winBg, CascadeSprites.Rounded(28), Bg);
+            RectTransform winEdge = CascadeUI.TopLeft("WinEdge", _window, 0f, 0f, WinW, WinH);
+            CascadeUI.Outline(winEdge, Edge, 28, 2);
             _rowsRoot = CascadeUI.TopLeft("Rows", _window, 0f, 0f, WinW, WinH);
 
             // Dock.
@@ -902,7 +922,8 @@ namespace CascadeMenu.Menu.Skins
             _dock = CascadeUI.TopLeft("Dock", _panel, 0f, dockY, W, DockH);
             RectTransform dockBg = CascadeUI.TopLeft("DockBg", _dock, 60f, 0f, W - 120f, DockH);
             CascadeUI.Image(dockBg, CascadeSprites.Pill(), DockBg);
-            CascadeUI.Outline(dockBg, Edge, (int)(DockH / 2f), 2);
+            RectTransform dockEdge = CascadeUI.TopLeft("DockEdge", _dock, 60f, 0f, W - 120f, DockH);
+            CascadeUI.Outline(dockEdge, Edge, (int)(DockH / 2f), 2);
             BuildDock();
 
             _panel.gameObject.SetActive(false);
