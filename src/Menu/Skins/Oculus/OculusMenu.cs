@@ -40,15 +40,17 @@ namespace CascadeMenu.Menu.Skins
         private static int RoomTab { get { return IndexOf("Room"); } }
         private static int SettingsTab { get { return IndexOf("Settings"); } }
         private static int EnabledTab { get { return IndexOf("Enabled"); } }
-        // Search is Wave's own last tab, after the shared ones.
-        private static int SearchTab { get { return TabNames.Length - 1; } }
+        // Oculus adds SEARCH and PROFILE after the shared tabs.
+        private static int SearchTab { get { return TabNames.Length - 2; } }
+        private static int ProfileTab { get { return TabNames.Length - 1; } }
 
         private static string[] BuildTabNames()
         {
             string[] names = SimpleTabs.TabNames();
-            var upper = new string[names.Length + 1];
+            var upper = new string[names.Length + 2];
             for (int i = 0; i < names.Length; i++) upper[i] = names[i].ToUpperInvariant();
             upper[names.Length] = "SEARCH";
+            upper[names.Length + 1] = "PROFILE";
             return upper;
         }
 
@@ -706,7 +708,7 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>Sub-tabs: the page's own, exactly as in Dear ImGui (Settings starts with WAVE).</summary>
         private List<string> SubTabs()
         {
-            if (_tab == SearchTab) return new List<string>();
+            if (_tab == SearchTab || _tab == ProfileTab) return new List<string>();
             List<string> groups = PageLines.Groups(CurrentPage());
             if (_tab == SettingsTab) groups.Insert(0, OculusSubTab);
             return groups;
@@ -717,6 +719,11 @@ namespace CascadeMenu.Menu.Skins
             _entries.Clear();
             _image = null;
             _imageDrag = null;
+            if (_tab == ProfileTab)
+            {
+                BuildProfile();
+                return;
+            }
             if (_tab == SearchTab)
             {
                 BuildSearch();
@@ -753,6 +760,89 @@ namespace CascadeMenu.Menu.Skins
                 }
                 _entries.Add(ToEntry(line));
             }
+        }
+
+        // --- Profile -----------------------------------------------------
+        private int _colorPreset;
+        private static readonly string[] ColorNames = { "RED", "ORANGE", "YELLOW", "GREEN", "CYAN", "BLUE", "PURPLE", "PINK", "WHITE", "BLACK" };
+        private static readonly Color[] ColorValues =
+        {
+            new Color(0.90f, 0.15f, 0.15f), new Color(1f, 0.55f, 0.10f), new Color(1f, 0.85f, 0.15f),
+            new Color(0.25f, 0.80f, 0.30f), new Color(0.20f, 0.85f, 0.95f), new Color(0.15f, 0.45f, 0.95f),
+            new Color(0.60f, 0.30f, 0.95f), new Color(1f, 0.45f, 0.75f), Color.white, new Color(0.05f, 0.05f, 0.05f)
+        };
+
+        /// <summary>PROFILE tab: your rig, name, colour and the session (time, room, players).</summary>
+        private void BuildProfile()
+        {
+            EspPreview.Target = 0;                 // film you
+            _image = () => EspPreview.Texture;     // shown beside the menu, drag to turn
+            _imageDrag = EspPreview.DragTurn;
+
+            string name = Photon.Pun.PhotonNetwork.LocalPlayer != null && !string.IsNullOrEmpty(Photon.Pun.PhotonNetwork.LocalPlayer.NickName)
+                ? Photon.Pun.PhotonNetwork.LocalPlayer.NickName
+                : (VRRig.LocalRig != null && !string.IsNullOrEmpty(VRRig.LocalRig.playerNameVisible) ? VRRig.LocalRig.playerNameVisible : "YOU");
+            _entries.Add(new Entry { Label = "NAME", Tag = name, TagKind = 3 });
+
+            Color c = VRRig.LocalRig != null ? VRRig.LocalRig.playerColor : Color.gray;
+            _entries.Add(new Entry { Header = true, Label = "Color" });
+            _entries.Add(new Entry
+            {
+                Label = "PRESET", Tag = ColorNames[Mathf.Clamp(_colorPreset, 0, ColorNames.Length - 1)], TagKind = 3,
+                Dec = () => CyclePreset(-1), Inc = () => CyclePreset(1), Click = () => CyclePreset(1)
+            });
+            _entries.Add(ColorChannel("RED", 0, c));
+            _entries.Add(ColorChannel("GREEN", 1, c));
+            _entries.Add(ColorChannel("BLUE", 2, c));
+
+            _entries.Add(new Entry { Header = true, Label = "Session" });
+            System.DateTime now = System.DateTime.Now;
+            _entries.Add(new Entry { Label = "TIME", Tag = now.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture), TagKind = 3 });
+            _entries.Add(new Entry { Label = "DATE", Tag = now.ToString("ddd MMM d", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant(), TagKind = 3 });
+            NetworkSystem net = NetworkSystem.Instance;
+            bool inRoom = net != null && net.InRoom;
+            _entries.Add(new Entry { Label = "ROOM", Tag = inRoom ? FunActions.RoomName() : "NOT IN A ROOM", TagKind = 3 });
+            int players = net != null ? net.RoomPlayerCount : 1;
+            int max = Photon.Pun.PhotonNetwork.CurrentRoom != null ? Photon.Pun.PhotonNetwork.CurrentRoom.MaxPlayers : 0;
+            _entries.Add(new Entry { Label = "PLAYERS", Tag = inRoom ? (max > 0 ? players + "/" + max : players.ToString()) : "-", TagKind = 3 });
+            _entries.Add(new Entry { Label = "FPS", Tag = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime)).ToString(), TagKind = 3 });
+        }
+
+        private Entry ColorChannel(string label, int ch, Color c)
+        {
+            int pct = Mathf.RoundToInt((ch == 0 ? c.r : ch == 1 ? c.g : c.b) * 100f);
+            return new Entry
+            {
+                Label = label, Tag = pct + "%", TagKind = 3,
+                Dec = () => NudgeColor(ch, -0.05f), Inc = () => NudgeColor(ch, 0.05f), Click = () => NudgeColor(ch, 0.05f)
+            };
+        }
+
+        private void NudgeColor(int ch, float d)
+        {
+            Color c = VRRig.LocalRig != null ? VRRig.LocalRig.playerColor : Color.gray;
+            float r = c.r, g = c.g, b = c.b;
+            if (ch == 0) r = Mathf.Clamp01(r + d);
+            else if (ch == 1) g = Mathf.Clamp01(g + d);
+            else b = Mathf.Clamp01(b + d);
+            ApplyColor(r, g, b);
+        }
+
+        private void CyclePreset(int dir)
+        {
+            _colorPreset = ((_colorPreset + dir) % ColorValues.Length + ColorValues.Length) % ColorValues.Length;
+            Color c = ColorValues[_colorPreset];
+            ApplyColor(c.r, c.g, c.b);
+        }
+
+        private static void ApplyColor(float r, float g, float b)
+        {
+            try
+            {
+                if (GorillaNetworking.GorillaComputer.instance != null)
+                    GorillaNetworking.GorillaComputer.instance.UpdateColor(Mathf.Clamp01(r), Mathf.Clamp01(g), Mathf.Clamp01(b));
+            }
+            catch (Exception e) { Plugin.Log?.LogWarning("Oculus profile colour: " + e.Message); }
         }
 
         /// <summary>SEARCH tab: every matching mod and setting, from every page.</summary>
@@ -928,7 +1018,7 @@ namespace CascadeMenu.Menu.Skins
             BuildEntries(subTabs);
             var sig = new StringBuilder(256);
             sig.Append(_tab).Append('|').Append(_sub).Append('|').Append(_page).Append('|').Append(_hover).Append('|').Append(_flash)
-               .Append('|').Append(Era).Append('|').Append(_query)
+               .Append('|').Append(Era).Append('|').Append(System.DateTime.Now.Minute).Append('|').Append(_query)
                .Append('|').Append(NetworkSystem.Instance != null && NetworkSystem.Instance.InRoom);
             for (int i = 0; i < _entries.Count; i++) sig.Append('|').Append(_entries[i].Label).Append(_entries[i].Tag);
             string signature = sig.ToString();
@@ -956,9 +1046,16 @@ namespace CascadeMenu.Menu.Skins
             px.RoundOutline(16, 16, TexW - 32, TexH - 32, pr, 2, t.Edge);
             if (era != 2) px.VGradient(18, 18, TexW - 36, 90, new Color32(255, 255, 255, 14), new Color32(255, 255, 255, 0));
 
-            // Header: wordmark + era name.
-            int titleW = px.Text("OCULUS", Margin, 34, 6, t.Text);
+            // Header: era-accurate wordmark + a top clock / player count.
+            string[] brand = { "OCULUS", "META QUEST", "META" };
+            int titleW = px.Text(brand[era], Margin, 34, 6, t.Text);
             px.Text(EraNames[era], Margin + titleW + 16, 40, 3, t.Accent, t.Accent2);
+            System.DateTime clockNow = System.DateTime.Now;
+            NetworkSystem hdrNet = NetworkSystem.Instance;
+            string status = clockNow.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture) + "   "
+                + (hdrNet != null && hdrNet.InRoom ? hdrNet.RoomPlayerCount + "P" : "SOLO");
+            int sw = WavePixels.TextWidth(status, 3);
+            px.Text(status, (TexW - sw) / 2, 40, 3, t.Dim);
 
             // Close (round).
             const int closeId = 9000;
