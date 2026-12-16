@@ -12,14 +12,17 @@ using UnityEngine.UI;
 namespace CascadeMenu.Menu.Skins
 {
     /// <summary>
-    /// Flow (Menu style 6): a dark, feature-rich world-space panel in the style
-    /// of modern VR mod menus — a left sidebar split into NOW and FEATURES with
-    /// live "on" counts and a selection bar, a header with a wordmark and status
-    /// pills, and content built from pill toggles, sliders and chips.
+    /// Flow (Menu style 5): a dark, feature-rich panel in the style of modern
+    /// VR mod menus. The header carries the wordmark, a breadcrumb, status pills
+    /// and square icon buttons. The sidebar is split into NOW and FEATURES, with
+    /// icons, live "on" counts, and the open tab's sub-tabs listed under it.
+    /// Content is grouped into cards of rows: switches, sliders, segmented
+    /// controls and chips. The sidebar and content scroll.
     ///
-    /// Point with the hand laser and pull the trigger; grip to grab and move it;
-    /// grip with BOTH hands to resize. Opening fades and scales it in so it
-    /// "gets clearer" as it arrives, and closing reverses that.
+    /// VR: point with the hand laser and pull the trigger; grip to grab and move
+    /// it; grip with BOTH hands to resize; thumbstick up/down scrolls.
+    /// PC: mouse; drag the header to move; wheel scrolls; Escape closes.
+    /// Opening fades and scales it in so it "gets clearer"; closing reverses it.
     ///
     /// The design language is inspired by menus of this kind; the branding is
     /// Cascade's own, not a copy of any product's name or logo.
@@ -31,33 +34,44 @@ namespace CascadeMenu.Menu.Skins
 
         private const float W = 1280f;
         private const float H = 820f;
-        private const float HeaderH = 92f;
-        private const float SideW = 300f;
-        private const float Pad = 26f;
+        private const float HeaderH = 80f;
+        private const float SideW = 280f;
+        private const float Pad = 28f;
+        private const float ViewH = H - HeaderH;
 
         // Palette ----------------------------------------------------------
-        private static readonly Color Bg = new Color(0.047f, 0.047f, 0.058f, 1f);
-        private static readonly Color SideBg = new Color(0.035f, 0.035f, 0.045f, 1f);
-        private static readonly Color Card = new Color(0.088f, 0.088f, 0.104f, 1f);
-        private static readonly Color CardSoft = new Color(0.12f, 0.12f, 0.14f, 1f);
+        private static readonly Color Bg = new Color(0.051f, 0.051f, 0.058f, 1f);
+        private static readonly Color SideBg = new Color(0.039f, 0.039f, 0.045f, 1f);
+        private static readonly Color Card = new Color(0.078f, 0.078f, 0.088f, 1f);
+        private static readonly Color CardLine = new Color(1f, 1f, 1f, 0.065f);
+        private static readonly Color Well = new Color(0.058f, 0.058f, 0.066f, 1f);
+        private static readonly Color Raised = new Color(0.125f, 0.125f, 0.138f, 1f);
+        private static readonly Color RaisedHi = new Color(0.19f, 0.19f, 0.21f, 1f);
+        private static readonly Color SelFill = new Color(0.125f, 0.125f, 0.14f, 1f);
+        private static readonly Color SubSel = new Color(0.098f, 0.098f, 0.11f, 1f);
+        private static readonly Color Hover = new Color(1f, 1f, 1f, 0.045f);
+        private static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
         private static readonly Color Divider = new Color(1f, 1f, 1f, 0.07f);
-        private static readonly Color TextCol = new Color(0.95f, 0.95f, 0.97f, 1f);
-        private static readonly Color DimCol = new Color(0.52f, 0.53f, 0.58f, 1f);
-        private static readonly Color FaintCol = new Color(0.40f, 0.41f, 0.46f, 1f);
-        private static readonly Color OffTrack = new Color(0.17f, 0.17f, 0.20f, 1f);
-        private static readonly Color Knob = new Color(0.80f, 0.81f, 0.85f, 1f);
+        private static readonly Color TextCol = new Color(0.94f, 0.94f, 0.96f, 1f);
+        private static readonly Color SoftText = new Color(0.80f, 0.80f, 0.84f, 1f);
+        private static readonly Color DimCol = new Color(0.58f, 0.59f, 0.64f, 1f);
+        private static readonly Color FaintCol = new Color(0.42f, 0.43f, 0.48f, 1f);
+        private static readonly Color OffTrack = new Color(0.20f, 0.20f, 0.23f, 1f);
+        private static readonly Color Knob = new Color(0.60f, 0.61f, 0.66f, 1f);
 
         private static readonly Color[] Accents =
         {
-            new Color(0.886f, 0.247f, 0.247f, 1f), // red
+            new Color(0.898f, 0.282f, 0.302f, 1f), // red
             new Color(0.231f, 0.510f, 0.965f, 1f), // blue
             new Color(0.612f, 0.345f, 0.957f, 1f), // purple
             new Color(0.259f, 0.745f, 0.408f, 1f), // green
             new Color(0.961f, 0.569f, 0.180f, 1f), // orange
         };
         private Color Accent { get { int i = _config != null ? _config.FlowAccent.Value : 0; return Accents[Mathf.Clamp(i, 0, Accents.Length - 1)]; } }
-        private Color AccentSoft { get { Color c = Accent; c.a = 0.16f; return c; } }
-        private Color AccentDim { get { Color c = Accent; c.a = 0.28f; return c; } }
+        /// <summary>Opaque dark tint of the accent (chip and pill fills).</summary>
+        private Color AccentSoft { get { Color c = Accent; return new Color(0.045f + c.r * 0.24f, 0.045f + c.g * 0.24f, 0.05f + c.b * 0.24f, 1f); } }
+        private Color AccentHi { get { Color c = Accent; return new Color(0.05f + c.r * 0.34f, 0.05f + c.g * 0.34f, 0.055f + c.b * 0.34f, 1f); } }
+        private Color AccentLine { get { Color c = Accent; c.a = 0.55f; return c; } }
 
         // Navigation: NOW items, then the real feature tabs, then Profile.
         private static readonly string[] NowItems = { "Quick", "Search", "Instance" };
@@ -100,7 +114,8 @@ namespace CascadeMenu.Menu.Skins
 
         private sealed class Hit
         {
-            public float X, Y, Bw, Bh;
+            public float X, Y, Bw, Bh;   // panel top-left coords, before scrolling
+            public int Layer;            // 0 fixed, 1 scrolls with content, 2 scrolls with sidebar
             public Action Click;
             public Action<float> Scrub;   // continuous while pressed; arg is 0..1 across the hit
             public Image Highlight;
@@ -117,8 +132,9 @@ namespace CascadeMenu.Menu.Skins
         private CanvasGroup _group;
         private RectTransform _canvasRect;
         private RectTransform _panel;
-        private RectTransform _sideRoot;
-        private RectTransform _contentRoot;
+        private RectTransform _sideRoot;     // scrolled, rebuilt
+        private RectTransform _scrollRoot;   // scrolled, persistent (holds the rig preview)
+        private RectTransform _contentRoot;  // inside _scrollRoot, rebuilt
         private RectTransform _headerRoot;
         private bool _built;
         private bool _active;
@@ -127,11 +143,14 @@ namespace CascadeMenu.Menu.Skins
         private float _vis;       // 0 hidden .. 1 shown
         private float _target;
 
+        // scrolling (canvas units)
+        private float _scroll, _scrollTarget, _contentH;
+        private float _sideScroll, _sideScrollTarget, _sideH;
+
         // nav / content
         private int _nav;
         private int _tab;
         private int _sub;
-        private int _page;
         private string _query = string.Empty;
         private Func<Texture> _image;
         private readonly List<Entry> _entries = new List<Entry>();
@@ -158,7 +177,6 @@ namespace CascadeMenu.Menu.Skins
         private bool _hasSmooth;
         private Vector3 _origin, _direction;
         private bool _down;
-        private float _stickLatch;
         private Hit _scrubHit;          // slider grabbed on press; only it scrubs until release
         private float _lastBuild = -100f;
 
@@ -172,6 +190,12 @@ namespace CascadeMenu.Menu.Skins
         private TextMeshProUGUI _roomLabel;
         private float _nextStats;
         private float _fpsSmooth = 60f;
+
+        // profile colour: shown at once, sent to the game at most 5x a second
+        private Color _pendingColor;
+        private bool _colorDirty;
+        private float _colorHoldUntil;
+        private float _nextColorSend;
 
         // placement
         private bool _placed, _screen;
@@ -249,7 +273,7 @@ namespace CascadeMenu.Menu.Skins
                 Keyboard keyboard = Keyboard.current;
                 if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 {
-                    if (NavKind(_nav) == 1 && !string.IsNullOrEmpty(_query)) { _query = string.Empty; _page = 0; _dirty = true; }
+                    if (NavKind(_nav) == 1 && !string.IsNullOrEmpty(_query)) { _query = string.Empty; ResetScroll(); _dirty = true; }
                     else SetOpen(false);
                 }
 
@@ -274,7 +298,7 @@ namespace CascadeMenu.Menu.Skins
                     if (screen) ScreenInput();
                     else VrInput_();
 
-                    if (NavKind(_nav) == 1) { if (MenuSearch.ReadKeyboard(ref _query)) { _page = 0; _dirty = true; } }
+                    if (NavKind(_nav) == 1) { if (MenuSearch.ReadKeyboard(ref _query)) { ResetScroll(); _dirty = true; } }
                     else MenuSearch.Discard();
                 }
                 else if (!screen)
@@ -284,6 +308,7 @@ namespace CascadeMenu.Menu.Skins
                 }
 
                 Refresh();
+                ApplyScroll();
                 UpdateStats();
                 UpdateRig();
             }
@@ -299,6 +324,28 @@ namespace CascadeMenu.Menu.Skins
             if (_group != null) _group.alpha = e;
             float s = Mathf.Lerp(0.92f, 1f, e);
             if (_panel != null) _panel.localScale = new Vector3(s, s, 1f);
+        }
+
+        // -----------------------------------------------------------------
+        // Scrolling
+        // -----------------------------------------------------------------
+        private void ResetScroll() { _scroll = _scrollTarget = 0f; }
+
+        private void ScrollBy(bool sidebar, float amount)
+        {
+            if (sidebar) _sideScrollTarget += amount;
+            else _scrollTarget += amount;
+        }
+
+        private void ApplyScroll()
+        {
+            _scrollTarget = Mathf.Clamp(_scrollTarget, 0f, Mathf.Max(0f, _contentH - ViewH));
+            _sideScrollTarget = Mathf.Clamp(_sideScrollTarget, 0f, Mathf.Max(0f, _sideH - ViewH));
+            float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
+            _scroll = Mathf.Abs(_scroll - _scrollTarget) < 0.5f ? _scrollTarget : Mathf.Lerp(_scroll, _scrollTarget, k);
+            _sideScroll = Mathf.Abs(_sideScroll - _sideScrollTarget) < 0.5f ? _sideScrollTarget : Mathf.Lerp(_sideScroll, _sideScrollTarget, k);
+            if (_scrollRoot != null) _scrollRoot.anchoredPosition = new Vector2(0f, _scroll);
+            if (_sideRoot != null) _sideRoot.anchoredPosition = new Vector2(0f, _sideScroll);
         }
 
         // -----------------------------------------------------------------
@@ -424,11 +471,16 @@ namespace CascadeMenu.Menu.Skins
             bool otherGrip = VrInput.Held(left ? VrButton.RightGrip : VrButton.LeftGrip) ||
                              (poller != null && (left ? poller.rightControllerGripFloat : poller.leftControllerGripFloat) > 0.5f);
 
-            Vector2 stick = left ? VrInput.LeftStick() : VrInput.RightStick();
-            if (Mathf.Abs(stick.x) > 0.7f && Time.unscaledTime > _stickLatch) { _stickLatch = Time.unscaledTime + 0.3f; _page += stick.x > 0f ? 1 : -1; _dirty = true; }
-
             Vector3 hitWorld; Vector2 local;
             bool onPanel = RayToPanel(_origin, _direction, out hitWorld, out local);
+
+            // Thumbstick up/down scrolls the part of the panel being pointed at.
+            Vector2 stick = left ? VrInput.LeftStick() : VrInput.RightStick();
+            if (onPanel && Mathf.Abs(stick.y) > 0.25f)
+            {
+                bool side = local.x + W * 0.5f < SideW;
+                ScrollBy(side, -stick.y * 1100f * Time.unscaledDeltaTime);
+            }
 
             // Two-hand grip: resize. Both grips held => scale by hand distance.
             // Only when the panel is involved (already held, or the pointer is on
@@ -520,6 +572,7 @@ namespace CascadeMenu.Menu.Skins
             }
 
             // Pressing empty header space drags the window around.
+            float tx = local.x + W * 0.5f;
             float ty = H * 0.5f - local.y;
             if (pressed && inside && ty <= HeaderH && HitAt(local) == null)
             {
@@ -532,8 +585,13 @@ namespace CascadeMenu.Menu.Skins
 
             PointerFrame(inside, local, pressed);
 
+            // Wheel scrolls the sidebar or the content, whichever is under the mouse.
             float wheel = mouse.scroll.ReadValue().y;
-            if (inside && Mathf.Abs(wheel) > 0.01f) { _page += wheel < 0f ? 1 : -1; _dirty = true; }
+            if (inside && ty > HeaderH && Mathf.Abs(wheel) > 0.01f)
+            {
+                float notches = Mathf.Abs(wheel) >= 20f ? wheel / 120f : Mathf.Sign(wheel);
+                ScrollBy(tx < SideW, -notches * 90f);
+            }
         }
 
         /// <summary>The hit under a panel-local (centre origin) point, if any.</summary>
@@ -608,12 +666,23 @@ namespace CascadeMenu.Menu.Skins
             _dirty = true;
         }
 
-        private static Hit Find(List<Hit> hits, float x, float y)
+        private Hit Find(List<Hit> hits, float x, float y)
         {
             for (int i = 0; i < hits.Count; i++)
             {
                 Hit h = hits[i];
-                if (x >= h.X && x <= h.X + h.Bw && y >= h.Y && y <= h.Y + h.Bh) return h;
+                float hy = h.Y;
+                if (h.Layer == 1)
+                {
+                    if (y < HeaderH || x < SideW) continue;   // clipped by the content viewport
+                    hy -= _scroll;
+                }
+                else if (h.Layer == 2)
+                {
+                    if (y < HeaderH || x >= SideW) continue;  // clipped by the sidebar viewport
+                    hy -= _sideScroll;
+                }
+                if (x >= h.X && x <= h.X + h.Bw && y >= hy && y <= hy + h.Bh) return h;
             }
             return null;
         }
@@ -758,6 +827,18 @@ namespace CascadeMenu.Menu.Skins
             }
         }
 
+        private void SelectNav(int nav)
+        {
+            if (_nav == nav) return;
+            _nav = nav; _sub = 0; ResetScroll(); _dirty = true;
+        }
+
+        private void SelectSub(int sub)
+        {
+            if (_sub == sub) return;
+            _sub = sub; ResetScroll(); _dirty = true;
+        }
+
         private List<CascadePage> Pages()
         {
             if (_pages == null || Time.unscaledTime - _pagesAt > 5f)
@@ -782,6 +863,22 @@ namespace CascadeMenu.Menu.Skins
             List<string> groups = PageLines.Groups(CurrentPage());
             if (NavKind(_nav) == 3 && string.Equals(NavName(_nav), "Settings", StringComparison.OrdinalIgnoreCase)) groups.Insert(0, "Flow");
             return groups;
+        }
+
+        /// <summary>How many controls a sub-tab holds (the sidebar count).</summary>
+        private int GroupSize(string group)
+        {
+            if (group == "Flow") return 0;
+            CascadePage page = CurrentPage();
+            if (page == null || page.Sections == null) return 0;
+            int n = 0;
+            foreach (CascadeSection section in page.Sections)
+            {
+                if (section == null || section.Rows == null) continue;
+                string g = !string.IsNullOrEmpty(section.Tab) ? section.Tab : (section.Title ?? string.Empty);
+                if (g == group) n += section.Rows.Count;
+            }
+            return n;
         }
 
         private void BuildEntries(List<string> subTabs)
@@ -876,16 +973,14 @@ namespace CascadeMenu.Menu.Skins
 
         private void BuildQuick()
         {
-            _entries.Add(new Entry { Header = true, Label = "Active now" });
             int count = 0;
             foreach (Mod mod in ModRegistry.DiscoveredMods)
             {
                 if (mod == null || !mod.Enabled) continue;
                 Mod captured = mod;
-                _entries.Add(new Entry { Label = mod.Name, Tag = "OFF", TagKind = 1, Click = () => ModRegistry.SetEffect(captured, false) });
-                if (++count >= 40) break;
+                _entries.Add(new Entry { Label = mod.Name, Tag = "ON", TagKind = 1, Click = () => ModRegistry.SetEffect(captured, false) });
+                if (++count >= 60) break;
             }
-            if (count == 0) _entries.Add(new Entry { Label = "Nothing is on. Turn mods on from the tabs on the left.", TagKind = 0 });
         }
 
         private void BuildRoom()
@@ -903,8 +998,7 @@ namespace CascadeMenu.Menu.Skins
         private void BuildSearch()
         {
             string q = _query.Trim();
-            _entries.Add(new Entry { Header = true, Label = "Search features" });
-            if (q.Length == 0) { _entries.Add(new Entry { Label = "Type on your keyboard to search", TagKind = 0 }); return; }
+            if (q.Length == 0) return;
             List<CascadePage> pages = Pages();   // may refresh _pagesAt, so read it before keying
             string key = "s|" + q + "|" + _pagesAt;
             if (key != _searchKey) { _searchKey = key; _searchLines.Clear(); MenuSearch.Find(pages, q, _searchLines); }
@@ -913,7 +1007,6 @@ namespace CascadeMenu.Menu.Skins
                 if (line.Kind == LineKind.Image) continue;
                 _entries.Add(ToEntry(line));
             }
-            if (_entries.Count <= 1) _entries.Add(new Entry { Label = "No matches", TagKind = 0 });
         }
 
         private void BuildFlowSettings()
@@ -921,42 +1014,38 @@ namespace CascadeMenu.Menu.Skins
             _entries.Add(new Entry { Header = true, Label = "Flow menu" });
             _entries.Add(new Entry
             {
-                Label = "Accent colour", Tag = AccentName(), TagKind = 3,
-                Dec = () => CycleAccent(-1), Inc = () => CycleAccent(1), Click = () => CycleAccent(1)
+                Label = "Accent",
+                Choice = new ChoiceInfo
+                {
+                    Options = new[] { "Red", "Blue", "Purple", "Green", "Orange" },
+                    Get = () => _config.FlowAccent.Value,
+                    Set = v => { _config.FlowAccent.Value = v; _dirty = true; }
+                },
+                TagKind = 3
             });
             _entries.Add(new Entry
             {
-                Label = "Pointer hand", Tag = _config.FlowPointer.Value == 0 ? "LEFT" : "RIGHT", TagKind = 3,
-                Dec = () => { _config.FlowPointer.Value = _config.FlowPointer.Value == 0 ? 1 : 0; _hasSmooth = false; },
-                Inc = () => { _config.FlowPointer.Value = _config.FlowPointer.Value == 0 ? 1 : 0; _hasSmooth = false; },
-                Click = () => { _config.FlowPointer.Value = _config.FlowPointer.Value == 0 ? 1 : 0; _hasSmooth = false; }
+                Label = "Pointer hand",
+                Choice = new ChoiceInfo
+                {
+                    Options = new[] { "Left", "Right" },
+                    Get = () => _config.FlowPointer.Value == 0 ? 0 : 1,
+                    Set = v => { _config.FlowPointer.Value = v; _hasSmooth = false; }
+                },
+                TagKind = 3
             });
             _entries.Add(new Entry
             {
-                Label = "Size", Tag = _config.FlowSize.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "m", TagKind = 3,
-                Dec = () => _config.FlowSize.Value = Mathf.Max(0.4f, _config.FlowSize.Value - 0.1f),
-                Inc = () => _config.FlowSize.Value = Mathf.Min(2.0f, _config.FlowSize.Value + 0.1f)
+                Label = "Size", Tag = _config.FlowSize.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "m", TagKind = 3,
+                Dec = () => _config.FlowSize.Value = Mathf.Max(0.4f, _config.FlowSize.Value - 0.05f),
+                Inc = () => _config.FlowSize.Value = Mathf.Min(2.0f, _config.FlowSize.Value + 0.05f),
+                Slider = new SliderInfo { Min = 0.4f, Max = 2.0f, Get = () => _config.FlowSize.Value, Set = v => _config.FlowSize.Value = v }
             });
             _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Recenter });
-            _entries.Add(new Entry { Header = true, Label = "Other styles" });
-            _entries.Add(new Entry { Label = "macOS window", TagKind = 4, Click = () => _menu.SetMenuStyle(0) });
+            _entries.Add(new Entry { Header = true, Label = "Menu" });
+            _entries.Add(new Entry { Label = "Switch to macOS window", TagKind = 4, Click = () => _menu.SetMenuStyle(0) });
             _entries.Add(new Entry { Label = "Save settings", TagKind = 4, Click = () => _menu.SaveAllSettings() });
             _entries.Add(new Entry { Label = "Turn all mods off", TagKind = 4, Click = ModRegistry.DisableAll });
-        }
-
-        private string AccentName()
-        {
-            string[] n = { "RED", "BLUE", "PURPLE", "GREEN", "ORANGE" };
-            return n[Mathf.Clamp(_config.FlowAccent.Value, 0, n.Length - 1)];
-        }
-
-        private void CycleAccent(int dir)
-        {
-            int v = _config.FlowAccent.Value + dir;
-            if (v < 0) v = Accents.Length - 1;
-            if (v >= Accents.Length) v = 0;
-            _config.FlowAccent.Value = v;
-            _dirty = true;
         }
 
         // ---- profile ----
@@ -971,31 +1060,67 @@ namespace CascadeMenu.Menu.Skins
             _entries.Add(new Entry { Header = true, Label = "Profile" });
             _entries.Add(new Entry { Label = "Name", Tag = name, TagKind = 3 });
 
-            Color c = VRRig.LocalRig != null ? VRRig.LocalRig.playerColor : Color.gray;
             _entries.Add(new Entry { Header = true, Label = "Colour" });
-            _entries.Add(ColorChannel("Red", 0, c));
-            _entries.Add(ColorChannel("Green", 1, c));
-            _entries.Add(ColorChannel("Blue", 2, c));
+            _entries.Add(ColorChannel("Red", 0));
+            _entries.Add(ColorChannel("Green", 1));
+            _entries.Add(ColorChannel("Blue", 2));
 
             _entries.Add(new Entry { Header = true, Label = "Session" });
             DateTime now = DateTime.Now;
             _entries.Add(new Entry { Label = "Time", Tag = now.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture), TagKind = 3 });
-            _entries.Add(new Entry { Label = "Date", Tag = now.ToString("ddd MMM d", System.Globalization.CultureInfo.InvariantCulture), TagKind = 3 });
-            _entries.Add(new Entry { Label = "FPS", Tag = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime)).ToString(), TagKind = 3 });
+            _entries.Add(new Entry { Label = "Date", Tag = now.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture), TagKind = 3 });
+            NetworkSystem net = NetworkSystem.Instance;
+            bool inRoom = net != null && net.InRoom;
+            _entries.Add(new Entry { Label = "Room", Tag = inRoom ? FunActions.RoomName() : "Offline", TagKind = 3 });
+            if (inRoom)
+            {
+                int max = Photon.Pun.PhotonNetwork.CurrentRoom != null ? Photon.Pun.PhotonNetwork.CurrentRoom.MaxPlayers : 0;
+                _entries.Add(new Entry { Label = "Players", Tag = max > 0 ? net.RoomPlayerCount + "/" + max : net.RoomPlayerCount.ToString(), TagKind = 3 });
+            }
         }
 
-        private Entry ColorChannel(string label, int ch, Color c)
+        private Entry ColorChannel(string label, int ch)
         {
-            int pct = Mathf.RoundToInt((ch == 0 ? c.r : ch == 1 ? c.g : c.b) * 100f);
-            return new Entry { Label = label, Tag = pct + "%", TagKind = 3, Dec = () => NudgeColor(ch, -0.05f), Inc = () => NudgeColor(ch, 0.05f) };
+            int pct = Mathf.RoundToInt(Channel(ch) * 100f);
+            return new Entry
+            {
+                Label = label, Tag = pct + "%", TagKind = 3,
+                Dec = () => SetChannel(ch, Channel(ch) - 0.05f),
+                Inc = () => SetChannel(ch, Channel(ch) + 0.05f),
+                Slider = new SliderInfo { Min = 0f, Max = 1f, Get = () => Channel(ch), Set = v => SetChannel(ch, v) }
+            };
         }
 
-        private void NudgeColor(int ch, float d)
+        private Color ShownColor()
         {
-            Color c = VRRig.LocalRig != null ? VRRig.LocalRig.playerColor : Color.gray;
-            float r = c.r, g = c.g, b = c.b;
-            if (ch == 0) r = Mathf.Clamp01(r + d); else if (ch == 1) g = Mathf.Clamp01(g + d); else b = Mathf.Clamp01(b + d);
-            try { if (GorillaNetworking.GorillaComputer.instance != null) GorillaNetworking.GorillaComputer.instance.UpdateColor(r, g, b); }
+            if (Time.unscaledTime < _colorHoldUntil) return _pendingColor;
+            return VRRig.LocalRig != null ? VRRig.LocalRig.playerColor : Color.gray;
+        }
+
+        private float Channel(int ch)
+        {
+            Color c = ShownColor();
+            return ch == 0 ? c.r : ch == 1 ? c.g : c.b;
+        }
+
+        private void SetChannel(int ch, float v)
+        {
+            Color c = ShownColor();
+            v = Mathf.Clamp01(v);
+            if (ch == 0) c.r = v; else if (ch == 1) c.g = v; else c.b = v;
+            _pendingColor = c;
+            _colorDirty = true;
+            _colorHoldUntil = Time.unscaledTime + 1f;   // show our value until the game catches up
+            _dirty = true;
+        }
+
+        private void FlushColor()
+        {
+            if (!_colorDirty || Time.unscaledTime < _nextColorSend) return;
+            _nextColorSend = Time.unscaledTime + 0.2f;
+            _colorDirty = false;
+            Color c = _pendingColor;
+            try { if (GorillaNetworking.GorillaComputer.instance != null) GorillaNetworking.GorillaComputer.instance.UpdateColor(c.r, c.g, c.b); }
             catch (Exception e) { Plugin.Log?.LogWarning("Flow colour: " + e.Message); }
         }
 
@@ -1018,20 +1143,21 @@ namespace CascadeMenu.Menu.Skins
             NetworkSystem net = NetworkSystem.Instance;
             bool inRoom = net != null && net.InRoom;
             var sb = new StringBuilder(256);
-            sb.Append(_nav).Append('|').Append(_tab).Append('|').Append(_sub).Append('|').Append(_page)
+            sb.Append(_nav).Append('|').Append(_tab).Append('|').Append(_sub)
               .Append('|').Append(_query).Append('|').Append(ModRegistry.EnabledCount)
               .Append('|').Append(_config != null ? _config.FlowAccent.Value : 0)
               .Append('|').Append(inRoom).Append('|').Append(inRoom ? net.RoomPlayerCount : 0)
               .Append('|').Append(DateTime.Now.Minute);
+            for (int i = 0; i < subTabs.Count; i++) sb.Append('|').Append(subTabs[i]);
             for (int i = 0; i < _entries.Count; i++) sb.Append('|').Append(_entries[i].Label).Append(_entries[i].Tag);
             string sig = sb.ToString();
             if (!_dirty && sig == _signature) return;
             _signature = sig; _dirty = false;
             _lastBuild = Time.unscaledTime;
 
-            BuildSidebar();
+            BuildSidebar(subTabs);
             BuildHeader(subTabs);
-            BuildContent(subTabs);
+            BuildContent();
         }
 
         private void ClearChildren(RectTransform root)
@@ -1039,73 +1165,100 @@ namespace CascadeMenu.Menu.Skins
             for (int i = root.childCount - 1; i >= 0; i--) Destroy(root.GetChild(i).gameObject);
         }
 
-        private void BuildSidebar()
+        private static float TextWidth(TextMeshProUGUI label)
+        {
+            if (label == null) return 0f;
+            try { return label.GetPreferredValues(label.text).x; }
+            catch { return label.text.Length * label.fontSize * 0.55f; }
+        }
+
+        private static void SetRect(RectTransform rect, float x, float y, float w, float h)
+        {
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(w, h);
+        }
+
+        private Image Icon(RectTransform root, string name, string icon, float x, float y, float size, Color color)
+        {
+            RectTransform r = CascadeUI.TopLeft(name, root, x, y, size, size);
+            return CascadeUI.Image(r, FlowIcons.Get(icon), color, Image.Type.Simple);
+        }
+
+        // ---- sidebar ----
+        private void BuildSidebar(List<string> subTabs)
         {
             _sideHits.Clear();
             ClearChildren(_sideRoot);
 
-            float x = 20f, w = SideW - 40f;
-            float y = HeaderH + 16f;
+            float x = 14f, w = SideW - 28f, y = 16f;
             int[] f = FeatureIdx;
-
-            // Fit every row in the panel: the row height shrinks when there are
-            // many tabs instead of running off the bottom (where it can't be clicked).
-            const float sectionH = 28f;
-            int rows = NowItems.Length + f.Length + 1;
-            float fixedH = sectionH * 2f + 12f + 10f;   // two section titles + the two gaps
-            float step = Mathf.Clamp((H - y - 16f - fixedH) / rows, 34f, 50f);
-            float rowH = step - 4f;
-
             int[] perTab = EnabledPerTab();
             NetworkSystem net = NetworkSystem.Instance;
             int players = net != null && net.InRoom ? net.RoomPlayerCount : -1;
+            bool showSubs = UsesTabPage && subTabs.Count > 1;
 
-            Section(_sideRoot, "NOW", x, sectionH, ref y);
-            NavRow(0, NowItems[0], ModRegistry.EnabledCount, x, w, rowH, ref y);
-            NavRow(1, NowItems[1], -1, x, w, rowH, ref y);
-            NavRow(2, NowItems[2], players, x, w, rowH, ref y);
-
-            y += 12f;
-            Section(_sideRoot, "FEATURES", x, sectionH, ref y);
-            for (int k = 0; k < f.Length; k++)
-                NavRow(FeatureStart + k, SimpleTabs.Tabs[f[k]].Name, perTab[f[k]], x, w, rowH, ref y);
+            Section("NOW", x, ref y);
+            NavRow(0, NowItems[0], ModRegistry.EnabledCount, x, w, ref y);
+            NavRow(1, NowItems[1], -1, x, w, ref y);
+            NavRow(2, NowItems[2], players, x, w, ref y);
+            if (showSubs && NavKind(_nav) == 2) SubRows(subTabs, x, w, ref y);
 
             y += 10f;
-            NavRow(ProfileNav, "Profile", -1, x, w, rowH, ref y);
+            Section("FEATURES", x, ref y);
+            for (int k = 0; k < f.Length; k++)
+            {
+                int nav = FeatureStart + k;
+                NavRow(nav, SimpleTabs.Tabs[f[k]].Name, perTab[f[k]], x, w, ref y);
+                if (showSubs && nav == _nav) SubRows(subTabs, x, w, ref y);
+            }
+
+            y += 10f;
+            NavRow(ProfileNav, "Profile", -1, x, w, ref y);
+            _sideH = y + 16f;
         }
 
-        private void Section(RectTransform root, string text, float x, float h, ref float y)
+        private void Section(string text, float x, ref float y)
         {
-            CascadeUI.Label(root, "Sec" + text, text, 13f, FaintCol, x + 6f, y, 200f, h - 6f, TextAlignmentOptions.Left, true);
-            y += h;
+            CascadeUI.Label(_sideRoot, "Sec" + text, text, 13f, FaintCol, x + 10f, y, 200f, 26f, TextAlignmentOptions.Left, true);
+            y += 30f;
         }
 
-        private void NavRow(int nav, string label, int count, float x, float w, float h, ref float y)
+        private void NavRow(int nav, string label, int count, float x, float w, ref float y)
         {
+            const float h = 44f;
             bool sel = nav == _nav;
             RectTransform row = CascadeUI.TopLeft("Nav" + nav, _sideRoot, x, y, w, h);
-            Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(12), sel ? AccentSoft : new Color(0, 0, 0, 0));
-            if (sel)
-            {
-                RectTransform bar = CascadeUI.TopLeft("NavBar" + nav, _sideRoot, x, y + h * 0.2f, 4f, h * 0.6f);
-                CascadeUI.Image(bar, CascadeSprites.Rounded(2), Accent);
-            }
-            Color txt = sel ? Accent : TextCol;
-            float fs = h >= 42f ? 18f : 16f;
-            CascadeUI.Label(_sideRoot, "NavT" + nav, label, fs, txt, x + 18f, y, w - 80f, h, TextAlignmentOptions.Left, sel);
-
+            Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(10), sel ? SelFill : Clear);
+            Icon(_sideRoot, "NavI" + nav, FlowIcons.ForTab(label), x + 13f, y + (h - 20f) / 2f, 20f, sel ? TextCol : DimCol);
+            CascadeUI.Label(_sideRoot, "NavT" + nav, label, 17f, sel ? TextCol : SoftText, x + 45f, y, w - 100f, h, TextAlignmentOptions.Left, sel);
             if (count > 0)
-            {
-                float bw = count > 99 ? 46f : 34f, bh = 22f;
-                float by = y + (h - bh) / 2f;
-                RectTransform badge = CascadeUI.TopLeft("NavB" + nav, _sideRoot, x + w - bw - 10f, by, bw, bh);
-                CascadeUI.Image(badge, CascadeSprites.Pill(), sel ? Accent : CardSoft);
-                CascadeUI.Label(_sideRoot, "NavC" + nav, count.ToString(), 13f, sel ? Color.white : DimCol, x + w - bw - 10f, by, bw, bh, TextAlignmentOptions.Center, true);
-            }
+                CascadeUI.Label(_sideRoot, "NavC" + nav, count.ToString(), 15f, sel ? Accent : FaintCol, x + w - 60f, y, 46f, h, TextAlignmentOptions.Right, true);
 
             int captured = nav;
-            _sideHits.Add(new Hit { X = x, Y = y, Bw = w, Bh = h, Click = () => { if (_nav != captured) { _nav = captured; _sub = 0; _page = 0; _dirty = true; } }, Highlight = bg, Base = sel ? AccentSoft : new Color(0, 0, 0, 0), Over = sel ? AccentSoft : new Color(1, 1, 1, 0.05f) });
+            _sideHits.Add(new Hit { X = x, Y = HeaderH + y, Bw = w, Bh = h, Layer = 2, Click = () => SelectNav(captured), Highlight = bg, Base = sel ? SelFill : Clear, Over = sel ? SelFill : Hover });
             y += h + 4f;
+        }
+
+        private void SubRows(List<string> subTabs, float x, float w, ref float y)
+        {
+            const float h = 36f;
+            for (int i = 0; i < subTabs.Count; i++)
+            {
+                bool sel = i == _sub;
+                float sx = x + 14f, sw = w - 14f;
+                RectTransform row = CascadeUI.TopLeft("Sub" + i, _sideRoot, sx, y, sw, h);
+                Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(9), sel ? SubSel : Clear);
+                RectTransform dot = CascadeUI.TopLeft("SubD" + i, _sideRoot, sx + 14f, y + h / 2f - 3f, 6f, 6f);
+                CascadeUI.Image(dot, CascadeSprites.Circle(), Accent, Image.Type.Simple);
+                CascadeUI.Label(_sideRoot, "SubT" + i, PageLines.Clean(subTabs[i]), 15f, sel ? TextCol : DimCol, sx + 30f, y, sw - 80f, h, TextAlignmentOptions.Left, sel);
+                int count = GroupSize(subTabs[i]);
+                if (count > 0)
+                    CascadeUI.Label(_sideRoot, "SubC" + i, count.ToString(), 14f, sel ? Accent : FaintCol, sx + sw - 56f, y, 42f, h, TextAlignmentOptions.Right, sel);
+                int captured = i;
+                _sideHits.Add(new Hit { X = sx, Y = HeaderH + y, Bw = sw, Bh = h, Layer = 2, Click = () => SelectSub(captured), Highlight = bg, Base = sel ? SubSel : Clear, Over = sel ? SubSel : Hover });
+                y += h + 2f;
+            }
+            y += 4f;
         }
 
         /// <summary>
@@ -1129,76 +1282,78 @@ namespace CascadeMenu.Menu.Skins
             return counts;
         }
 
+        // ---- header ----
         private void BuildHeader(List<string> subTabs)
         {
             _hits.Clear();   // header + content hits are rebuilt together (header first, content appends)
             ClearChildren(_headerRoot);
 
-            // Wordmark: one label, two colours (no guessed letter widths).
+            float cy = HeaderH / 2f;
+            float x = Pad;
+
+            // Wordmark: one label, two colours.
             string mark = "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">Cas</color>cade";
-            CascadeUI.Label(_headerRoot, "Mark", mark, 26f, TextCol, Pad, 26f, 160f, 40f, TextAlignmentOptions.Left, true);
+            TextMeshProUGUI markLabel = CascadeUI.Label(_headerRoot, "Mark", mark, 27f, TextCol, x, cy - 20f, 200f, 40f, TextAlignmentOptions.Left, true);
+            float mw = Mathf.Min(200f, TextWidth(markLabel) + 2f);
+            SetRect(markLabel.rectTransform, x, cy - 20f, mw, 40f);
+            x += mw + 24f;
 
-            // Breadcrumb: "Visual / ESP" when a sub-tab is open.
-            string crumb = NavName(_nav);
-            if (UsesTabPage && subTabs.Count > 1) crumb += "  /  " + PageLines.Clean(subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)]);
-            CascadeUI.Label(_headerRoot, "Crumb", crumb, 20f, DimCol, Pad + 160f, 28f, 380f, 38f, TextAlignmentOptions.Left, false);
-
-            float rx = W - Pad;
-            // Icons are drawn from shapes: the UI font may lack symbol glyphs
-            // and would show empty boxes.
-            rx -= 40f; RoundBtn(_headerRoot, "Close", rx, 26f, 40f, "×", 24f, () => SetOpen(false), new Color(0.88f, 0.26f, 0.26f, 0.85f));
-            rx -= 50f; RoundBtn(_headerRoot, "Recenter", rx, 26f, 40f, null, 0f, Recenter, new Color(1, 1, 1, 0.14f));
-            DrawRecenterIcon(rx, 26f, 40f);
-            rx -= 50f; RoundBtn(_headerRoot, "More", rx, 26f, 40f, null, 0f, OpenFlowSettings, new Color(1, 1, 1, 0.14f));
-            DrawDotsIcon(rx, 26f, 40f);
-
-            // Status pills, right to left: room, FPS, mods on.
-            rx -= 12f + 124f; _roomLabel = Pill(_headerRoot, "Inst", rx, 30f, 124f, 32f, RoomText(), CardSoft, TextCol);
-            rx -= 10f + 92f;  _fpsLabel = Pill(_headerRoot, "Fps", rx, 30f, 92f, 32f, FpsText(), CardSoft, DimCol);
-            rx -= 10f + 78f;  Pill(_headerRoot, "On", rx, 30f, 78f, 32f, ModRegistry.EnabledCount + " on", Accent, Color.white);
-
-            // bottom divider
-            RectTransform div = CascadeUI.TopLeft("HDiv", _headerRoot, 0f, HeaderH - 2f, W, 2f);
-            CascadeUI.Image(div, CascadeSprites.White(), Divider);
-        }
-
-        private void RoundBtn(RectTransform root, string name, float x, float y, float d, string glyph, float size, Action click, Color over)
-        {
-            RectTransform r = CascadeUI.TopLeft(name, root, x, y, d, d);
-            Image img = CascadeUI.Image(r, CascadeSprites.Circle(), new Color(1, 1, 1, 0.07f));
-            if (!string.IsNullOrEmpty(glyph))
-                CascadeUI.Label(root, name + "G", glyph, size, DimCol, x, y, d, d, TextAlignmentOptions.Center, true);
-            _hits.Add(new Hit { X = x, Y = y, Bw = d, Bh = d, Click = click, Highlight = img, Base = new Color(1, 1, 1, 0.07f), Over = over });
-        }
-
-        private void DrawRecenterIcon(float x, float y, float d)
-        {
-            const float r = 18f, dd = 6f;
-            RectTransform ring = CascadeUI.TopLeft("RecRing", _headerRoot, x + (d - r) / 2f, y + (d - r) / 2f, r, r);
-            CascadeUI.Image(ring, CascadeSprites.CircleRing(2f), DimCol, Image.Type.Simple);
-            RectTransform dot = CascadeUI.TopLeft("RecDot", _headerRoot, x + (d - dd) / 2f, y + (d - dd) / 2f, dd, dd);
-            CascadeUI.Image(dot, CascadeSprites.Circle(), DimCol, Image.Type.Simple);
-        }
-
-        private void DrawDotsIcon(float x, float y, float d)
-        {
-            const float dd = 5f, gap = 4f;
-            float sy = y + (d - (dd * 3f + gap * 2f)) / 2f;
-            for (int i = 0; i < 3; i++)
+            // Page icon + name, then "/ Sub-tab" in a softer tone.
+            Icon(_headerRoot, "PageI", FlowIcons.ForTab(NavName(_nav)), x, cy - 10f, 20f, TextCol);
+            x += 30f;
+            TextMeshProUGUI title = CascadeUI.Label(_headerRoot, "Crumb", NavName(_nav), 20f, TextCol, x, cy - 18f, 220f, 36f, TextAlignmentOptions.Left, true);
+            float tw = Mathf.Min(220f, TextWidth(title) + 2f);
+            SetRect(title.rectTransform, x, cy - 18f, tw, 36f);
+            x += tw;
+            if (UsesTabPage && subTabs.Count > 1)
             {
-                RectTransform dot = CascadeUI.TopLeft("MoreDot" + i, _headerRoot, x + (d - dd) / 2f, sy + i * (dd + gap), dd, dd);
-                CascadeUI.Image(dot, CascadeSprites.Circle(), DimCol, Image.Type.Simple);
+                string sub = "/ " + PageLines.Clean(subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)]);
+                TextMeshProUGUI crumb = CascadeUI.Label(_headerRoot, "Crumb2", sub, 20f, DimCol, x + 8f, cy - 18f, 200f, 36f, TextAlignmentOptions.Left, false);
+                float sw = Mathf.Min(200f, TextWidth(crumb) + 2f);
+                SetRect(crumb.rectTransform, x + 8f, cy - 18f, sw, 36f);
+                x += 8f + sw;
             }
+            x += 20f;
+
+            // Status pills: mods on, FPS, room.
+            const float ph = 34f;
+            float py = cy - ph / 2f;
+            x += Pill("On", x, py, ph, ModRegistry.EnabledCount + " on", AccentSoft, Accent, true, 0f, out _) + 8f;
+            x += Pill("Fps", x, py, ph, FpsText(), Raised, DimCol, false, 100f, out _fpsLabel) + 8f;
+            x += Pill("Inst", x, py, ph, RoomText(), RaisedHi, TextCol, true, 0f, out _roomLabel) + 14f;
+
+            // Square icon buttons.
+            const float b = 36f;
+            float by = cy - b / 2f;
+            SquareBtn("More", "dots", x, by, b, OpenFlowSettings, RaisedHi); x += b + 8f;
+            SquareBtn("Recenter", "target", x, by, b, Recenter, RaisedHi); x += b + 8f;
+            SquareBtn("Close", "close", x, by, b, () => SetOpen(false), AccentHi);
+
+            RectTransform div = CascadeUI.TopLeft("HDiv", _headerRoot, 0f, HeaderH - 1f, W, 1f);
+            CascadeUI.Image(div, CascadeSprites.White(), Divider, Image.Type.Simple);
         }
 
-        private TextMeshProUGUI Pill(RectTransform root, string name, float x, float y, float w, float h, string text, Color bg, Color fg)
+        /// <summary>A rounded status pill; returns its width.</summary>
+        private float Pill(string name, float x, float y, float h, string text, Color bg, Color fg, bool bold, float fixedW, out TextMeshProUGUI label)
         {
-            RectTransform r = CascadeUI.TopLeft(name, root, x, y, w, h);
-            CascadeUI.Image(r, CascadeSprites.Pill(), bg);
-            return CascadeUI.Label(root, name + "T", text, 14f, fg, x + 8f, y, w - 16f, h, TextAlignmentOptions.Center, true);
+            RectTransform r = CascadeUI.TopLeft(name, _headerRoot, x, y, 10f, h);
+            CascadeUI.Image(r, CascadeSprites.Rounded(8), bg);
+            label = CascadeUI.Label(_headerRoot, name + "T", text, 15f, fg, x, y, 10f, h, TextAlignmentOptions.Center, bold);
+            float w = fixedW > 0f ? fixedW : Mathf.Clamp(TextWidth(label) + 28f, 56f, 170f);
+            SetRect(r, x, y, w, h);
+            SetRect(label.rectTransform, x + 6f, y, w - 12f, h);
+            return w;
         }
 
-        private string FpsText() { return Mathf.RoundToInt(_fpsSmooth) + " FPS"; }
+        private void SquareBtn(string name, string icon, float x, float y, float d, Action click, Color over)
+        {
+            RectTransform r = CascadeUI.TopLeft(name, _headerRoot, x, y, d, d);
+            Image img = CascadeUI.Image(r, CascadeSprites.Rounded(8), Raised);
+            Icon(_headerRoot, name + "I", icon, x + (d - 18f) / 2f, y + (d - 18f) / 2f, 18f, SoftText);
+            _hits.Add(new Hit { X = x, Y = y, Bw = d, Bh = d, Click = click, Highlight = img, Base = Raised, Over = over });
+        }
+
+        private string FpsText() { return Mathf.RoundToInt(_fpsSmooth) + " fps"; }
 
         private static string RoomText()
         {
@@ -1211,6 +1366,7 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>FPS and room pills tick twice a second without rebuilding the UI.</summary>
         private void UpdateStats()
         {
+            FlushColor();
             float dt = Mathf.Max(0.0001f, Time.unscaledDeltaTime);
             _fpsSmooth = Mathf.Lerp(_fpsSmooth, 1f / dt, 0.1f);
             if (Time.unscaledTime < _nextStats) return;
@@ -1224,7 +1380,7 @@ namespace CascadeMenu.Menu.Skins
         {
             int nav = NavOfTab("Settings");
             if (nav < 0) return;
-            _nav = nav; _sub = 0; _page = 0; _dirty = true;
+            _nav = nav; _sub = 0; ResetScroll(); _dirty = true;
         }
 
         /// <summary>PC: back to the screen centre. VR: back in front of you.</summary>
@@ -1238,314 +1394,291 @@ namespace CascadeMenu.Menu.Skins
             else Place();
         }
 
-        private void BuildContent(List<string> subTabs)
+        // ---- content ----
+        private void AddHit(float x, float y, float w, float h, Action click, Image highlight, Color baseCol, Color over)
+        {
+            _hits.Add(new Hit { X = SideW + x, Y = HeaderH + y, Bw = w, Bh = h, Layer = 1, Click = click, Highlight = highlight, Base = baseCol, Over = over });
+        }
+
+        private void BuildContent()
         {
             _hover = null;
             ClearChildren(_contentRoot);
 
-            float x = Pad, y = 24f;
+            float x = Pad, y = 22f;
             float cw = W - SideW - Pad * 2f;
+            int kind = NavKind(_nav);
 
-            // Big title
-            CascadeUI.Label(_contentRoot, "Title", NavName(_nav), 34f, TextCol, x, y, cw, 48f, TextAlignmentOptions.Left, true);
-            y += 66f;
+            CascadeUI.Label(_contentRoot, "Title", NavName(_nav), 30f, TextCol, x, y, cw, 42f, TextAlignmentOptions.Left, true);
+            y += 58f;
 
-            // Search field
-            if (NavKind(_nav) == 1)
+            if (kind == 1)
             {
-                RectTransform field = CascadeUI.TopLeft("Field", _contentRoot, x, y, cw, 54f);
-                CascadeUI.Image(field, CascadeSprites.Rounded(14), Card);
-                string shown = string.IsNullOrEmpty(_query) ? "Search features..." : _query;
-                CascadeUI.Label(_contentRoot, "FieldT", shown, 18f, string.IsNullOrEmpty(_query) ? FaintCol : TextCol, x + 18f, y, cw - 36f, 54f, TextAlignmentOptions.Left);
-                y += 68f;
-            }
-
-            // Sub-tab pills (feature tabs)
-            if (subTabs.Count > 1)
-            {
-                int n = subTabs.Count;
-                float gap = 8f, avail = cw;
-                var labels = new string[n];
-                var ws = new float[n];
-                float total = gap * (n - 1);
-                for (int i = 0; i < n; i++) { labels[i] = PageLines.Clean(subTabs[i]); ws[i] = Mathf.Min(170f, 24f + labels[i].Length * 10f); total += ws[i]; }
-                float scale = total > avail ? avail / total : 1f;
-                float fs = 14f * Mathf.Clamp(scale, 0.6f, 1f);
-                float sx = x;
-                for (int i = 0; i < n; i++)
+                RectTransform field = CascadeUI.TopLeft("Field", _contentRoot, x, y, cw, 50f);
+                CascadeUI.Image(field, CascadeSprites.Rounded(10), Card);
+                CascadeUI.Outline(CascadeUI.TopLeft("FieldO", _contentRoot, x, y, cw, 50f), CardLine, 10, 1);
+                Icon(_contentRoot, "FieldI", "search", x + 16f, y + 15f, 20f, FaintCol);
+                bool empty = string.IsNullOrEmpty(_query);
+                string shown = empty ? "Search features..." : _query + "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">|</color>";
+                CascadeUI.Label(_contentRoot, "FieldT", shown, 17f, empty ? FaintCol : TextCol, x + 46f, y, cw - 62f, 50f, TextAlignmentOptions.Left);
+                y += 64f;
+                if (empty)
                 {
-                    float wch = ws[i] * scale; int sub = i; bool sel = i == _sub;
-                    RectTransform chip = CascadeUI.TopLeft("Sub" + i, _contentRoot, sx, y, wch, 40f);
-                    Image img = CascadeUI.Image(chip, CascadeSprites.Pill(), sel ? AccentDim : Card);
-                    CascadeUI.Label(_contentRoot, "SubT" + i, labels[i], fs, sel ? Accent : DimCol, sx, y, wch, 40f, TextAlignmentOptions.Center, sel);
-                    _hits.Add(new Hit { X = SideW + sx, Y = HeaderH + y, Bw = wch, Bh = 40f, Click = () => { _sub = sub; _page = 0; }, Highlight = img, Base = sel ? AccentDim : Card, Over = sel ? AccentDim : CardSoft });
-                    sx += wch + gap * scale;
+                    CascadeUI.Label(_contentRoot, "Hint", "Type on your keyboard to search every tab.", 16f, DimCol, x + 4f, y, cw, 30f);
+                    _contentH = y + 50f;
+                    return;
                 }
-                y += 54f;
+                if (_entries.Count == 0)
+                {
+                    CascadeUI.Label(_contentRoot, "Hint", "No matches for \"" + _query.Trim() + "\"", 16f, DimCol, x + 4f, y, cw, 30f);
+                    _contentH = y + 50f;
+                    return;
+                }
             }
 
-            // Quick chips (special: flow-wrapped pills)
-            if (NavKind(_nav) == 0)
+            if (kind == 0)
             {
-                BuildQuickChips(x, ref y, cw);
+                BuildQuickCards(x, ref y, cw);
+                _contentH = y + 10f;
                 return;
             }
 
-            // Rig preview for profile
-            bool rig = NavKind(_nav) == 4 && _image != null;
-            float rowsRight = x + cw - (rig ? 300f : 0f);
-            ShowRig(rig, y);
-
-            // Rows (paged, variable height: segmented controls are two lines tall).
-            float bottom = H - HeaderH - 60f;
-            float availH = bottom - y;
-
-            // Pack entries into pages by cumulative height.
-            var starts = new List<int> { 0 };
-            float acc = 0f;
-            for (int i = 0; i < _entries.Count; i++)
-            {
-                float h = EntryHeight(_entries[i]);
-                if (acc + h > availH && acc > 0f) { starts.Add(i); acc = 0f; }
-                acc += h;
-            }
-            int pages = starts.Count;
-            _page = ((_page % pages) + pages) % pages;
-            int first = starts[_page];
-            int last = _page + 1 < starts.Count ? starts[_page + 1] : _entries.Count;
+            // Profile: the rig preview sits to the right of the cards.
+            bool rig = kind == 4 && _image != null;
+            float rowsW = rig ? cw - 320f : cw;
+            ShowRig(rig, x + cw - 300f, y);
 
             if (_entries.Count == 0)
-                CascadeUI.Label(_contentRoot, "Empty", "Nothing here", 18f, DimCol, x, y + 8f, 400f, 40f);
+                CascadeUI.Label(_contentRoot, "Empty", "Nothing here", 17f, DimCol, x + 4f, y, 400f, 40f);
 
-            float ry = y;
-            for (int i = first; i < last; i++)
+            // Cards: every header starts a new card, titled in small caps.
+            int i = 0, card = 0;
+            while (i < _entries.Count)
             {
-                float h = EntryHeight(_entries[i]);
-                BuildRow(_entries[i], i, x, ry, rowsRight - x, h);
-                ry += h;
-            }
+                string cardTitle = null;
+                if (_entries[i].Header) { cardTitle = _entries[i].Label; i++; }
+                int start = i;
+                while (i < _entries.Count && !_entries[i].Header) i++;
+                if (start == i) continue;   // a header with nothing under it
 
-            if (pages > 1)
-            {
-                CascadeUI.Label(_contentRoot, "Pg", (_page + 1) + " / " + pages, 14f, DimCol, x, H - HeaderH - 46f, 120f, 32f, TextAlignmentOptions.Left);
-                TextBtn("Prev", "Prev", x + cw - 220f, H - HeaderH - 48f, 100f, 34f, () => _page--);
-                TextBtn("Next", "Next", x + cw - 110f, H - HeaderH - 48f, 100f, 34f, () => _page++);
+                float top = cardTitle != null ? 44f : 10f;
+                float ch = top + 8f;
+                for (int k = start; k < i; k++) ch += RowHeight(_entries[k]);
+
+                RectTransform cardRect = CascadeUI.TopLeft("Card" + card, _contentRoot, x, y, rowsW, ch);
+                CascadeUI.Image(cardRect, CascadeSprites.Rounded(14), Card);
+                CascadeUI.Outline(CascadeUI.TopLeft("CardO" + card, _contentRoot, x, y, rowsW, ch), CardLine, 14, 1);
+                if (cardTitle != null)
+                    CascadeUI.Label(_contentRoot, "CardT" + card, cardTitle.ToUpperInvariant(), 13f, FaintCol, x + 20f, y + 14f, rowsW - 40f, 22f, TextAlignmentOptions.Left, true);
+
+                float ry = y + top;
+                for (int k = start; k < i; k++)
+                {
+                    float rh = RowHeight(_entries[k]);
+                    BuildRow(_entries[k], k, x + 8f, ry, rowsW - 16f, rh);
+                    ry += rh;
+                }
+                y += ch + 14f;
+                card++;
             }
+            if (rig) y = Mathf.Max(y, 80f + 340f);
+            _contentH = y + 10f;
         }
 
         private static bool IsSegment(Entry e)
         {
-            return e.Choice != null && e.Choice.Options != null && e.Choice.Options.Length >= 2 && e.Choice.Options.Length <= 4;
+            return e.Choice != null && e.Choice.Options != null && e.Choice.Options.Length >= 2 && e.Choice.Options.Length <= 5;
         }
 
-        /// <summary>Row height including its spacing below.</summary>
-        private static float EntryHeight(Entry e)
+        private static float RowHeight(Entry e)
         {
-            if (e.Header) return 44f;
-            if (IsSegment(e)) return 112f;   // label line + full-width segmented bar
-            return 64f;
+            return IsSegment(e) ? 96f : 52f;
         }
 
-        private void BuildRow(Entry e, int i, float x, float y, float w, float rowH)
+        private void BuildRow(Entry e, int i, float x, float y, float w, float h)
         {
-            if (e.Header)
-            {
-                CascadeUI.Label(_contentRoot, "H" + i, e.Label.ToUpperInvariant(), 13f, FaintCol, x + 2f, y + 18f, w, 24f, TextAlignmentOptions.Left, true);
-                return;
-            }
-            bool interactive = e.Click != null || e.Dec != null || IsSegment(e);
-            RectTransform row = CascadeUI.TopLeft("Row" + i, _contentRoot, x, y, w, rowH);
-            Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(14), interactive ? Card : new Color(0, 0, 0, 0));
-
-            float hx = SideW + x, hy = HeaderH + y;
+            bool interactive = e.Click != null || e.Dec != null || e.Slider != null || IsSegment(e);
+            RectTransform row = CascadeUI.TopLeft("Row" + i, _contentRoot, x, y + 2f, w, h - 4f);
+            Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(10), Clear);
 
             // Segmented control: label on its own line, full-width bar beneath it.
             if (IsSegment(e))
             {
-                CascadeUI.Label(_contentRoot, "L" + i, e.Label, 17f, TextCol, x + 18f, y + 12f, w - 36f, 28f, TextAlignmentOptions.Left, false);
-                BuildSegmentedFull(e, i, x, y + 50f, w, 48f);
+                CascadeUI.Label(_contentRoot, "L" + i, e.Label, 17f, TextCol, x + 12f, y + 6f, w - 24f, 30f, TextAlignmentOptions.Left, false);
+                BuildSegmented(e, i, x + 10f, y + 40f, w - 20f, 44f);
                 return;
             }
 
-            CascadeUI.Label(_contentRoot, "L" + i, e.Label, 18f, interactive ? TextCol : DimCol, x + 18f, y, w - 200f, rowH, TextAlignmentOptions.Left);
+            CascadeUI.Label(_contentRoot, "L" + i, e.Label, 17f, interactive ? TextCol : DimCol, x + 12f, y, e.Slider != null ? w * 0.34f - 16f : w - 220f, h, TextAlignmentOptions.Left);
 
-            if (e.Slider != null) { BuildSlider(e, i, x, y, w, rowH); return; }
+            if (e.Slider != null) { BuildSlider(e, i, x, y, w, h); return; }
 
             if (e.Dec != null && e.Inc != null)
             {
-                float bx = x + w - 184f;
-                Mini("Dec" + i, bx, y + (rowH - 38f) / 2f, "−", e.Dec);
-                CascadeUI.Label(_contentRoot, "V" + i, e.Tag ?? "", 17f, Accent, bx + 42f, y, 84f, rowH, TextAlignmentOptions.Center, true);
-                Mini("Inc" + i, bx + 130f, y + (rowH - 38f) / 2f, "+", e.Inc);
-                if (e.Click != null) _hits.Add(new Hit { X = hx, Y = hy, Bw = w - 200f, Bh = rowH, Click = e.Click, Highlight = bg, Base = Card, Over = CardSoft });
+                float bx = x + w - 168f;
+                Mini("Dec" + i, bx, y + (h - 30f) / 2f, "−", e.Dec);
+                CascadeUI.Label(_contentRoot, "V" + i, e.Tag ?? "", 16f, TextCol, bx + 34f, y, 92f, h, TextAlignmentOptions.Center, true);
+                Mini("Inc" + i, bx + 130f, y + (h - 30f) / 2f, "+", e.Inc);
+                if (e.Click != null) AddHit(x, y, w - 180f, h, e.Click, bg, Clear, Hover);
             }
             else if (e.TagKind == 1 || e.TagKind == 2)
             {
-                bool on = e.TagKind == 1;
-                Toggle("T" + i, x + w - 76f, y + (rowH - 34f) / 2f, on);
-                if (e.Click != null) _hits.Add(new Hit { X = hx, Y = hy, Bw = w, Bh = rowH, Click = e.Click, Highlight = bg, Base = Card, Over = CardSoft });
+                Switch("T" + i, x + w - 64f, y + (h - 28f) / 2f, e.TagKind == 1);
+                if (e.Click != null) AddHit(x, y, w, h, e.Click, bg, Clear, Hover);
             }
             else
             {
+                bool click = e.Click != null;
                 if (!string.IsNullOrEmpty(e.Tag))
-                    CascadeUI.Label(_contentRoot, "T" + i, e.Tag, 17f, e.Click != null ? Accent : DimCol, x + w - 320f, y, 300f, rowH, TextAlignmentOptions.Right);
-                if (e.Click != null)
+                    CascadeUI.Label(_contentRoot, "T" + i, e.Tag, 16f, click ? Accent : DimCol, x + w - (click ? 330f : 312f), y, 300f, h, TextAlignmentOptions.Right);
+                if (click)
                 {
-                    CascadeUI.Label(_contentRoot, "Chev" + i, "›", 22f, FaintCol, x + w - 34f, y, 24f, rowH, TextAlignmentOptions.Center, true);
-                    _hits.Add(new Hit { X = hx, Y = hy, Bw = w, Bh = rowH, Click = e.Click, Highlight = bg, Base = Card, Over = CardSoft });
+                    RectTransform chev = CascadeUI.TopLeft("Chev" + i, _contentRoot, x + w - 30f, y + (h - 18f) / 2f, 18f, 18f);
+                    chev.localEulerAngles = new Vector3(0f, 0f, 90f);   // the down chevron, turned to point right
+                    CascadeUI.Image(chev, FlowIcons.Get("chevron"), FaintCol, Image.Type.Simple);
+                    AddHit(x, y, w, h, e.Click, bg, Clear, Hover);
                 }
             }
         }
 
-        private void BuildSlider(Entry e, int i, float x, float y, float w, float rowH)
+        private void BuildSlider(Entry e, int i, float x, float y, float w, float h)
         {
             SliderInfo si = e.Slider;
-            float valueW = 70f;
-            float valueX = x + w - valueW - 8f;
-            float plusX = valueX - 12f - 38f;
-            float minusX = x + w * 0.30f + 10f;
-            float trackX = minusX + 48f;
+            float valueW = 76f;
+            float valueX = x + w - valueW - 10f;
+            float minusX = x + w * 0.34f;
+            float plusX = valueX - 10f - 30f;
+            float trackX = minusX + 30f + 14f;
             float trackW = Mathf.Max(48f, plusX - 14f - trackX);
-            float cy = y + rowH * 0.5f;
+            float cy = y + h * 0.5f;
 
-            if (e.Dec != null) Mini("Dec" + i, minusX, cy - 19f, "−", e.Dec);
-            if (e.Inc != null) Mini("Inc" + i, plusX, cy - 19f, "+", e.Inc);
+            if (e.Dec != null) Mini("Dec" + i, minusX, cy - 15f, "−", e.Dec);
+            if (e.Inc != null) Mini("Inc" + i, plusX, cy - 15f, "+", e.Inc);
 
-            float th = 8f;
+            const float th = 5f;
             RectTransform back = CascadeUI.TopLeft("STk" + i, _contentRoot, trackX, cy - th / 2f, trackW, th);
             CascadeUI.Image(back, CascadeSprites.Pill(), OffTrack);
             float frac = si.Frac();
             RectTransform fill = CascadeUI.TopLeft("SFl" + i, _contentRoot, trackX, cy - th / 2f, Mathf.Max(th, trackW * frac), th);
             CascadeUI.Image(fill, CascadeSprites.Pill(), Accent);
-            float kd = 20f;
+            const float kd = 16f;
             float kx = trackX + Mathf.Clamp(trackW * frac, 0f, trackW) - kd / 2f;
             RectTransform knob = CascadeUI.TopLeft("SKn" + i, _contentRoot, kx, cy - kd / 2f, kd, kd);
-            CascadeUI.Image(knob, CascadeSprites.Circle(), Color.white);
+            CascadeUI.Image(knob, CascadeSprites.Circle(), Accent, Image.Type.Simple);
 
-            CascadeUI.Label(_contentRoot, "SVal" + i, e.Tag ?? "", 16f, Accent, valueX, y, valueW + 4f, rowH, TextAlignmentOptions.Right, true);
+            CascadeUI.Label(_contentRoot, "SVal" + i, e.Tag ?? "", 16f, TextCol, valueX, y, valueW, h, TextAlignmentOptions.Right, false);
 
             // Drag anywhere along the track to scrub (height is generous).
-            _hits.Add(new Hit { X = SideW + trackX, Y = HeaderH + (cy - 22f), Bw = trackW, Bh = 44f, Scrub = f => si.SetFrac(f) });
+            _hits.Add(new Hit { X = SideW + trackX, Y = HeaderH + (cy - 20f), Bw = trackW, Bh = 40f, Layer = 1, Scrub = f => si.SetFrac(f) });
         }
 
-        private void BuildSegmentedFull(Entry e, int i, float x, float y, float w, float barH)
+        private void BuildSegmented(Entry e, int i, float x, float y, float w, float barH)
         {
             ChoiceInfo ci = e.Choice;
             string[] opts = ci.Options;
             int n = opts.Length;
             int cur = ci.Current;
-            float barX = x + 16f;
-            float barW = w - 32f;
-            RectTransform bar = CascadeUI.TopLeft("Seg" + i, _contentRoot, barX, y, barW, barH);
-            CascadeUI.Image(bar, CascadeSprites.Rounded(12), CardSoft);
-            float segW = barW / n;
+            RectTransform bar = CascadeUI.TopLeft("Seg" + i, _contentRoot, x, y, w, barH);
+            CascadeUI.Image(bar, CascadeSprites.Rounded(10), Well);
+            float segW = w / n;
             for (int k = 0; k < n; k++)
             {
                 bool sel = k == cur;
-                float sx = barX + k * segW;
-                if (sel)
-                {
-                    RectTransform segBg = CascadeUI.TopLeft("SegB" + i + "_" + k, _contentRoot, sx + 3f, y + 3f, segW - 6f, barH - 6f);
-                    CascadeUI.Image(segBg, CascadeSprites.Rounded(10), AccentDim);
-                }
+                float sx = x + k * segW;
+                RectTransform segBg = CascadeUI.TopLeft("SegB" + i + "_" + k, _contentRoot, sx + 3f, y + 3f, segW - 6f, barH - 6f);
+                Image img = CascadeUI.Image(segBg, CascadeSprites.Rounded(8), sel ? AccentSoft : Clear);
                 CascadeUI.Label(_contentRoot, "SegT" + i + "_" + k, PageLines.Clean(opts[k]), 15f, sel ? Accent : DimCol, sx, y, segW, barH, TextAlignmentOptions.Center, sel);
                 int idx = k;
-                _hits.Add(new Hit { X = SideW + sx, Y = HeaderH + y, Bw = segW, Bh = barH, Click = () => ci.Pick(idx) });
+                AddHit(sx, y, segW, barH, () => ci.Pick(idx), img, sel ? AccentSoft : Clear, sel ? AccentSoft : Hover);
             }
         }
 
-        private void Toggle(string name, float x, float y, bool on)
+        private void Switch(string name, float x, float y, bool on)
         {
-            float tw = 62f, th = 34f, kd = th - 8f;
+            const float tw = 50f, th = 28f, kd = 22f;
             RectTransform track = CascadeUI.TopLeft(name, _contentRoot, x, y, tw, th);
             CascadeUI.Image(track, CascadeSprites.Pill(), on ? Accent : OffTrack);
-            float kx = on ? x + tw - kd - 4f : x + 4f;
-            RectTransform knob = CascadeUI.TopLeft(name + "K", _contentRoot, kx, y + 4f, kd, kd);
-            CascadeUI.Image(knob, CascadeSprites.Circle(), on ? Color.white : Knob);
+            float kx = on ? x + tw - kd - 3f : x + 3f;
+            RectTransform knob = CascadeUI.TopLeft(name + "K", _contentRoot, kx, y + 3f, kd, kd);
+            CascadeUI.Image(knob, CascadeSprites.Circle(), on ? Color.white : Knob, Image.Type.Simple);
         }
 
         private void Mini(string name, float x, float y, string glyph, Action click)
         {
-            RectTransform r = CascadeUI.TopLeft(name, _contentRoot, x, y, 38f, 38f);
-            Image img = CascadeUI.Image(r, CascadeSprites.Circle(), CardSoft);
-            CascadeUI.Label(_contentRoot, name + "G", glyph, 20f, TextCol, x, y, 38f, 38f, TextAlignmentOptions.Center, true);
-            _hits.Add(new Hit { X = SideW + x, Y = HeaderH + y, Bw = 38f, Bh = 38f, Click = click, Highlight = img, Base = CardSoft, Over = AccentDim });
+            const float d = 30f;
+            RectTransform r = CascadeUI.TopLeft(name, _contentRoot, x, y, d, d);
+            Image img = CascadeUI.Image(r, CascadeSprites.Circle(), Raised, Image.Type.Simple);
+            CascadeUI.Label(_contentRoot, name + "G", glyph, 18f, SoftText, x, y - 1f, d, d, TextAlignmentOptions.Center, true);
+            AddHit(x, y, d, d, click, img, Raised, RaisedHi);
         }
 
-        private void TextBtn(string name, string label, float x, float y, float w, float h, Action click)
+        private void BuildQuickCards(float x, ref float y, float cw)
         {
-            RectTransform r = CascadeUI.TopLeft(name, _contentRoot, x, y, w, h);
-            Image img = CascadeUI.Image(r, CascadeSprites.Pill(), Card);
-            CascadeUI.Label(_contentRoot, name + "T", label, 15f, TextCol, x, y, w, h, TextAlignmentOptions.Center, true);
-            _hits.Add(new Hit { X = SideW + x, Y = HeaderH + y, Bw = w, Bh = h, Click = click, Highlight = img, Base = Card, Over = CardSoft });
-        }
+            // "ACTIVE NOW": every mod that is on, as a chip; tap a chip to turn it off.
+            const float pad = 20f, lineH = 34f, gap = 8f;
+            float cardY = y;
+            RectTransform card = CascadeUI.TopLeft("QCard", _contentRoot, x, cardY, cw, 100f);
+            CascadeUI.Image(card, CascadeSprites.Rounded(14), Card);
+            RectTransform cardO = CascadeUI.TopLeft("QCardO", _contentRoot, x, cardY, cw, 100f);
+            CascadeUI.Outline(cardO, CardLine, 14, 1);
+            CascadeUI.Label(_contentRoot, "QHdr", "ACTIVE NOW", 13f, FaintCol, x + pad, cardY + 14f, 300f, 22f, TextAlignmentOptions.Left, true);
 
-        private void BuildQuickChips(float x, ref float y, float cw)
-        {
-            // Card background for "Active now".
-            var chips = new List<Entry>();
-            foreach (Entry e in _entries) if (!e.Header && e.TagKind == 1) chips.Add(e);
-
-            float cardY = y, cardPad = 18f;
-            float cx = x + cardPad;
-            float lineH = 44f, gap = 10f, maxX = x + cw - cardPad;
-            const float moreW = 110f;
-
-            // Lay the chips out first, keeping only the rows that fit in the
-            // panel; the rest collapse into a "+N more" pill.
-            float firstY = cardY + cardPad + 26f;
-            int maxRows = Mathf.Max(1, Mathf.FloorToInt((H - HeaderH - 30f - cardPad - firstY + gap) / (lineH + gap)));
-            var pos = new List<Vector3>();   // x, y, width
-            float lx = cx; int row = 0;
-            for (int i = 0; i < chips.Count; i++)
+            float left = x + pad, right = x + cw - pad;
+            float cx = left, cy = cardY + 46f;
+            int shown = 0;
+            for (int i = 0; i < _entries.Count; i++)
             {
-                float wch = Mathf.Min(36f + chips[i].Label.Length * 10.5f, maxX - cx);
-                if (lx + wch > maxX && lx > cx) { lx = cx; row++; }
-                if (row >= maxRows) break;
-                // On the last row, leave room for the "+N more" pill if chips remain.
-                bool more = i < chips.Count - 1;
-                if (row == maxRows - 1 && more && lx + wch + gap + moreW > maxX) break;
-                pos.Add(new Vector3(lx, firstY + row * (lineH + gap), wch));
-                lx += wch + gap;
-            }
-            int hidden = chips.Count - pos.Count;
-            int rows = pos.Count == 0 ? 1 : Mathf.RoundToInt((pos[pos.Count - 1].y - firstY) / (lineH + gap)) + 1;
-            float cardH = chips.Count == 0 ? 90f : (cardPad * 2f + rows * lineH + (rows - 1) * gap + 8f);
-            RectTransform card = CascadeUI.TopLeft("QCard", _contentRoot, x, cardY, cw, cardH);
-            CascadeUI.Image(card, CascadeSprites.Rounded(16), Card);
-            CascadeUI.Label(_contentRoot, "QHdr", "ACTIVE NOW", 13f, FaintCol, cx, cardY + 12f, 300f, 20f, TextAlignmentOptions.Left, true);
-            if (chips.Count == 0)
-            {
-                CascadeUI.Label(_contentRoot, "QEmpty", "Nothing on. Turn mods on from the tabs on the left.", 16f, DimCol, cx, firstY, cw - cardPad * 2f, 40f, TextAlignmentOptions.Left);
-                y = cardY + cardH + 20f;
-                return;
-            }
-
-            for (int idx = 0; idx < pos.Count; idx++)
-            {
-                Entry e = chips[idx];
-                float px = pos[idx].x, py = pos[idx].y, wch = pos[idx].z;
-                RectTransform chip = CascadeUI.TopLeft("Chip" + idx, _contentRoot, px, py, wch, lineH);
+                Entry e = _entries[i];
+                if (e.TagKind != 1) continue;
+                RectTransform chip = CascadeUI.TopLeft("Chip" + i, _contentRoot, 0f, 0f, 10f, lineH);
                 Image img = CascadeUI.Image(chip, CascadeSprites.Pill(), AccentSoft);
-                CascadeUI.Outline(CascadeUI.TopLeft("ChipO" + idx, _contentRoot, px, py, wch, lineH), AccentDim, (int)(lineH / 2f), 2);
-                CascadeUI.Label(_contentRoot, "ChipT" + idx, e.Label, 15f, TextCol, px + 14f, py, wch - 42f, lineH, TextAlignmentOptions.Left);
-                CascadeUI.Label(_contentRoot, "ChipX" + idx, "×", 20f, Accent, px + wch - 30f, py, 24f, lineH, TextAlignmentOptions.Center, true);
-                Action click = e.Click;
-                _hits.Add(new Hit { X = SideW + px, Y = HeaderH + py, Bw = wch, Bh = lineH, Click = click, Highlight = img, Base = AccentSoft, Over = AccentDim });
-            }
+                RectTransform outline = CascadeUI.TopLeft("ChipO" + i, _contentRoot, 0f, 0f, 10f, lineH);
+                CascadeUI.Outline(outline, AccentLine, 17, 1);
+                TextMeshProUGUI label = CascadeUI.Label(_contentRoot, "ChipT" + i, e.Label, 15f, TextCol, 0f, 0f, 10f, lineH, TextAlignmentOptions.Left);
+                TextMeshProUGUI x2 = CascadeUI.Label(_contentRoot, "ChipX" + i, "×", 18f, Accent, 0f, 0f, 18f, lineH, TextAlignmentOptions.Center, true);
 
-            if (hidden > 0)
-            {
-                float mx = pos.Count == 0 ? cx : pos[pos.Count - 1].x + pos[pos.Count - 1].z + gap;
-                float my = pos.Count == 0 ? firstY : pos[pos.Count - 1].y;
-                RectTransform more = CascadeUI.TopLeft("ChipMore", _contentRoot, mx, my, moreW, lineH);
-                CascadeUI.Image(more, CascadeSprites.Pill(), CardSoft);
-                CascadeUI.Label(_contentRoot, "ChipMoreT", "+" + hidden + " more", 15f, DimCol, mx, my, moreW, lineH, TextAlignmentOptions.Center, true);
+                float textW = Mathf.Min(TextWidth(label) + 2f, right - left - 50f);
+                float wch = 14f + textW + 6f + 18f + 10f;
+                if (cx + wch > right && cx > left) { cx = left; cy += lineH + gap; }
+                SetRect(chip, cx, cy, wch, lineH);
+                SetRect(outline, cx, cy, wch, lineH);
+                SetRect(label.rectTransform, cx + 14f, cy, textW, lineH);
+                SetRect(x2.rectTransform, cx + 14f + textW + 6f, cy - 1f, 18f, lineH);
+                AddHit(cx, cy, wch, lineH, e.Click, img, AccentSoft, AccentHi);
+                cx += wch + gap;
+                shown++;
             }
-            y = cardY + cardH + 20f;
+            if (shown == 0)
+            {
+                CascadeUI.Label(_contentRoot, "QEmpty", "Nothing on. Turn mods on from the tabs on the left.", 15f, DimCol, left, cy, cw - pad * 2f, lineH, TextAlignmentOptions.Left);
+            }
+            float cardH = cy + lineH + pad - cardY;
+            SetRect(card, x, cardY, cw, cardH);
+            SetRect(cardO, x, cardY, cw, cardH);
+            y = cardY + cardH + 14f;
+
+            // "SHORTCUTS"
+            var shortcuts = new List<Entry>
+            {
+                new Entry { Label = "Turn all mods off", TagKind = 4, Click = ModRegistry.DisableAll },
+                new Entry { Label = "Flow settings", TagKind = 4, Click = OpenFlowSettings },
+                new Entry { Label = "Save settings", TagKind = 4, Click = () => _menu.SaveAllSettings() },
+            };
+            float sh = 44f + 8f + shortcuts.Count * 52f;
+            RectTransform sCard = CascadeUI.TopLeft("SCard", _contentRoot, x, y, cw, sh);
+            CascadeUI.Image(sCard, CascadeSprites.Rounded(14), Card);
+            CascadeUI.Outline(CascadeUI.TopLeft("SCardO", _contentRoot, x, y, cw, sh), CardLine, 14, 1);
+            CascadeUI.Label(_contentRoot, "SHdr", "SHORTCUTS", 13f, FaintCol, x + pad, y + 14f, 300f, 22f, TextAlignmentOptions.Left, true);
+            float ry = y + 44f;
+            for (int k = 0; k < shortcuts.Count; k++)
+            {
+                BuildRow(shortcuts[k], 1000 + k, x + 8f, ry, cw - 16f, 52f);
+                ry += 52f;
+            }
+            y += sh + 14f;
         }
 
-        private void ShowRig(bool show, float y)
+        private void ShowRig(bool show, float x, float y)
         {
             if (!show)
             {
@@ -1554,13 +1687,16 @@ namespace CascadeMenu.Menu.Skins
             }
             if (_rigRect == null)
             {
-                _rigRect = CascadeUI.TopLeft("Rig", _panel, W - Pad - 300f, HeaderH + y, 288f, 300f);
-                CascadeUI.Image(_rigRect, CascadeSprites.Rounded(18), Card);
-                RectTransform raw = CascadeUI.TopLeft("RigTex", _rigRect, 8f, 8f, 272f, 284f);
+                _rigRect = CascadeUI.TopLeft("Rig", _scrollRoot, x, y, 300f, 340f);
+                CascadeUI.Image(_rigRect, CascadeSprites.Rounded(14), Card);
+                RectTransform edge = CascadeUI.TopLeft("RigO", _rigRect, 0f, 0f, 300f, 340f);
+                CascadeUI.Outline(edge, CardLine, 14, 1);
+                CascadeUI.Label(_rigRect, "RigT", "YOUR MONKE", 13f, FaintCol, 20f, 14f, 260f, 22f, TextAlignmentOptions.Left, true);
+                RectTransform raw = CascadeUI.TopLeft("RigTex", _rigRect, 12f, 44f, 276f, 284f);
                 _rigImage = raw.gameObject.AddComponent<RawImage>();
                 _rigImage.raycastTarget = false;
             }
-            _rigRect.anchoredPosition = new Vector2(W - Pad - 300f, -(HeaderH + y));
+            _rigRect.anchoredPosition = new Vector2(x, -y);
             _rigRect.gameObject.SetActive(true);
             _rigRect.SetAsLastSibling();
         }
@@ -1600,19 +1736,30 @@ namespace CascadeMenu.Menu.Skins
 
             // Panel background + outline on separate nodes.
             RectTransform bg = CascadeUI.TopLeft("Bg", _panel, 0f, 0f, W, H);
-            CascadeUI.Image(bg, CascadeSprites.Rounded(26), Bg);
-            RectTransform edge = CascadeUI.TopLeft("Edge", _panel, 0f, 0f, W, H);
-            CascadeUI.Outline(edge, Divider, 26, 2);
+            CascadeUI.Image(bg, CascadeSprites.Rounded(22), Bg);
 
-            // Sidebar background.
-            RectTransform side = CascadeUI.TopLeft("Side", _panel, 0f, 0f, SideW, H);
-            CascadeUI.Image(side, CascadeSprites.Rounded(26), SideBg);
-            RectTransform sideDiv = CascadeUI.TopLeft("SideDiv", _panel, SideW - 1f, 20f, 2f, H - 40f);
-            CascadeUI.Image(sideDiv, CascadeSprites.White(), Divider);
+            // Sidebar background: below the header, square on top, rounded bottom-left.
+            RectTransform side = CascadeUI.TopLeft("Side", _panel, 0f, HeaderH, SideW, H - HeaderH);
+            CascadeUI.Image(side, CascadeSprites.Rounded(22), SideBg);
+            RectTransform sideTop = CascadeUI.TopLeft("SideTop", _panel, 0f, HeaderH, SideW, 40f);
+            CascadeUI.Image(sideTop, CascadeSprites.White(), SideBg, Image.Type.Simple);
+            RectTransform sideDiv = CascadeUI.TopLeft("SideDiv", _panel, SideW - 1f, HeaderH, 1f, H - HeaderH);
+            CascadeUI.Image(sideDiv, CascadeSprites.White(), Divider, Image.Type.Simple);
 
-            _sideRoot = CascadeUI.TopLeft("SideRoot", _panel, 0f, 0f, SideW, H);
+            // Scrolling viewports, clipped with a stencil mask (works when rotated in VR).
+            RectTransform sideView = CascadeUI.TopLeft("SideView", _panel, 0f, HeaderH, SideW - 1f, H - HeaderH - 6f);
+            CascadeUI.Clip(sideView);
+            _sideRoot = CascadeUI.TopLeft("SideRoot", sideView, 0f, 0f, SideW, H);
+
+            RectTransform contentView = CascadeUI.TopLeft("ContentView", _panel, SideW, HeaderH, W - SideW, H - HeaderH - 6f);
+            CascadeUI.Clip(contentView);
+            _scrollRoot = CascadeUI.TopLeft("ScrollRoot", contentView, 0f, 0f, W - SideW, H - HeaderH);
+            _contentRoot = CascadeUI.TopLeft("ContentRoot", _scrollRoot, 0f, 0f, W - SideW, H - HeaderH);
+
             _headerRoot = CascadeUI.TopLeft("HeaderRoot", _panel, 0f, 0f, W, HeaderH);
-            _contentRoot = CascadeUI.TopLeft("ContentRoot", _panel, SideW, HeaderH, W - SideW, H - HeaderH);
+
+            RectTransform edge = CascadeUI.TopLeft("Edge", _panel, 0f, 0f, W, H);
+            CascadeUI.Outline(edge, Divider, 22, 1);
 
             _panel.gameObject.SetActive(false);
         }
