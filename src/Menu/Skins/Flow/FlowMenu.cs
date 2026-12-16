@@ -26,6 +26,9 @@ namespace CascadeMenu.Menu.Skins
     /// </summary>
     internal sealed class FlowMenu : MonoBehaviour
     {
+        /// <summary>This skin's MenuConfig.MenuStyle value.</summary>
+        internal const int Style = 5;
+
         private const float W = 1280f;
         private const float H = 820f;
         private const float HeaderH = 92f;
@@ -136,7 +139,8 @@ namespace CascadeMenu.Menu.Skins
         private readonly List<Hit> _sideHits = new List<Hit>();      // sidebar (rebuilt with content)
         private List<CascadePage> _pages;
         private float _pagesAt = -100f;
-        private readonly List<PageLine> _lines = new List<PageLine>();
+        private readonly List<PageLine> _lines = new List<PageLine>();         // the open tab
+        private readonly List<PageLine> _searchLines = new List<PageLine>();   // search results (kept apart)
         private readonly Dictionary<string, Queue<SliderInfo>> _richSlider = new Dictionary<string, Queue<SliderInfo>>();
         private readonly Dictionary<string, Queue<ChoiceInfo>> _richChoice = new Dictionary<string, Queue<ChoiceInfo>>();
         private string _linesKey;
@@ -155,6 +159,19 @@ namespace CascadeMenu.Menu.Skins
         private Vector3 _origin, _direction;
         private bool _down;
         private float _stickLatch;
+        private Hit _scrubHit;          // slider grabbed on press; only it scrubs until release
+        private float _lastBuild = -100f;
+
+        // PC window
+        private Vector2 _screenPos;     // panel offset from screen centre (canvas units)
+        private bool _dragging;
+        private Vector2 _dragScreen, _dragStartPos;
+
+        // live header readouts (updated without a rebuild)
+        private TextMeshProUGUI _fpsLabel;
+        private TextMeshProUGUI _roomLabel;
+        private float _nextStats;
+        private float _fpsSmooth = 60f;
 
         // placement
         private bool _placed, _screen;
@@ -224,9 +241,18 @@ namespace CascadeMenu.Menu.Skins
         private void LateUpdate()
         {
             if (!_active) return;
-            if (_config == null || _config.MenuStyle.Value != 6) { _open = false; _target = 0f; }
+            // Flow is menu style 5. Any other style closes it (with the fade-out).
+            if (_open && (_config == null || _config.MenuStyle.Value != Style)) SetOpen(false);
             try
             {
+                // PC: Escape clears the search box first, then closes.
+                Keyboard keyboard = Keyboard.current;
+                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    if (NavKind(_nav) == 1 && !string.IsNullOrEmpty(_query)) { _query = string.Empty; _page = 0; _dirty = true; }
+                    else SetOpen(false);
+                }
+
                 // Animate visibility (fade + scale), unscaled so it plays while paused.
                 float speed = _target > _vis ? 9f : 11f;
                 _vis = Mathf.MoveTowards(_vis, _target, Time.unscaledDeltaTime * speed);
@@ -258,10 +284,14 @@ namespace CascadeMenu.Menu.Skins
                 }
 
                 Refresh();
+                UpdateStats();
                 UpdateRig();
             }
             catch (Exception e) { Plugin.Log?.LogError("Flow menu: " + e); }
         }
+
+        /// <summary>True while the search box takes keys, so mod keybinds stay quiet.</summary>
+        internal bool IsTyping => _open && NavKind(_nav) == 1;
 
         private void ApplyVisual()
         {
@@ -282,9 +312,10 @@ namespace CascadeMenu.Menu.Skins
             {
                 _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 _canvas.worldCamera = null;
-                if (_scaler != null) { _scaler.enabled = true; _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize; _scaler.scaleFactor = Mathf.Clamp(Screen.height / H * 0.85f, 0.5f, 2f); }
+                if (_scaler != null) { _scaler.enabled = true; _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize; _scaler.scaleFactor = ScreenScale; }
                 _canvasRect.localScale = Vector3.one;
-                _panel.anchoredPosition = Vector2.zero;
+                _panel.anchoredPosition = ClampScreen(_screenPos);
+                _dragging = false;
                 HideLaser();
                 FreeCursor();
             }
@@ -299,6 +330,30 @@ namespace CascadeMenu.Menu.Skins
                 RestoreCursor();
                 Place();
             }
+        }
+
+        /// <summary>PC: fit the whole panel inside the game window (width AND height).</summary>
+        private static float ScreenScale
+        {
+            get
+            {
+                float fit = Mathf.Min(Screen.width * 0.94f / W, Screen.height * 0.92f / H);
+                return Mathf.Clamp(fit, 0.4f, 1.6f);
+            }
+        }
+
+        /// <summary>PC: keep at least a strip of the window on screen when dragged.</summary>
+        private Vector2 ClampScreen(Vector2 position)
+        {
+            if (_canvas == null) return position;
+            float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
+            float halfW = Screen.width * 0.5f / scale;
+            float halfH = Screen.height * 0.5f / scale;
+            float spanX = Mathf.Max(0f, halfW + W * 0.5f - 120f);
+            float spanY = Mathf.Max(0f, halfH + H * 0.5f - HeaderH);
+            position.x = Mathf.Clamp(position.x, -spanX, spanX);
+            position.y = Mathf.Clamp(position.y, -spanY, spanY);
+            return position;
         }
 
         private void Resize()
@@ -376,7 +431,9 @@ namespace CascadeMenu.Menu.Skins
             bool onPanel = RayToPanel(_origin, _direction, out hitWorld, out local);
 
             // Two-hand grip: resize. Both grips held => scale by hand distance.
-            if (grip && otherGrip && other != null)
+            // Only when the panel is involved (already held, or the pointer is on
+            // it): holding both grips for anything else in the game must not resize.
+            if (grip && otherGrip && other != null && (_resizing || _grabbing || onPanel))
             {
                 float dist = Vector3.Distance(hand.position, other.position);
                 if (!_resizing)
@@ -427,14 +484,64 @@ namespace CascadeMenu.Menu.Skins
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
             KeepCursorFree();
+
+            // Follow game-window resizes so the panel always fits.
+            if (_scaler != null)
+            {
+                float fit = ScreenScale;
+                if (Mathf.Abs(_scaler.scaleFactor - fit) > 0.001f)
+                {
+                    _scaler.scaleFactor = fit;
+                    _panel.anchoredPosition = ClampScreen(_screenPos);
+                }
+            }
+
             Vector2 screen = mouse.position.ReadValue();
-            bool inside = RectTransformUtility.ScreenPointToLocalPointInRectangle(_panel, screen, null, out Vector2 local);
+            // This helper reports "hit" for any point on the overlay plane, so
+            // check the bounds ourselves.
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_panel, screen, null, out Vector2 local);
+            bool inside = Mathf.Abs(local.x) <= W * 0.5f && Mathf.Abs(local.y) <= H * 0.5f;
+
             bool click = mouse.leftButton.isPressed;
             bool pressed = click && !_down;
             _down = click;
+
+            if (_dragging)
+            {
+                if (!click) _dragging = false;
+                else
+                {
+                    float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
+                    _screenPos = ClampScreen(_dragStartPos + (screen - _dragScreen) / scale);
+                    _panel.anchoredPosition = _screenPos;
+                }
+                PointerFrame(false, local, false);
+                return;
+            }
+
+            // Pressing empty header space drags the window around.
+            float ty = H * 0.5f - local.y;
+            if (pressed && inside && ty <= HeaderH && HitAt(local) == null)
+            {
+                _dragging = true;
+                _dragScreen = screen;
+                _dragStartPos = _panel.anchoredPosition;
+                PointerFrame(false, local, false);
+                return;
+            }
+
             PointerFrame(inside, local, pressed);
+
             float wheel = mouse.scroll.ReadValue().y;
             if (inside && Mathf.Abs(wheel) > 0.01f) { _page += wheel < 0f ? 1 : -1; _dirty = true; }
+        }
+
+        /// <summary>The hit under a panel-local (centre origin) point, if any.</summary>
+        private Hit HitAt(Vector2 local)
+        {
+            float tx = local.x + W * 0.5f;
+            float ty = H * 0.5f - local.y;
+            return Find(_hits, tx, ty) ?? Find(_sideHits, tx, ty);
         }
 
         private bool RayToPanel(Vector3 origin, Vector3 direction, out Vector3 hitWorld, out Vector2 local)
@@ -457,20 +564,31 @@ namespace CascadeMenu.Menu.Skins
         {
             float tx = local.x + W * 0.5f;
             float ty = H * 0.5f - local.y;
-            Hit found = null;
-            if (inside) found = Find(_hits, tx, ty) ?? Find(_sideHits, tx, ty);
+
+            // A slider grabbed on press keeps scrubbing until release, even if
+            // the pointer drifts off its track; nothing else reacts meanwhile.
+            if (_scrubHit != null)
+            {
+                if (!_down) _scrubHit = null;
+                else
+                {
+                    if (inside) Scrub(_scrubHit, tx);
+                    return false;
+                }
+            }
+
+            Hit found = inside ? Find(_hits, tx, ty) ?? Find(_sideHits, tx, ty) : null;
             if (!ReferenceEquals(found, _hover))
             {
                 if (_hover != null && _hover.Highlight != null) _hover.Highlight.color = _hover.Base;
                 _hover = found;
                 if (_hover != null && _hover.Highlight != null) _hover.Highlight.color = _hover.Over;
             }
-            if (found != null && found.Scrub != null && _down)
+            if (pressed && found != null && found.Scrub != null)
             {
-                float frac = (tx - found.X) / Mathf.Max(1f, found.Bw);
-                found.Scrub(Mathf.Clamp01(frac));
-                _dirty = true;
-                return pressed;   // haptic on the first press only
+                _scrubHit = found;
+                Scrub(found, tx);
+                return true;   // haptic on the grab only
             }
             if (pressed && found != null && found.Click != null)
             {
@@ -480,6 +598,14 @@ namespace CascadeMenu.Menu.Skins
                 return true;
             }
             return false;
+        }
+
+        private void Scrub(Hit hit, float tx)
+        {
+            float frac = (tx - hit.X) / Mathf.Max(1f, hit.Bw);
+            try { hit.Scrub(Mathf.Clamp01(frac)); }
+            catch (Exception e) { Plugin.Log?.LogWarning("Flow slider: " + e.Message); }
+            _dirty = true;
         }
 
         private static Hit Find(List<Hit> hits, float x, float y)
@@ -539,8 +665,36 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         // Navigation model
         // -----------------------------------------------------------------
-        private static string[] FeatureTabs { get { return SimpleTabs.TabNames(); } }
-        private static int NavCount { get { return NowItems.Length + FeatureTabs.Length + 1; } }
+        // FEATURES lists the SimpleTabs except the two that NOW already covers:
+        // "Room" is the Instance item and "Enabled" is the Quick item.
+        private static int[] _featureIdx;
+        private static int[] FeatureIdx
+        {
+            get
+            {
+                if (_featureIdx == null)
+                {
+                    var list = new List<int>();
+                    for (int i = 0; i < SimpleTabs.Tabs.Length; i++)
+                    {
+                        string n = SimpleTabs.Tabs[i].Name;
+                        if (n == "Room" || n == "Enabled") continue;
+                        list.Add(i);
+                    }
+                    _featureIdx = list.ToArray();
+                }
+                return _featureIdx;
+            }
+        }
+
+        private static int TabIndex(string name)
+        {
+            for (int i = 0; i < SimpleTabs.Tabs.Length; i++)
+                if (string.Equals(SimpleTabs.Tabs[i].Name, name, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
+
+        private static int NavCount { get { return NowItems.Length + FeatureIdx.Length + 1; } }
         private static int FeatureStart { get { return NowItems.Length; } }
         private static int ProfileNav { get { return NavCount - 1; } }
 
@@ -561,9 +715,47 @@ namespace CascadeMenu.Menu.Skins
         {
             if (nav < NowItems.Length) return NowItems[nav];
             if (nav == ProfileNav) return "Profile";
-            int ti = nav - FeatureStart;
-            string[] f = FeatureTabs;
-            return ti >= 0 && ti < f.Length ? f[ti] : "Menu";
+            int k = nav - FeatureStart;
+            int[] f = FeatureIdx;
+            return k >= 0 && k < f.Length ? SimpleTabs.Tabs[f[k]].Name : "Menu";
+        }
+
+        /// <summary>The nav item that shows a SimpleTabs tab, or -1.</summary>
+        private static int NavOfTab(string name)
+        {
+            int[] f = FeatureIdx;
+            for (int k = 0; k < f.Length; k++)
+                if (string.Equals(SimpleTabs.Tabs[f[k]].Name, name, StringComparison.OrdinalIgnoreCase)) return FeatureStart + k;
+            return -1;
+        }
+
+        /// <summary>True when the selected nav item shows a real tab page (sub-tabs, rows).</summary>
+        private bool UsesTabPage
+        {
+            get
+            {
+                int kind = NavKind(_nav);
+                return kind == 3 || (kind == 2 && TabIndex("Room") >= 0);
+            }
+        }
+
+        /// <summary>
+        /// Points _tab at the page the selected nav item shows. Done before the
+        /// sub-tabs are read, so a nav change never shows the previous tab's sub-tabs.
+        /// </summary>
+        private void SyncTab()
+        {
+            int kind = NavKind(_nav);
+            if (kind == 3)
+            {
+                int k = _nav - FeatureStart;
+                if (k >= 0 && k < FeatureIdx.Length) _tab = FeatureIdx[k];
+            }
+            else if (kind == 2)
+            {
+                int room = TabIndex("Room");
+                if (room >= 0) _tab = room;
+            }
         }
 
         private List<CascadePage> Pages()
@@ -586,9 +778,9 @@ namespace CascadeMenu.Menu.Skins
 
         private List<string> SubTabs()
         {
-            if (NavKind(_nav) != 3) return new List<string>();
+            if (!UsesTabPage) return new List<string>();
             List<string> groups = PageLines.Groups(CurrentPage());
-            if (string.Equals(NavName(_nav), "Settings", StringComparison.OrdinalIgnoreCase)) groups.Insert(0, "Flow");
+            if (NavKind(_nav) == 3 && string.Equals(NavName(_nav), "Settings", StringComparison.OrdinalIgnoreCase)) groups.Insert(0, "Flow");
             return groups;
         }
 
@@ -600,11 +792,10 @@ namespace CascadeMenu.Menu.Skins
             {
                 case 0: BuildQuick(); return;
                 case 1: BuildSearch(); return;
-                case 2: BuildRoom(); return;
+                case 2: if (!UsesTabPage) { BuildRoom(); return; } break;   // the real Room page when there is one
                 case 4: BuildProfile(); return;
             }
 
-            _tab = _nav - FeatureStart;
             string group = subTabs.Count > 0 ? subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)] : null;
             if (group == "Flow") { BuildFlowSettings(); return; }
 
@@ -714,9 +905,10 @@ namespace CascadeMenu.Menu.Skins
             string q = _query.Trim();
             _entries.Add(new Entry { Header = true, Label = "Search features" });
             if (q.Length == 0) { _entries.Add(new Entry { Label = "Type on your keyboard to search", TagKind = 0 }); return; }
+            List<CascadePage> pages = Pages();   // may refresh _pagesAt, so read it before keying
             string key = "s|" + q + "|" + _pagesAt;
-            if (key != _searchKey) { _searchKey = key; _lines.Clear(); MenuSearch.Find(Pages(), q, _lines); }
-            foreach (PageLine line in _lines)
+            if (key != _searchKey) { _searchKey = key; _searchLines.Clear(); MenuSearch.Find(pages, q, _searchLines); }
+            foreach (PageLine line in _searchLines)
             {
                 if (line.Kind == LineKind.Image) continue;
                 _entries.Add(ToEntry(line));
@@ -745,7 +937,7 @@ namespace CascadeMenu.Menu.Skins
                 Dec = () => _config.FlowSize.Value = Mathf.Max(0.4f, _config.FlowSize.Value - 0.1f),
                 Inc = () => _config.FlowSize.Value = Mathf.Min(2.0f, _config.FlowSize.Value + 0.1f)
             });
-            _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Place });
+            _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Recenter });
             _entries.Add(new Entry { Header = true, Label = "Other styles" });
             _entries.Add(new Entry { Label = "macOS window", TagKind = 4, Click = () => _menu.SetMenuStyle(0) });
             _entries.Add(new Entry { Label = "Save settings", TagKind = 4, Click = () => _menu.SaveAllSettings() });
@@ -813,21 +1005,29 @@ namespace CascadeMenu.Menu.Skins
         private void Refresh()
         {
             if (!_dirty && Time.unscaledTime < _nextCheck) return;
+            // At most ~20 rebuilds a second: dragging a slider marks the view
+            // dirty every frame, and a full rebuild each frame causes hitching.
+            if (Time.unscaledTime - _lastBuild < 0.05f) return;
             _nextCheck = Time.unscaledTime + 0.25f;
 
+            SyncTab();
             List<string> subTabs = SubTabs();
             if (_sub >= subTabs.Count) _sub = 0;
             BuildEntries(subTabs);
 
+            NetworkSystem net = NetworkSystem.Instance;
+            bool inRoom = net != null && net.InRoom;
             var sb = new StringBuilder(256);
             sb.Append(_nav).Append('|').Append(_tab).Append('|').Append(_sub).Append('|').Append(_page)
               .Append('|').Append(_query).Append('|').Append(ModRegistry.EnabledCount)
               .Append('|').Append(_config != null ? _config.FlowAccent.Value : 0)
+              .Append('|').Append(inRoom).Append('|').Append(inRoom ? net.RoomPlayerCount : 0)
               .Append('|').Append(DateTime.Now.Minute);
             for (int i = 0; i < _entries.Count; i++) sb.Append('|').Append(_entries[i].Label).Append(_entries[i].Tag);
             string sig = sb.ToString();
             if (!_dirty && sig == _signature) return;
             _signature = sig; _dirty = false;
+            _lastBuild = Time.unscaledTime;
 
             BuildSidebar();
             BuildHeader(subTabs);
@@ -844,48 +1044,63 @@ namespace CascadeMenu.Menu.Skins
             _sideHits.Clear();
             ClearChildren(_sideRoot);
 
-            float x = 20f, y = HeaderH + 18f, w = SideW - 40f;
-            int enabledTotal = ModRegistry.EnabledCount;
+            float x = 20f, w = SideW - 40f;
+            float y = HeaderH + 16f;
+            int[] f = FeatureIdx;
 
-            Section(_sideRoot, "NOW", x, ref y);
-            for (int i = 0; i < NowItems.Length; i++)
-                NavRow(i, NowItems[i], i == 0 ? enabledTotal : -1, x, w, ref y);
+            // Fit every row in the panel: the row height shrinks when there are
+            // many tabs instead of running off the bottom (where it can't be clicked).
+            const float sectionH = 28f;
+            int rows = NowItems.Length + f.Length + 1;
+            float fixedH = sectionH * 2f + 12f + 10f;   // two section titles + the two gaps
+            float step = Mathf.Clamp((H - y - 16f - fixedH) / rows, 34f, 50f);
+            float rowH = step - 4f;
 
-            y += 14f;
-            Section(_sideRoot, "FEATURES", x, ref y);
-            string[] f = FeatureTabs;
-            for (int i = 0; i < f.Length; i++)
-                NavRow(FeatureStart + i, f[i], TabEnabledCount(f[i]), x, w, ref y);
+            int[] perTab = EnabledPerTab();
+            NetworkSystem net = NetworkSystem.Instance;
+            int players = net != null && net.InRoom ? net.RoomPlayerCount : -1;
 
-            NavRow(ProfileNav, "Profile", -1, x, w, ref y);
+            Section(_sideRoot, "NOW", x, sectionH, ref y);
+            NavRow(0, NowItems[0], ModRegistry.EnabledCount, x, w, rowH, ref y);
+            NavRow(1, NowItems[1], -1, x, w, rowH, ref y);
+            NavRow(2, NowItems[2], players, x, w, rowH, ref y);
+
+            y += 12f;
+            Section(_sideRoot, "FEATURES", x, sectionH, ref y);
+            for (int k = 0; k < f.Length; k++)
+                NavRow(FeatureStart + k, SimpleTabs.Tabs[f[k]].Name, perTab[f[k]], x, w, rowH, ref y);
+
+            y += 10f;
+            NavRow(ProfileNav, "Profile", -1, x, w, rowH, ref y);
         }
 
-        private void Section(RectTransform root, string text, float x, ref float y)
+        private void Section(RectTransform root, string text, float x, float h, ref float y)
         {
-            CascadeUI.Label(root, "Sec" + text, text, 13f, FaintCol, x + 6f, y, 200f, 22f, TextAlignmentOptions.Left, true);
-            y += 30f;
+            CascadeUI.Label(root, "Sec" + text, text, 13f, FaintCol, x + 6f, y, 200f, h - 6f, TextAlignmentOptions.Left, true);
+            y += h;
         }
 
-        private void NavRow(int nav, string label, int count, float x, float w, ref float y)
+        private void NavRow(int nav, string label, int count, float x, float w, float h, ref float y)
         {
-            float h = 46f;
             bool sel = nav == _nav;
             RectTransform row = CascadeUI.TopLeft("Nav" + nav, _sideRoot, x, y, w, h);
             Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(12), sel ? AccentSoft : new Color(0, 0, 0, 0));
             if (sel)
             {
-                RectTransform bar = CascadeUI.TopLeft("NavBar" + nav, _sideRoot, x, y + 9f, 4f, h - 18f);
+                RectTransform bar = CascadeUI.TopLeft("NavBar" + nav, _sideRoot, x, y + h * 0.2f, 4f, h * 0.6f);
                 CascadeUI.Image(bar, CascadeSprites.Rounded(2), Accent);
             }
             Color txt = sel ? Accent : TextCol;
-            CascadeUI.Label(_sideRoot, "NavT" + nav, label, 18f, txt, x + 18f, y, w - 80f, h, TextAlignmentOptions.Left, sel);
+            float fs = h >= 42f ? 18f : 16f;
+            CascadeUI.Label(_sideRoot, "NavT" + nav, label, fs, txt, x + 18f, y, w - 80f, h, TextAlignmentOptions.Left, sel);
 
             if (count > 0)
             {
-                float bw = count > 99 ? 46f : 34f;
-                RectTransform badge = CascadeUI.TopLeft("NavB" + nav, _sideRoot, x + w - bw - 10f, y + (h - 24f) / 2f, bw, 24f);
+                float bw = count > 99 ? 46f : 34f, bh = 22f;
+                float by = y + (h - bh) / 2f;
+                RectTransform badge = CascadeUI.TopLeft("NavB" + nav, _sideRoot, x + w - bw - 10f, by, bw, bh);
                 CascadeUI.Image(badge, CascadeSprites.Pill(), sel ? Accent : CardSoft);
-                CascadeUI.Label(_sideRoot, "NavC" + nav, count.ToString(), 13f, sel ? Color.white : DimCol, x + w - bw - 10f, y + (h - 24f) / 2f, bw, 24f, TextAlignmentOptions.Center, true);
+                CascadeUI.Label(_sideRoot, "NavC" + nav, count.ToString(), 13f, sel ? Color.white : DimCol, x + w - bw - 10f, by, bw, bh, TextAlignmentOptions.Center, true);
             }
 
             int captured = nav;
@@ -893,16 +1108,25 @@ namespace CascadeMenu.Menu.Skins
             y += h + 4f;
         }
 
-        private int TabEnabledCount(string tab)
+        /// <summary>
+        /// Mods that are on, per SimpleTabs tab. A tab merges several categories
+        /// (Movement = Movement + Flight, Client = Tools + Desktop + Performance),
+        /// so map each mod's category to its tab rather than comparing names.
+        /// </summary>
+        private static int[] EnabledPerTab()
         {
-            int n = 0;
+            var counts = new int[SimpleTabs.Tabs.Length];
             try
             {
                 foreach (Mod mod in ModRegistry.DiscoveredMods)
-                    if (mod != null && mod.Enabled && string.Equals(ModRegistry.CategoryOf(mod), tab, StringComparison.OrdinalIgnoreCase)) n++;
+                {
+                    if (mod == null || !mod.Enabled) continue;
+                    int t = SimpleTabs.TabOfCategory(ModRegistry.CategoryOf(mod));
+                    if (t >= 0 && t < counts.Length) counts[t]++;
+                }
             }
             catch { }
-            return n;
+            return counts;
         }
 
         private void BuildHeader(List<string> subTabs)
@@ -910,44 +1134,108 @@ namespace CascadeMenu.Menu.Skins
             _hits.Clear();   // header + content hits are rebuilt together (header first, content appends)
             ClearChildren(_headerRoot);
 
-            // Wordmark: two-tone.
-            CascadeUI.Label(_headerRoot, "Mark1", "Cas", 26f, Accent, Pad, 26f, 70f, 40f, TextAlignmentOptions.Left, true);
-            CascadeUI.Label(_headerRoot, "Mark2", "cade", 26f, TextCol, Pad + 54f, 26f, 120f, 40f, TextAlignmentOptions.Left, true);
-            CascadeUI.Label(_headerRoot, "Crumb", NavName(_nav), 22f, DimCol, Pad + 185f, 27f, 300f, 40f, TextAlignmentOptions.Left, false);
+            // Wordmark: one label, two colours (no guessed letter widths).
+            string mark = "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">Cas</color>cade";
+            CascadeUI.Label(_headerRoot, "Mark", mark, 26f, TextCol, Pad, 26f, 160f, 40f, TextAlignmentOptions.Left, true);
+
+            // Breadcrumb: "Visual / ESP" when a sub-tab is open.
+            string crumb = NavName(_nav);
+            if (UsesTabPage && subTabs.Count > 1) crumb += "  /  " + PageLines.Clean(subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)]);
+            CascadeUI.Label(_headerRoot, "Crumb", crumb, 20f, DimCol, Pad + 160f, 28f, 380f, 38f, TextAlignmentOptions.Left, false);
 
             float rx = W - Pad;
-            // Close
-            rx -= 44f; RoundBtn(_headerRoot, "Close", rx, 26f, 40f, "X", DimCol, () => SetOpen(false), new Color(0.88f, 0.26f, 0.26f, 0.85f));
-            rx -= 52f; RoundBtn(_headerRoot, "Link", rx, 26f, 40f, "⌗", DimCol, Place, new Color(1, 1, 1, 0.1f));
-            rx -= 52f; RoundBtn(_headerRoot, "More", rx, 26f, 40f, "⋮", DimCol, () => { }, new Color(1, 1, 1, 0.1f));
+            // Icons are drawn from shapes: the UI font may lack symbol glyphs
+            // and would show empty boxes.
+            rx -= 40f; RoundBtn(_headerRoot, "Close", rx, 26f, 40f, "×", 24f, () => SetOpen(false), new Color(0.88f, 0.26f, 0.26f, 0.85f));
+            rx -= 50f; RoundBtn(_headerRoot, "Recenter", rx, 26f, 40f, null, 0f, Recenter, new Color(1, 1, 1, 0.14f));
+            DrawRecenterIcon(rx, 26f, 40f);
+            rx -= 50f; RoundBtn(_headerRoot, "More", rx, 26f, 40f, null, 0f, OpenFlowSettings, new Color(1, 1, 1, 0.14f));
+            DrawDotsIcon(rx, 26f, 40f);
 
-            // Instance pill
-            rx -= 12f + 90f; Pill(_headerRoot, "Inst", rx, 31f, 90f, 32f, "World", CardSoft, TextCol);
-            // FPS pill
-            int fps = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime));
-            rx -= 10f + 96f; Pill(_headerRoot, "Fps", rx, 31f, 96f, 32f, fps + " FPS", CardSoft, DimCol);
-            // "N on" pill
-            int on = ModRegistry.EnabledCount;
-            rx -= 10f + 78f; Pill(_headerRoot, "On", rx, 31f, 78f, 32f, on + " on", Accent, Color.white);
+            // Status pills, right to left: room, FPS, mods on.
+            rx -= 12f + 124f; _roomLabel = Pill(_headerRoot, "Inst", rx, 30f, 124f, 32f, RoomText(), CardSoft, TextCol);
+            rx -= 10f + 92f;  _fpsLabel = Pill(_headerRoot, "Fps", rx, 30f, 92f, 32f, FpsText(), CardSoft, DimCol);
+            rx -= 10f + 78f;  Pill(_headerRoot, "On", rx, 30f, 78f, 32f, ModRegistry.EnabledCount + " on", Accent, Color.white);
 
             // bottom divider
             RectTransform div = CascadeUI.TopLeft("HDiv", _headerRoot, 0f, HeaderH - 2f, W, 2f);
             CascadeUI.Image(div, CascadeSprites.White(), Divider);
         }
 
-        private void RoundBtn(RectTransform root, string name, float x, float y, float d, string glyph, Color col, Action click, Color over)
+        private void RoundBtn(RectTransform root, string name, float x, float y, float d, string glyph, float size, Action click, Color over)
         {
             RectTransform r = CascadeUI.TopLeft(name, root, x, y, d, d);
             Image img = CascadeUI.Image(r, CascadeSprites.Circle(), new Color(1, 1, 1, 0.07f));
-            CascadeUI.Label(root, name + "G", glyph, 18f, col, x, y, d, d, TextAlignmentOptions.Center, true);
+            if (!string.IsNullOrEmpty(glyph))
+                CascadeUI.Label(root, name + "G", glyph, size, DimCol, x, y, d, d, TextAlignmentOptions.Center, true);
             _hits.Add(new Hit { X = x, Y = y, Bw = d, Bh = d, Click = click, Highlight = img, Base = new Color(1, 1, 1, 0.07f), Over = over });
         }
 
-        private void Pill(RectTransform root, string name, float x, float y, float w, float h, string text, Color bg, Color fg)
+        private void DrawRecenterIcon(float x, float y, float d)
+        {
+            const float r = 18f, dd = 6f;
+            RectTransform ring = CascadeUI.TopLeft("RecRing", _headerRoot, x + (d - r) / 2f, y + (d - r) / 2f, r, r);
+            CascadeUI.Image(ring, CascadeSprites.CircleRing(2f), DimCol, Image.Type.Simple);
+            RectTransform dot = CascadeUI.TopLeft("RecDot", _headerRoot, x + (d - dd) / 2f, y + (d - dd) / 2f, dd, dd);
+            CascadeUI.Image(dot, CascadeSprites.Circle(), DimCol, Image.Type.Simple);
+        }
+
+        private void DrawDotsIcon(float x, float y, float d)
+        {
+            const float dd = 5f, gap = 4f;
+            float sy = y + (d - (dd * 3f + gap * 2f)) / 2f;
+            for (int i = 0; i < 3; i++)
+            {
+                RectTransform dot = CascadeUI.TopLeft("MoreDot" + i, _headerRoot, x + (d - dd) / 2f, sy + i * (dd + gap), dd, dd);
+                CascadeUI.Image(dot, CascadeSprites.Circle(), DimCol, Image.Type.Simple);
+            }
+        }
+
+        private TextMeshProUGUI Pill(RectTransform root, string name, float x, float y, float w, float h, string text, Color bg, Color fg)
         {
             RectTransform r = CascadeUI.TopLeft(name, root, x, y, w, h);
             CascadeUI.Image(r, CascadeSprites.Pill(), bg);
-            CascadeUI.Label(root, name + "T", text, 14f, fg, x, y, w, h, TextAlignmentOptions.Center, true);
+            return CascadeUI.Label(root, name + "T", text, 14f, fg, x + 8f, y, w - 16f, h, TextAlignmentOptions.Center, true);
+        }
+
+        private string FpsText() { return Mathf.RoundToInt(_fpsSmooth) + " FPS"; }
+
+        private static string RoomText()
+        {
+            NetworkSystem net = NetworkSystem.Instance;
+            if (net == null || !net.InRoom) return "Offline";
+            string name = FunActions.RoomName();
+            return string.IsNullOrEmpty(name) ? "In room" : name;
+        }
+
+        /// <summary>FPS and room pills tick twice a second without rebuilding the UI.</summary>
+        private void UpdateStats()
+        {
+            float dt = Mathf.Max(0.0001f, Time.unscaledDeltaTime);
+            _fpsSmooth = Mathf.Lerp(_fpsSmooth, 1f / dt, 0.1f);
+            if (Time.unscaledTime < _nextStats) return;
+            _nextStats = Time.unscaledTime + 0.5f;
+            if (_fpsLabel != null) _fpsLabel.text = FpsText();
+            if (_roomLabel != null) _roomLabel.text = RoomText();
+        }
+
+        /// <summary>Header "more" button: jump to Settings, whose first sub-tab is Flow's own.</summary>
+        private void OpenFlowSettings()
+        {
+            int nav = NavOfTab("Settings");
+            if (nav < 0) return;
+            _nav = nav; _sub = 0; _page = 0; _dirty = true;
+        }
+
+        /// <summary>PC: back to the screen centre. VR: back in front of you.</summary>
+        private void Recenter()
+        {
+            if (_screen)
+            {
+                _screenPos = Vector2.zero;
+                if (_panel != null) _panel.anchoredPosition = Vector2.zero;
+            }
+            else Place();
         }
 
         private void BuildContent(List<string> subTabs)
@@ -1199,35 +1487,44 @@ namespace CascadeMenu.Menu.Skins
             foreach (Entry e in _entries) if (!e.Header && e.TagKind == 1) chips.Add(e);
 
             float cardY = y, cardPad = 18f;
-            float cx = x + cardPad, cy = y + cardPad + 4f;
+            float cx = x + cardPad;
             float lineH = 44f, gap = 10f, maxX = x + cw - cardPad;
+            const float moreW = 110f;
 
-            // Measure to size the card.
-            float probeX = cx, probeY = cy; int rows = 1;
-            foreach (Entry e in chips)
+            // Lay the chips out first, keeping only the rows that fit in the
+            // panel; the rest collapse into a "+N more" pill.
+            float firstY = cardY + cardPad + 26f;
+            int maxRows = Mathf.Max(1, Mathf.FloorToInt((H - HeaderH - 30f - cardPad - firstY + gap) / (lineH + gap)));
+            var pos = new List<Vector3>();   // x, y, width
+            float lx = cx; int row = 0;
+            for (int i = 0; i < chips.Count; i++)
             {
-                float wch = 36f + e.Label.Length * 10.5f;
-                if (probeX + wch > maxX) { probeX = cx; probeY += lineH + gap; rows++; }
-                probeX += wch + gap;
+                float wch = Mathf.Min(36f + chips[i].Label.Length * 10.5f, maxX - cx);
+                if (lx + wch > maxX && lx > cx) { lx = cx; row++; }
+                if (row >= maxRows) break;
+                // On the last row, leave room for the "+N more" pill if chips remain.
+                bool more = i < chips.Count - 1;
+                if (row == maxRows - 1 && more && lx + wch + gap + moreW > maxX) break;
+                pos.Add(new Vector3(lx, firstY + row * (lineH + gap), wch));
+                lx += wch + gap;
             }
+            int hidden = chips.Count - pos.Count;
+            int rows = pos.Count == 0 ? 1 : Mathf.RoundToInt((pos[pos.Count - 1].y - firstY) / (lineH + gap)) + 1;
             float cardH = chips.Count == 0 ? 90f : (cardPad * 2f + rows * lineH + (rows - 1) * gap + 8f);
             RectTransform card = CascadeUI.TopLeft("QCard", _contentRoot, x, cardY, cw, cardH);
             CascadeUI.Image(card, CascadeSprites.Rounded(16), Card);
             CascadeUI.Label(_contentRoot, "QHdr", "ACTIVE NOW", 13f, FaintCol, cx, cardY + 12f, 300f, 20f, TextAlignmentOptions.Left, true);
-            cy = cardY + cardPad + 26f;
-
             if (chips.Count == 0)
             {
-                CascadeUI.Label(_contentRoot, "QEmpty", "Nothing on. Turn mods on from the tabs on the left.", 16f, DimCol, cx, cy, cw - cardPad * 2f, 40f, TextAlignmentOptions.Left);
+                CascadeUI.Label(_contentRoot, "QEmpty", "Nothing on. Turn mods on from the tabs on the left.", 16f, DimCol, cx, firstY, cw - cardPad * 2f, 40f, TextAlignmentOptions.Left);
                 y = cardY + cardH + 20f;
                 return;
             }
 
-            float px = cx, py = cy; int idx = 0;
-            foreach (Entry e in chips)
+            for (int idx = 0; idx < pos.Count; idx++)
             {
-                float wch = 36f + e.Label.Length * 10.5f;
-                if (px + wch > maxX) { px = cx; py += lineH + gap; }
+                Entry e = chips[idx];
+                float px = pos[idx].x, py = pos[idx].y, wch = pos[idx].z;
                 RectTransform chip = CascadeUI.TopLeft("Chip" + idx, _contentRoot, px, py, wch, lineH);
                 Image img = CascadeUI.Image(chip, CascadeSprites.Pill(), AccentSoft);
                 CascadeUI.Outline(CascadeUI.TopLeft("ChipO" + idx, _contentRoot, px, py, wch, lineH), AccentDim, (int)(lineH / 2f), 2);
@@ -1235,7 +1532,15 @@ namespace CascadeMenu.Menu.Skins
                 CascadeUI.Label(_contentRoot, "ChipX" + idx, "×", 20f, Accent, px + wch - 30f, py, 24f, lineH, TextAlignmentOptions.Center, true);
                 Action click = e.Click;
                 _hits.Add(new Hit { X = SideW + px, Y = HeaderH + py, Bw = wch, Bh = lineH, Click = click, Highlight = img, Base = AccentSoft, Over = AccentDim });
-                px += wch + gap; idx++;
+            }
+
+            if (hidden > 0)
+            {
+                float mx = pos.Count == 0 ? cx : pos[pos.Count - 1].x + pos[pos.Count - 1].z + gap;
+                float my = pos.Count == 0 ? firstY : pos[pos.Count - 1].y;
+                RectTransform more = CascadeUI.TopLeft("ChipMore", _contentRoot, mx, my, moreW, lineH);
+                CascadeUI.Image(more, CascadeSprites.Pill(), CardSoft);
+                CascadeUI.Label(_contentRoot, "ChipMoreT", "+" + hidden + " more", 15f, DimCol, mx, my, moreW, lineH, TextAlignmentOptions.Center, true);
             }
             y = cardY + cardH + 20f;
         }

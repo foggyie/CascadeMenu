@@ -258,7 +258,8 @@ namespace CascadeMenu.Menu
             get
             {
                 return (_open && _window != null && _window.IsTyping) || ImGuiBridge.WantsKeyboard ||
-                       (_fatefulMenu != null && _fatefulMenu.IsTyping);
+                       (_fatefulMenu != null && _fatefulMenu.IsTyping) ||
+                       (_flowMenu != null && _flowMenu.IsTyping);
             }
         }
 
