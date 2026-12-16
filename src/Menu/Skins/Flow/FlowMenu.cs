@@ -59,6 +59,29 @@ namespace CascadeMenu.Menu.Skins
         // Navigation: NOW items, then the real feature tabs, then Profile.
         private static readonly string[] NowItems = { "Quick", "Search", "Instance" };
 
+        private sealed class SliderInfo
+        {
+            public Func<float> Get;
+            public float Min, Max;
+            public Action<float> Set;
+            public Func<float, string> Fmt;
+            public float Frac()
+            {
+                float v = Get != null ? Get() : Min;
+                return Mathf.Clamp01((v - Min) / Mathf.Max(0.0001f, Max - Min));
+            }
+            public void SetFrac(float f) { Set?.Invoke(Mathf.Lerp(Min, Max, Mathf.Clamp01(f))); }
+        }
+
+        private sealed class ChoiceInfo
+        {
+            public string[] Options;
+            public Func<int> Get;
+            public Action<int> Set;
+            public int Current { get { int n = Options != null ? Options.Length : 0; return n == 0 ? 0 : Mathf.Clamp(Get != null ? Get() : 0, 0, n - 1); } }
+            public void Pick(int i) { int n = Options != null ? Options.Length : 0; if (n > 0) Set?.Invoke(((i % n) + n) % n); }
+        }
+
         private sealed class Entry
         {
             public string Label;
@@ -68,12 +91,15 @@ namespace CascadeMenu.Menu.Skins
             public Action Dec;
             public Action Inc;
             public bool Header;
+            public SliderInfo Slider;
+            public ChoiceInfo Choice;
         }
 
         private sealed class Hit
         {
             public float X, Y, Bw, Bh;
             public Action Click;
+            public Action<float> Scrub;   // continuous while pressed; arg is 0..1 across the hit
             public Image Highlight;
             public Color Base, Over;
         }
@@ -111,6 +137,8 @@ namespace CascadeMenu.Menu.Skins
         private List<CascadePage> _pages;
         private float _pagesAt = -100f;
         private readonly List<PageLine> _lines = new List<PageLine>();
+        private readonly Dictionary<string, Queue<SliderInfo>> _richSlider = new Dictionary<string, Queue<SliderInfo>>();
+        private readonly Dictionary<string, Queue<ChoiceInfo>> _richChoice = new Dictionary<string, Queue<ChoiceInfo>>();
         private string _linesKey;
         private string _searchKey;
         private string _signature = string.Empty;
@@ -437,6 +465,13 @@ namespace CascadeMenu.Menu.Skins
                 _hover = found;
                 if (_hover != null && _hover.Highlight != null) _hover.Highlight.color = _hover.Over;
             }
+            if (found != null && found.Scrub != null && _down)
+            {
+                float frac = (tx - found.X) / Mathf.Max(1f, found.Bw);
+                found.Scrub(Mathf.Clamp01(frac));
+                _dirty = true;
+                return pressed;   // haptic on the first press only
+            }
             if (pressed && found != null && found.Click != null)
             {
                 MenuEvents.RaiseClicked();
@@ -577,11 +612,59 @@ namespace CascadeMenu.Menu.Skins
             if (page == null) { _entries.Add(new Entry { Label = "Open in macOS menu", TagKind = 4, Click = () => _menu.SetMenuStyle(0) }); return; }
             string key = _tab + "|" + (group ?? "*") + "|" + page.GetHashCode();
             if (key != _linesKey) { _linesKey = key; _lines.Clear(); PageLines.Build(page, group, _lines); }
+            BuildRich(page, group);
             foreach (PageLine line in _lines)
             {
                 if (line.Kind == LineKind.Image) { if (_image == null) { _image = line.Image; } continue; }
-                _entries.Add(ToEntry(line));
+                Entry e = ToEntry(line);
+                if (e.TagKind == 3) Enrich(e);
+                _entries.Add(e);
             }
+        }
+
+        /// <summary>
+        /// PageLines.Build flattens sliders and choice rows into plain value
+        /// lines (step with - / +), losing the range and the option list. We
+        /// re-read the same page/group from the rich model and match by label so
+        /// Flow can draw a real slider track and a segmented control.
+        /// </summary>
+        private void BuildRich(CascadePage page, string group)
+        {
+            _richSlider.Clear();
+            _richChoice.Clear();
+            if (page == null || page.Sections == null) return;
+            foreach (CascadeSection section in page.Sections)
+            {
+                if (section == null || section.Rows == null || section.Rows.Count == 0) continue;
+                string g = !string.IsNullOrEmpty(section.Tab) ? section.Tab : (section.Title ?? string.Empty);
+                if (group != null && g != group) continue;
+                foreach (CascadeRow row in section.Rows)
+                {
+                    if (row == null) continue;
+                    string label = PageLines.Clean(row.Title);
+                    if (string.IsNullOrEmpty(label)) continue;
+                    if (row is CascadeSliderRow slider)
+                        Enqueue(_richSlider, label, new SliderInfo { Get = slider.Get, Min = slider.Min, Max = slider.Max, Set = slider.Set, Fmt = slider.Format });
+                    else if (row is CascadeRadioRow radio)
+                        Enqueue(_richChoice, label, new ChoiceInfo { Options = radio.Options, Get = radio.Get, Set = radio.Set });
+                    else if (row is CascadeDropdownRow drop)
+                        Enqueue(_richChoice, label, new ChoiceInfo { Options = drop.Options, Get = drop.Get, Set = drop.Set });
+                    else if (row is CascadeChipRow chip)
+                        Enqueue(_richChoice, label, new ChoiceInfo { Options = chip.Options, Get = chip.Get, Set = chip.Set });
+                }
+            }
+        }
+
+        private static void Enqueue<T>(Dictionary<string, Queue<T>> map, string key, T value)
+        {
+            if (!map.TryGetValue(key, out Queue<T> q)) { q = new Queue<T>(); map[key] = q; }
+            q.Enqueue(value);
+        }
+
+        private void Enrich(Entry e)
+        {
+            if (e.Choice == null && _richChoice.TryGetValue(e.Label, out Queue<ChoiceInfo> cq) && cq.Count > 0) e.Choice = cq.Dequeue();
+            else if (e.Slider == null && _richSlider.TryGetValue(e.Label, out Queue<SliderInfo> sq) && sq.Count > 0) e.Slider = sq.Dequeue();
         }
 
         private static Entry ToEntry(PageLine line)
@@ -961,6 +1044,11 @@ namespace CascadeMenu.Menu.Skins
             CascadeUI.Label(_contentRoot, "L" + i, e.Label, 18f, interactive ? TextCol : DimCol, x + 18f, y, w - 200f, rowH, TextAlignmentOptions.Left);
 
             float hx = SideW + x, hy = HeaderH + y;
+
+            if (e.Slider != null) { BuildSlider(e, i, x, y, w, rowH); return; }
+            if (e.Choice != null && e.Choice.Options != null && e.Choice.Options.Length >= 2 && e.Choice.Options.Length <= 4)
+            { BuildSegmented(e, i, x, y, w, rowH); return; }
+
             if (e.Dec != null && e.Inc != null)
             {
                 float bx = x + w - 184f;
@@ -984,6 +1072,65 @@ namespace CascadeMenu.Menu.Skins
                     CascadeUI.Label(_contentRoot, "Chev" + i, "›", 22f, FaintCol, x + w - 34f, y, 24f, rowH, TextAlignmentOptions.Center, true);
                     _hits.Add(new Hit { X = hx, Y = hy, Bw = w, Bh = rowH, Click = e.Click, Highlight = bg, Base = Card, Over = CardSoft });
                 }
+            }
+        }
+
+        private void BuildSlider(Entry e, int i, float x, float y, float w, float rowH)
+        {
+            SliderInfo si = e.Slider;
+            float valueW = 70f;
+            float valueX = x + w - valueW - 8f;
+            float plusX = valueX - 12f - 38f;
+            float minusX = x + w * 0.30f + 10f;
+            float trackX = minusX + 48f;
+            float trackW = Mathf.Max(48f, plusX - 14f - trackX);
+            float cy = y + rowH * 0.5f;
+
+            if (e.Dec != null) Mini("Dec" + i, minusX, cy - 19f, "−", e.Dec);
+            if (e.Inc != null) Mini("Inc" + i, plusX, cy - 19f, "+", e.Inc);
+
+            float th = 8f;
+            RectTransform back = CascadeUI.TopLeft("STk" + i, _contentRoot, trackX, cy - th / 2f, trackW, th);
+            CascadeUI.Image(back, CascadeSprites.Pill(), OffTrack);
+            float frac = si.Frac();
+            RectTransform fill = CascadeUI.TopLeft("SFl" + i, _contentRoot, trackX, cy - th / 2f, Mathf.Max(th, trackW * frac), th);
+            CascadeUI.Image(fill, CascadeSprites.Pill(), Accent);
+            float kd = 20f;
+            float kx = trackX + Mathf.Clamp(trackW * frac, 0f, trackW) - kd / 2f;
+            RectTransform knob = CascadeUI.TopLeft("SKn" + i, _contentRoot, kx, cy - kd / 2f, kd, kd);
+            CascadeUI.Image(knob, CascadeSprites.Circle(), Color.white);
+
+            CascadeUI.Label(_contentRoot, "SVal" + i, e.Tag ?? "", 16f, Accent, valueX, y, valueW + 4f, rowH, TextAlignmentOptions.Right, true);
+
+            // Drag anywhere along the track to scrub (height is generous).
+            _hits.Add(new Hit { X = SideW + trackX, Y = HeaderH + (cy - 22f), Bw = trackW, Bh = 44f, Scrub = f => si.SetFrac(f) });
+        }
+
+        private void BuildSegmented(Entry e, int i, float x, float y, float w, float rowH)
+        {
+            ChoiceInfo ci = e.Choice;
+            string[] opts = ci.Options;
+            int n = opts.Length;
+            int cur = ci.Current;
+            float barW = Mathf.Min(w * 0.60f, 96f * n + 16f);
+            float barH = 42f;
+            float barX = x + w - barW - 12f;
+            float barY = y + (rowH - barH) / 2f;
+            RectTransform bar = CascadeUI.TopLeft("Seg" + i, _contentRoot, barX, barY, barW, barH);
+            CascadeUI.Image(bar, CascadeSprites.Rounded(12), CardSoft);
+            float segW = barW / n;
+            for (int k = 0; k < n; k++)
+            {
+                bool sel = k == cur;
+                float sx = barX + k * segW;
+                if (sel)
+                {
+                    RectTransform segBg = CascadeUI.TopLeft("SegB" + i + "_" + k, _contentRoot, sx + 3f, barY + 3f, segW - 6f, barH - 6f);
+                    CascadeUI.Image(segBg, CascadeSprites.Rounded(10), AccentDim);
+                }
+                CascadeUI.Label(_contentRoot, "SegT" + i + "_" + k, PageLines.Clean(opts[k]), 14f, sel ? Accent : DimCol, sx, barY, segW, barH, TextAlignmentOptions.Center, sel);
+                int idx = k;
+                _hits.Add(new Hit { X = SideW + sx, Y = HeaderH + barY, Bw = segW, Bh = barH, Click = () => ci.Pick(idx) });
             }
         }
 
