@@ -551,7 +551,8 @@ namespace CascadeMenu.Menu.Skins
             StorePose();
         }
 
-        /// <summary>Remembers the window's pose relative to your body; <paramref name="save"/> also writes it to the config.</summary>
+        /// <summary>Remembers the window's pose relative to your body (to stay put while open);
+        /// <paramref name="save"/> also writes the spot, relative to your head, to the config.</summary>
         private void StorePose(bool save = false)
         {
             Transform a = Anchor;
@@ -559,18 +560,39 @@ namespace CascadeMenu.Menu.Skins
             _localPosition = a.InverseTransformPoint(_canvasRect.position);
             _localRotation = Quaternion.Inverse(a.rotation) * _canvasRect.rotation;
             _placed = true;
-            if (save && _config != null)
-            {
-                System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
-                Vector3 p = _localPosition; Quaternion q = _localRotation;
-                float[] v = { p.x, p.y, p.z, q.x, q.y, q.z, q.w };
-                string[] parts = new string[v.Length];
-                for (int i = 0; i < v.Length; i++) parts[i] = v[i].ToString("0.#####", inv);
-                _config.FlowSavedPose.Value = string.Join(",", parts);
-            }
+            if (save) SaveSpot();
         }
 
-        /// <summary>The saved spot from the config, when there is a sane one.</summary>
+        /// <summary>Your head position and the way you face (level, no pitch or roll).</summary>
+        private static bool HeadFrame(out Vector3 origin, out Quaternion yaw)
+        {
+            origin = Vector3.zero; yaw = Quaternion.identity;
+            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            if (cam == null) return false;
+            Transform head = cam.transform;
+            Vector3 flat = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (flat.sqrMagnitude < 1e-4f) flat = Quaternion.Euler(0f, head.eulerAngles.y, 0f) * Vector3.forward;
+            origin = head.position;
+            yaw = Quaternion.LookRotation(flat.normalized, Vector3.up);
+            return true;
+        }
+
+        /// <summary>Saves where the window is relative to your head, so it reopens in the
+        /// same spot in front of you wherever you are and whichever way you face.</summary>
+        private void SaveSpot()
+        {
+            if (_config == null || _canvasRect == null || !HeadFrame(out Vector3 origin, out Quaternion yaw)) return;
+            Quaternion inv = Quaternion.Inverse(yaw);
+            Vector3 p = inv * (_canvasRect.position - origin) / PlayerScale;
+            Quaternion q = inv * _canvasRect.rotation;
+            System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture;
+            float[] v = { p.x, p.y, p.z, q.x, q.y, q.z, q.w };
+            string[] parts = new string[v.Length];
+            for (int i = 0; i < v.Length; i++) parts[i] = v[i].ToString("0.#####", ci);
+            _config.FlowSavedPose.Value = string.Join(",", parts);
+        }
+
+        /// <summary>The saved spot from the config (head-relative), when there is a sane one.</summary>
         private bool TryLoadPose(out Vector3 position, out Quaternion rotation)
         {
             position = Vector3.zero; rotation = Quaternion.identity;
@@ -587,19 +609,20 @@ namespace CascadeMenu.Menu.Skins
             position = new Vector3(v[0], v[1], v[2]);
             rotation = new Quaternion(v[3], v[4], v[5], v[6]);
             float len = Mathf.Sqrt(rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w);
-            if (len < 0.5f || position.magnitude > 4f) return false;
+            // Never reopen out of reach: farther than 2 m from your head means start fresh.
+            if (len < 0.5f || position.magnitude > 2f || position.magnitude < 0.1f) return false;
             rotation = new Quaternion(rotation.x / len, rotation.y / len, rotation.z / len, rotation.w / len);
             return true;
         }
 
-        /// <summary>Opens where you last left it, or in front of you the first time.</summary>
+        /// <summary>Opens where you last left it (relative to your head), or in front of you the first time.</summary>
         private void PlaceOrRestore()
         {
-            Transform a = Anchor;
-            if (a == null || _canvasRect == null || !TryLoadPose(out Vector3 pos, out Quaternion rot)) { Place(); return; }
-            _localPosition = pos; _localRotation = rot; _placed = true;
+            if (_canvasRect == null) return;
+            if (!TryLoadPose(out Vector3 pos, out Quaternion rot) || !HeadFrame(out Vector3 origin, out Quaternion yaw)) { Place(); return; }
             Resize();
-            _canvasRect.SetPositionAndRotation(a.TransformPoint(pos), a.rotation * rot);
+            _canvasRect.SetPositionAndRotation(origin + yaw * (pos * PlayerScale), yaw * rot);
+            StorePose();
         }
 
         /// <summary>Compact VR size (the "Hand" button): a small window that's easy to carry.</summary>

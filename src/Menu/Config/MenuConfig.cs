@@ -434,8 +434,8 @@ namespace CascadeMenu.Menu
             FlowHandheld = config.Bind("Flow", "Handheld", false, "VR: use the small handheld size for the Flow menu (grab it with grip to carry it in your hand)");
             FlowHandSize = config.Bind("Flow", "Handheld Size", 0.36f,
                 new ConfigDescription("VR: width of the handheld Flow menu (meters)", new AcceptableValueRange<float>(0.2f, 0.7f)));
-            FlowSavedPose = config.Bind("Flow", "Saved Position", "",
-                "VR: where you last left the Flow menu, relative to your body (x,y,z,qx,qy,qz,qw). Empty = in front of you. Recenter clears it.");
+            FlowSavedPose = config.Bind("Flow", "Saved Spot", "",
+                "VR: where you last left the Flow menu, relative to your head and the way you face (x,y,z,qx,qy,qz,qw). Empty = in front of you. Recenter clears it.");
             FlowPcDot = config.Bind("Flow", "Dot Cursor On PC", false, "On PC, replace the mouse cursor with the pointer dot while over the Flow window");
 
             FatefulSize = config.Bind("Fateful", "Size", 0.9f,
