@@ -33,11 +33,18 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>This skin's MenuConfig.MenuStyle value.</summary>
         internal const int Style = 5;
 
-        private const float W = 1280f;
-        private const float H = 820f;
-        private const float HeaderH = 80f;
-        private const float Pad = 28f;
-        private const float ViewH = H - HeaderH;
+        // Default window size; the window itself can be resized (edges / corner grip).
+        private const float RefW = 1060f;
+        private const float RefH = 780f;
+        private const float MinW = 860f, MaxW = 1700f, MinH = 600f, MaxH = 1150f;
+        private const float HeaderH = 88f;
+        private const float Pad = 26f;
+        /// <summary>Text runs a little larger than the base sizes, like the reference.</summary>
+        private const float TextBase = 1.1f;
+        private float _w = RefW, _h = RefH;
+        private float W { get { return _w; } }
+        private float H { get { return _h; } }
+        private float ViewH { get { return _h - HeaderH; } }
 
         // Palette: surface colours are recomputed from the Flow settings in ReadStyle.
         private Color Bg = new Color(0.051f, 0.051f, 0.058f, 1f);
@@ -133,7 +140,7 @@ namespace CascadeMenu.Menu.Skins
         private TextMeshProUGUI Lbl(Transform root, string name, string text, float size, Color color, float x, float y, float w, float h,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool bold = false)
         {
-            return CascadeUI.Label(root, name, text, size * _textScale, color, x, y, w, h, align, bold);
+            return CascadeUI.Label(root, name, text, size * _textScale * TextBase, color, x, y, w, h, align, bold);
         }
 
         /// <summary>Per-category colour, for "Category Colours".</summary>
@@ -260,9 +267,32 @@ namespace CascadeMenu.Menu.Skins
         private Image _rigBg, _rigEdge;
         private RectTransform _rigRect;
 
-        // pointer
+        // pointer: a beam (LineRenderer) and a dot drawn ON the panel (UI), like the reference
         private LineRenderer _laser;
-        private LineRenderer _dot;
+        private RectTransform _cursorRect;
+        private Image _cursorFill, _cursorRing;
+        private int _beamStyle;
+        private float _beamWidth = 1f, _dotSize = 1f;
+        private bool _pcDot;
+
+        // resizing by dragging an edge / the corner grip (pointer or mouse)
+        private int _sizeMode;                 // 0 none, 1 width (right edge), 2 height (bottom edge), 3 both (corner)
+        private float _sizeStartW, _sizeStartH;
+        private Vector2 _sizeStartPointer;     // PC: screen px; VR: canvas units on the start plane
+        private Vector2 _sizeStartPos;         // PC: panel offset at start
+        private Vector3 _sizeStartWorld;       // VR: canvas pose at start
+        private Quaternion _sizeStartRot;
+        private float _sizeScale;
+        private Image _gripImg;
+        private bool _gripHot;
+
+        // VR: carrying the window by its header with the laser
+        private bool _laserMoving;
+        private float _moveDist;
+        private Vector3 _moveLocalOffset;
+
+        // collapsed cards (this session)
+        private readonly HashSet<string> _collapsed = new HashSet<string>();
         private bool _hasSmooth;
         private Vector3 _origin, _direction;
         private bool _down;
@@ -339,6 +369,8 @@ namespace CascadeMenu.Menu.Skins
                 _target = 0f;
                 _grabbing = false;
                 _resizing = false;
+                _laserMoving = false;
+                if (_sizeMode != 0) EndSize();
                 HideLaser();
                 RestoreCursor();
             }
@@ -347,7 +379,7 @@ namespace CascadeMenu.Menu.Skins
         private void HideLaser()
         {
             if (_laser != null) _laser.enabled = false;
-            if (_dot != null) _dot.enabled = false;
+            UpdateCursor(false, Vector2.zero, false, false);
         }
 
         // -----------------------------------------------------------------
@@ -473,10 +505,15 @@ namespace CascadeMenu.Menu.Skins
         {
             get
             {
-                float fit = Mathf.Min(Screen.width * 0.94f / W, Screen.height * 0.92f / H);
+                // Based on the DEFAULT size: resizing the window then makes it
+                // bigger on screen instead of shrinking everything inside it.
+                float fit = Mathf.Min(Screen.width * 0.94f / RefW, Screen.height * 0.92f / RefH);
                 return Mathf.Clamp(fit, 0.4f, 1.6f);
             }
         }
+
+        private float MaxWidthNow { get { return _screen && _canvas != null ? Mathf.Min(MaxW, Screen.width * 0.98f / Mathf.Max(0.0001f, _canvas.scaleFactor)) : MaxW; } }
+        private float MaxHeightNow { get { return _screen && _canvas != null ? Mathf.Min(MaxH, Screen.height * 0.98f / Mathf.Max(0.0001f, _canvas.scaleFactor)) : MaxH; } }
 
         /// <summary>PC: keep at least a strip of the window on screen when dragged.</summary>
         private Vector2 ClampScreen(Vector2 position)
@@ -495,8 +532,10 @@ namespace CascadeMenu.Menu.Skins
         private void Resize()
         {
             if (_config == null || _canvasRect == null) return;
+            // VR size is the width of a DEFAULT-size window, so resizing adds room
+            // instead of shrinking the contents.
             float meters = Mathf.Clamp(_config.FlowSize.Value, 0.4f, 2.0f) * PlayerScale;
-            float s = meters / W;
+            float s = meters / RefW;
             _canvasRect.localScale = new Vector3(s, s, s);
         }
 
@@ -522,7 +561,7 @@ namespace CascadeMenu.Menu.Skins
         private void Follow()
         {
             Resize();
-            if (_grabbing || _resizing) return;
+            if (_grabbing || _resizing || _laserMoving || _sizeMode != 0) return;
             Transform a = Anchor;
             if (a == null || _canvasRect == null) return;
             if (!_placed) { Place(); return; }
@@ -559,21 +598,60 @@ namespace CascadeMenu.Menu.Skins
                         (poller != null && (left ? poller.leftControllerGripFloat : poller.rightControllerGripFloat) > 0.5f);
             bool otherGrip = VrInput.Held(left ? VrButton.RightGrip : VrButton.LeftGrip) ||
                              (poller != null && (left ? poller.rightControllerGripFloat : poller.leftControllerGripFloat) > 0.5f);
+            bool pressed = click && !_down;
+            _down = click;
+            Vector2 stick = left ? VrInput.LeftStick() : VrInput.RightStick();
+            Vector3 miss = _origin + _direction * (0.6f * PlayerScale);
 
             Vector3 hitWorld; Vector2 local;
             bool onPanel = RayToPanel(_origin, _direction, out hitWorld, out local);
 
-            // Thumbstick up/down scrolls the part of the panel being pointed at.
-            Vector2 stick = left ? VrInput.LeftStick() : VrInput.RightStick();
-            if (onPanel && Mathf.Abs(stick.y) > 0.25f)
+            // 1) Dragging an edge / the corner grip with the laser resizes the window.
+            if (_sizeMode != 0)
             {
-                bool side = InSide(local.x + W * 0.5f);
-                ScrollBy(side, -stick.y * 1100f * Time.unscaledDeltaTime);
+                if (!click) EndSize();
+                else if (RayToStartPlane(out Vector3 w, out Vector2 p))
+                {
+                    ResizeTo(p.x - _sizeStartPointer.x, _sizeStartPointer.y - p.y);
+                    DrawLaser(_origin, w, true, true);
+                    UpdateCursor(true, CanvasToPanel(w), true, true);
+                    return;
+                }
+                DrawLaser(_origin, miss, false, true);
+                UpdateCursor(false, Vector2.zero, false, false);
+                return;
             }
 
-            // Two-hand grip: resize. Both grips held => scale by hand distance.
-            // Only when the panel is involved (already held, or the pointer is on
-            // it): holding both grips for anything else in the game must not resize.
+            // 2) Trigger on empty header space carries the window along the laser;
+            //    the thumbstick pushes it away / pulls it closer meanwhile.
+            if (_laserMoving)
+            {
+                if (!click) { _laserMoving = false; StorePose(); }
+                else
+                {
+                    if (Mathf.Abs(stick.y) > 0.25f)
+                        _moveDist = Mathf.Clamp(_moveDist + stick.y * 1.2f * PlayerScale * Time.unscaledDeltaTime, 0.2f * PlayerScale, 3f * PlayerScale);
+                    Vector3 point = _origin + _direction * _moveDist;
+                    Quaternion rot = _canvasRect.rotation;
+                    Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+                    if (cam != null)
+                    {
+                        Vector3 fwd = point - cam.transform.position;
+                        if (fwd.sqrMagnitude > 1e-4f) rot = Quaternion.LookRotation(fwd.normalized, Vector3.up);
+                    }
+                    _canvasRect.SetPositionAndRotation(point + rot * _moveLocalOffset, rot);
+                    DrawLaser(_origin, point, true, true);
+                    UpdateCursor(true, CanvasToPanel(point), true, true);
+                    return;
+                }
+            }
+
+            // Thumbstick up/down scrolls the part of the panel being pointed at.
+            if (onPanel && Mathf.Abs(stick.y) > 0.25f)
+                ScrollBy(InSide(local.x + W * 0.5f), -stick.y * 1100f * Time.unscaledDeltaTime);
+
+            // Two-hand grip: scale. Only when the panel is involved (already held,
+            // or the pointer is on it): both grips for anything else must not resize.
             if (grip && otherGrip && other != null && (_resizing || _grabbing || onPanel))
             {
                 float dist = Vector3.Distance(hand.position, other.position);
@@ -587,8 +665,8 @@ namespace CascadeMenu.Menu.Skins
                 float factor = dist / Mathf.Max(0.02f, _resizeStartDist);
                 _config.FlowSize.Value = Mathf.Clamp(_resizeStartSize * factor, 0.4f, 2.0f);
                 Resize();
-                _down = click;
-                DrawLaser(_origin, onPanel ? hitWorld : _origin + _direction * (0.6f * PlayerScale), onPanel, true);
+                DrawLaser(_origin, onPanel ? hitWorld : miss, onPanel, true);
+                UpdateCursor(onPanel, local, false, false);
                 return;
             }
             if (_resizing && !(grip && otherGrip)) { _resizing = false; StorePose(); }
@@ -614,10 +692,35 @@ namespace CascadeMenu.Menu.Skins
                 }
             }
 
-            bool pressed = click && !_down;
-            _down = click;
+            // Edges and the corner grip (they reach a little past the panel).
+            int edge = 0;
+            Vector3 planeWorld = miss; Vector2 planeLocal = Vector2.zero;
+            if (!_grabbing && RayToPlane(_origin, _direction, out planeWorld, out planeLocal))
+                edge = EdgeAt(planeLocal.x + W * 0.5f, H * 0.5f - planeLocal.y);
+            SetGripHot(edge != 0);
+            if (pressed && edge != 0)
+            {
+                StartSizeVr(edge, planeWorld);
+                Buzz(left, 0.25f);
+                DrawLaser(_origin, planeWorld, true, true);
+                return;
+            }
+
+            // Header press on empty space: start carrying the window.
+            if (pressed && onPanel && !_grabbing && H * 0.5f - local.y <= HeaderH && HitAt(local) == null)
+            {
+                _laserMoving = true;
+                _moveDist = Vector3.Distance(_origin, hitWorld);
+                _moveLocalOffset = Quaternion.Inverse(_canvasRect.rotation) * (_canvasRect.position - hitWorld);
+                Buzz(left, 0.25f);
+                DrawLaser(_origin, hitWorld, true, true);
+                return;
+            }
+
             if (PointerFrame(onPanel && !_grabbing, local, pressed)) Buzz(left, 0.3f);
-            DrawLaser(_origin, onPanel ? hitWorld : _origin + _direction * (0.6f * PlayerScale), onPanel, click || _grabbing);
+            bool show = onPanel || edge != 0;
+            DrawLaser(_origin, onPanel ? hitWorld : (edge != 0 ? planeWorld : miss), show, click || _grabbing);
+            UpdateCursor(show, onPanel ? local : planeLocal, _hover != null || edge != 0, click);
         }
 
         private void ScreenInput()
@@ -626,7 +729,7 @@ namespace CascadeMenu.Menu.Skins
             if (mouse == null) return;
             KeepCursorFree();
 
-            // Follow game-window resizes so the panel always fits.
+            // Follow game-window resizes.
             if (_scaler != null)
             {
                 float fit = ScreenScale;
@@ -642,27 +745,53 @@ namespace CascadeMenu.Menu.Skins
             // check the bounds ourselves.
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_panel, screen, null, out Vector2 local);
             bool inside = Mathf.Abs(local.x) <= W * 0.5f && Mathf.Abs(local.y) <= H * 0.5f;
+            float tx = local.x + W * 0.5f;
+            float ty = H * 0.5f - local.y;
+            float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
 
             bool click = mouse.leftButton.isPressed;
             bool pressed = click && !_down;
             _down = click;
+
+            // Resizing: drag the right edge, bottom edge or corner grip.
+            if (_sizeMode != 0)
+            {
+                if (!click) EndSize();
+                else
+                {
+                    Vector2 d = (screen - _sizeStartPointer) / scale;
+                    ResizeTo(d.x, -d.y);
+                }
+                PointerFrame(false, local, false);
+                ShowPcDot(true, local, true, click);
+                return;
+            }
 
             if (_dragging)
             {
                 if (!click) _dragging = false;
                 else
                 {
-                    float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
                     _screenPos = ClampScreen(_dragStartPos + (screen - _dragScreen) / scale);
                     _panel.anchoredPosition = _screenPos;
                 }
                 PointerFrame(false, local, false);
+                ShowPcDot(inside, local, false, click);
+                return;
+            }
+
+            int edge = EdgeAt(tx, ty);
+            SetGripHot(edge != 0);
+            if (pressed && edge != 0)
+            {
+                _sizeMode = edge;
+                _sizeStartW = _w; _sizeStartH = _h;
+                _sizeStartPointer = screen;
+                _sizeStartPos = _panel.anchoredPosition;
                 return;
             }
 
             // Pressing empty header space drags the window around.
-            float tx = local.x + W * 0.5f;
-            float ty = H * 0.5f - local.y;
             if (pressed && inside && ty <= HeaderH && HitAt(local) == null)
             {
                 _dragging = true;
@@ -673,6 +802,7 @@ namespace CascadeMenu.Menu.Skins
             }
 
             PointerFrame(inside, local, pressed);
+            ShowPcDot(inside || edge != 0, local, _hover != null || edge != 0, click);
 
             // Wheel scrolls the sidebar or the content, whichever is under the mouse.
             float wheel = mouse.scroll.ReadValue().y;
@@ -683,12 +813,143 @@ namespace CascadeMenu.Menu.Skins
             }
         }
 
+        private void ShowPcDot(bool show, Vector2 local, bool hot, bool pressed)
+        {
+            bool dot = _pcDot && show;
+            UpdateCursor(dot, local, hot, pressed);
+            if (dot) Cursor.visible = false;
+        }
+
+        // ---- resizing ----
+        /// <summary>Which resize zone a panel point (top-left coords) is in: 1 right edge, 2 bottom edge, 3 corner.</summary>
+        private int EdgeAt(float tx, float ty)
+        {
+            const float m = 12f, corner = 36f;
+            if (tx >= W - corner && tx <= W + m && ty >= H - corner && ty <= H + m) return 3;
+            if (tx >= W - m && tx <= W + m && ty > HeaderH && ty <= H) return 1;
+            if (ty >= H - m && ty <= H + m && tx >= 0f && tx <= W) return 2;
+            return 0;
+        }
+
+        private void StartSizeVr(int edge, Vector3 planeWorld)
+        {
+            _sizeMode = edge;
+            _sizeStartW = _w; _sizeStartH = _h;
+            _sizeStartWorld = _canvasRect.position;
+            _sizeStartRot = _canvasRect.rotation;
+            _sizeScale = Mathf.Max(1e-6f, _canvasRect.lossyScale.x);
+            _sizeStartPointer = StartPlaneLocal(planeWorld);
+        }
+
+        private Vector2 StartPlaneLocal(Vector3 world)
+        {
+            Vector3 l = Quaternion.Inverse(_sizeStartRot) * (world - _sizeStartWorld) / _sizeScale;
+            return new Vector2(l.x, l.y);
+        }
+
+        /// <summary>The laser hit on the plane the window had when the resize began.</summary>
+        private bool RayToStartPlane(out Vector3 world, out Vector2 local)
+        {
+            world = Vector3.zero; local = Vector2.zero;
+            Vector3 n = _sizeStartRot * Vector3.forward;
+            float denom = Vector3.Dot(_direction, n);
+            if (Mathf.Abs(denom) < 1e-5f) return false;
+            float t = Vector3.Dot(_sizeStartWorld - _origin, n) / denom;
+            if (t <= 0f) return false;
+            world = _origin + _direction * t;
+            local = StartPlaneLocal(world);
+            return true;
+        }
+
+        /// <summary>dx / dy: how far the pointer moved right / down since the drag began (menu units).</summary>
+        private void ResizeTo(float dx, float dy)
+        {
+            float nw = (_sizeMode & 1) != 0 ? Mathf.Round(Mathf.Clamp(_sizeStartW + dx, MinW, MaxWidthNow)) : _sizeStartW;
+            float nh = (_sizeMode & 2) != 0 ? Mathf.Round(Mathf.Clamp(_sizeStartH + dy, MinH, MaxHeightNow)) : _sizeStartH;
+            if (Mathf.Approximately(nw, _w) && Mathf.Approximately(nh, _h)) return;
+            _w = nw; _h = nh;
+            // keep the top-left corner where it is
+            float dW = nw - _sizeStartW, dH = nh - _sizeStartH;
+            if (_screen)
+            {
+                _screenPos = _sizeStartPos + new Vector2(dW * 0.5f, -dH * 0.5f);
+                _panel.anchoredPosition = _screenPos;
+            }
+            else
+            {
+                _canvasRect.position = _sizeStartWorld + _sizeStartRot * new Vector3(dW * 0.5f, -dH * 0.5f, 0f) * _sizeScale;
+            }
+            ApplyFrame();
+            _dirty = true;
+        }
+
+        private void EndSize()
+        {
+            _sizeMode = 0;
+            if (_config != null)
+            {
+                _config.FlowWidth.Value = _w;
+                _config.FlowHeight.Value = _h;
+            }
+            if (_screen) { _screenPos = ClampScreen(_screenPos); if (_panel != null) _panel.anchoredPosition = _screenPos; }
+            else StorePose();
+            _dirty = true;
+        }
+
+        private void SetGripHot(bool hot)
+        {
+            if (hot == _gripHot || _gripImg == null) return;
+            _gripHot = hot;
+            _gripImg.color = hot ? Accent : FaintCol;
+        }
+
+        // ---- pointer dot (drawn on the panel) ----
+        private Vector2 CanvasToPanel(Vector3 world)
+        {
+            Vector3 l = _panel.InverseTransformPoint(world);
+            return new Vector2(l.x, l.y);
+        }
+
+        private void UpdateCursor(bool show, Vector2 local, bool hot, bool pressed)
+        {
+            if (_cursorRect == null) return;
+            if (!show)
+            {
+                if (_cursorRect.gameObject.activeSelf) _cursorRect.gameObject.SetActive(false);
+                return;
+            }
+            if (!_cursorRect.gameObject.activeSelf) _cursorRect.gameObject.SetActive(true);
+            float d = 16f * _dotSize * (pressed ? 0.8f : hot ? 1.3f : 1f);
+            float tx = local.x + W * 0.5f, ty = H * 0.5f - local.y;
+            _cursorRect.anchoredPosition = new Vector2(tx - d * 0.5f, -(ty - d * 0.5f));
+            _cursorRect.sizeDelta = new Vector2(d, d);
+            _cursorFill.color = new Color(1f, 1f, 1f, 0.95f);
+            _cursorRing.color = hot ? Accent : new Color(0f, 0f, 0f, 0.55f);
+            _cursorRect.SetAsLastSibling();
+        }
+
         /// <summary>The hit under a panel-local (centre origin) point, if any.</summary>
         private Hit HitAt(Vector2 local)
         {
             float tx = local.x + W * 0.5f;
             float ty = H * 0.5f - local.y;
             return Find(_hits, tx, ty) ?? Find(_sideHits, tx, ty);
+        }
+
+        /// <summary>Like RayToPanel, without the bounds check (for the resize zones just outside).</summary>
+        private bool RayToPlane(Vector3 origin, Vector3 direction, out Vector3 hitWorld, out Vector2 local)
+        {
+            hitWorld = origin + direction; local = Vector2.zero;
+            if (_panel == null) return false;
+            Vector3 lo = _panel.InverseTransformPoint(origin);
+            Vector3 ld = _panel.InverseTransformVector(direction);
+            if (Mathf.Abs(ld.z) < 1e-6f) return false;
+            float t = -lo.z / ld.z;
+            if (t <= 0f) return false;
+            Vector3 p = lo + ld * t;
+            hitWorld = _panel.TransformPoint(p);
+            local = new Vector2(p.x, p.y);
+            return true;
         }
 
         private bool RayToPanel(Vector3 origin, Vector3 direction, out Vector3 hitWorld, out Vector2 local)
@@ -790,34 +1051,19 @@ namespace CascadeMenu.Menu.Skins
                 var go = new GameObject("CascadeFlowLaser");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _laser = go.AddComponent<LineRenderer>();
-                _laser.positionCount = 2; _laser.useWorldSpace = true; _laser.numCapVertices = 4;
+                _laser.positionCount = 2; _laser.useWorldSpace = true; _laser.numCapVertices = 6;
                 _laser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _laser.receiveShadows = false;
                 _laser.sharedMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-                var dgo = new GameObject("CascadeFlowDot");
-                if (Plugin.Root != null) dgo.transform.SetParent(Plugin.Root.transform, false);
-                _dot = dgo.AddComponent<LineRenderer>();
-                _dot.positionCount = 2; _dot.useWorldSpace = true; _dot.numCapVertices = 8;
-                _dot.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _dot.receiveShadows = false;
-                _dot.sharedMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             }
-            Color near = pressed && hit ? Color.white : new Color(1f, 1f, 1f, hit ? 0.85f : 0.28f);
-            Color acc = Accent;
-            Color far = hit ? new Color(acc.r, acc.g, acc.b, 0.9f) : new Color(1f, 1f, 1f, 0f);
-            float width = 0.0035f * PlayerScale;
+            // A soft light-grey beam (or the accent), brighter where it meets the panel.
+            Color baseCol = _beamStyle == 1 ? Accent : new Color(0.90f, 0.90f, 0.93f, 1f);
+            Color near = baseCol; near.a = hit ? 0.30f : 0.16f;
+            Color far = baseCol; far.a = hit ? (pressed ? 0.95f : 0.72f) : 0f;
+            float width = 0.006f * PlayerScale * _beamWidth;
             _laser.enabled = true;
             _laser.SetPosition(0, from); _laser.SetPosition(1, to);
             _laser.startColor = near; _laser.endColor = far;
-            _laser.startWidth = width; _laser.endWidth = width * (hit ? 1.1f : 0.5f);
-            _dot.enabled = hit;
-            if (hit)
-            {
-                Vector3 dir = (to - from).sqrMagnitude > 1e-6f ? (to - from).normalized : Vector3.forward;
-                float r = (pressed ? 0.016f : 0.012f) * PlayerScale;
-                _dot.SetPosition(0, to - dir * 0.001f); _dot.SetPosition(1, to + dir * 0.001f);
-                _dot.startWidth = _dot.endWidth = r;
-                Color dc = pressed ? Color.white : acc; dc.a = 1f;
-                _dot.startColor = _dot.endColor = dc;
-            }
+            _laser.startWidth = width * 0.7f; _laser.endWidth = hit ? width : width * 0.4f;
         }
 
         // -----------------------------------------------------------------
@@ -1167,6 +1413,15 @@ namespace CascadeMenu.Menu.Skins
             _entries.Add(ChoiceEntry("Density", new[] { "Compact", "Normal", "Roomy" }, () => c.FlowDensity.Value, v => c.FlowDensity.Value = v));
             _entries.Add(SliderEntry("Sidebar width", c.FlowSidebarWidth, 220f, 360f, 10f, v => Mathf.RoundToInt(v).ToString()));
             _entries.Add(SliderEntry("VR size", c.FlowSize, 0.4f, 2.0f, 0.05f, v => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "m"));
+            _entries.Add(SliderEntry("Window width", c.FlowWidth, MinW, MaxW, 20f, v => Mathf.RoundToInt(v).ToString()));
+            _entries.Add(SliderEntry("Window height", c.FlowHeight, MinH, MaxH, 20f, v => Mathf.RoundToInt(v).ToString()));
+            _entries.Add(new Entry { Label = "Reset window size", TagKind = 4, Click = () => { c.FlowWidth.Value = RefW; c.FlowHeight.Value = RefH; } });
+
+            _entries.Add(Head("Pointer"));
+            _entries.Add(ChoiceEntry("Beam colour", new[] { "White", "Accent" }, () => c.FlowBeamStyle.Value, v => c.FlowBeamStyle.Value = v));
+            _entries.Add(SliderEntry("Beam width", c.FlowBeamWidth, 0.5f, 2f, 0.1f, Pct));
+            _entries.Add(SliderEntry("Dot size", c.FlowDotSize, 0.5f, 2f, 0.1f, Pct));
+            _entries.Add(SwitchEntry("Dot cursor on PC", c.FlowPcDot));
 
             _entries.Add(Head("Transparency"));
             _entries.Add(SliderEntry("Opacity", c.FlowOpacity, 0.35f, 1f, 0.05f, Pct));
@@ -1243,6 +1498,12 @@ namespace CascadeMenu.Menu.Skins
             c.FlowShowCounts.Value = true;
             c.FlowShowShortcuts.Value = true;
             c.FlowCategoryColors.Value = false;
+            c.FlowWidth.Value = RefW;
+            c.FlowHeight.Value = RefH;
+            c.FlowBeamStyle.Value = 0;
+            c.FlowBeamWidth.Value = 1f;
+            c.FlowDotSize.Value = 1f;
+            c.FlowPcDot.Value = false;
         }
 
         // ---- classes: saved sets of mods, switched on/off together ----
@@ -1531,7 +1792,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void NavRow(int nav, string label, int count, string tab, float x, float w, ref float y)
         {
-            float h = Mathf.Round(44f * _density);
+            float h = Mathf.Round(48f * _density);
             bool sel = nav == _nav;
             bool tinted = _catColors && tab != null;
             Color tint = TintFor(tab);
@@ -1555,7 +1816,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void SubRows(List<string> subTabs, string tab, float x, float w, ref float y)
         {
-            float h = Mathf.Round(36f * _density);
+            float h = Mathf.Round(38f * _density);
             Color tint = TintFor(tab);
             for (int i = 0; i < subTabs.Count; i++)
             {
@@ -1619,22 +1880,25 @@ namespace CascadeMenu.Menu.Skins
                 Icon(_headerRoot, "PageI", FlowIcons.ForTab(NavName(_nav)), x, cy - 10f, 20f, TextCol);
                 x += 30f;
             }
+            // Room left for the breadcrumb once the pills and buttons are placed.
+            float cluster = (_showPills ? 330f : 0f) + 3f * 40f + 16f + 20f;
+            float avail = Mathf.Max(80f, W - Pad - cluster - x);
             TextMeshProUGUI title = Lbl(_headerRoot, "Crumb", NavName(_nav), 20f, TextCol, x, cy - 18f, 220f, 36f, TextAlignmentOptions.Left, true);
-            float tw = Mathf.Min(220f, TextWidth(title) + 2f);
+            float tw = Mathf.Min(TextWidth(title) + 2f, avail * 0.55f);
             SetRect(title.rectTransform, x, cy - 18f, tw, 36f);
             x += tw;
             if (UsesTabPage && subTabs.Count > 1)
             {
                 string sub = "/ " + PageLines.Clean(subTabs[Mathf.Clamp(_sub, 0, subTabs.Count - 1)]);
-                TextMeshProUGUI crumb = Lbl(_headerRoot, "Crumb2", sub, 20f, DimCol, x + 8f, cy - 18f, 200f, 36f, TextAlignmentOptions.Left, false);
-                float sw = Mathf.Min(200f, TextWidth(crumb) + 2f);
+                TextMeshProUGUI crumb = Lbl(_headerRoot, "Crumb2", sub, 20f, SoftText, x + 8f, cy - 18f, 200f, 36f, TextAlignmentOptions.Left, true);
+                float sw = Mathf.Min(TextWidth(crumb) + 2f, Mathf.Max(40f, avail - tw - 8f));
                 SetRect(crumb.rectTransform, x + 8f, cy - 18f, sw, 36f);
                 x += 8f + sw;
             }
-            x += 20f;
+            x += 18f;
 
             // Status pills: mods on, FPS, room.
-            const float ph = 34f;
+            const float ph = 36f;
             float py = cy - ph / 2f;
             _fpsLabel = null; _roomLabel = null;
             if (_showPills)
@@ -1645,7 +1909,7 @@ namespace CascadeMenu.Menu.Skins
             }
 
             // Square icon buttons.
-            const float b = 36f;
+            const float b = 40f;
             float by = cy - b / 2f;
             SquareBtn("More", "dots", x, by, b, OpenFlowSettings, RaisedHi); x += b + 8f;
             SquareBtn("Recenter", "target", x, by, b, Recenter, RaisedHi); x += b + 8f;
@@ -1767,14 +2031,17 @@ namespace CascadeMenu.Menu.Skins
 
             // Profile: the rig preview sits to the right of the cards.
             bool rig = kind == 4 && _image != null;
-            float rowsW = rig ? cw - 320f : cw;
-            ShowRig(rig, x + cw - 300f, y);
+            float rigW = cw >= 900f ? 300f : 230f;
+            float rowsW = rig ? cw - rigW - 20f : cw;
+            ShowRig(rig, x + cw - rigW, y, rigW / 300f);
 
             if (_entries.Count == 0)
                 Lbl(_contentRoot, "Empty", "Nothing here", 17f, DimCol, x + 4f, y, 400f, 40f);
 
-            // Cards: every header starts a new card, titled in small caps.
+            // Cards, like the reference: "• Title  value · value · value  v".
+            // Tap a card's title row to fold it away. Rows sit indented on a guide line.
             int i = 0, card = 0;
+            const float headH = 54f;
             while (i < _entries.Count)
             {
                 string cardTitle = null;
@@ -1783,28 +2050,74 @@ namespace CascadeMenu.Menu.Skins
                 while (i < _entries.Count && !_entries[i].Header) i++;
                 if (start == i) continue;   // a header with nothing under it
 
-                float top = cardTitle != null ? 44f : 10f;
+                string key = _nav + "|" + _sub + "|" + cardTitle;
+                bool collapsed = cardTitle != null && _collapsed.Contains(key);
+                float top = cardTitle != null ? headH : 10f;
                 float ch = top + 8f;
-                for (int k = start; k < i; k++) ch += RowHeight(_entries[k]);
+                if (collapsed) ch = headH;
+                else for (int k = start; k < i; k++) ch += RowHeight(_entries[k]);
 
                 RectTransform cardRect = CascadeUI.TopLeft("Card" + card, _contentRoot, x, y, rowsW, ch);
                 CascadeUI.Image(cardRect, Rnd(14), Card);
                 CascadeUI.Outline(CascadeUI.TopLeft("CardO" + card, _contentRoot, x, y, rowsW, ch), CardLine, Mathf.Max(1, Mathf.RoundToInt(14f * _round)), 1);
-                if (cardTitle != null)
-                    Lbl(_contentRoot, "CardT" + card, cardTitle.ToUpperInvariant(), 13f, FaintCol, x + 20f, y + 14f, rowsW - 40f, 22f, TextAlignmentOptions.Left, true);
 
-                float ry = y + top;
-                for (int k = start; k < i; k++)
+                if (cardTitle != null)
                 {
-                    float rh = RowHeight(_entries[k]);
-                    BuildRow(_entries[k], k, x + 8f, ry, rowsW - 16f, rh);
-                    ry += rh;
+                    RectTransform head = CascadeUI.TopLeft("CardH" + card, _contentRoot, x + 4f, y + 4f, rowsW - 8f, headH - 8f);
+                    Image headBg = CascadeUI.Image(head, Rnd(11), Clear);
+                    RectTransform dot = CascadeUI.TopLeft("CardD" + card, _contentRoot, x + 20f, y + headH / 2f - 4f, 8f, 8f);
+                    CascadeUI.Image(dot, CascadeSprites.Circle(), Accent, Image.Type.Simple);
+                    TextMeshProUGUI t = Lbl(_contentRoot, "CardT" + card, cardTitle, 17f, TextCol, x + 36f, y, 300f, headH, TextAlignmentOptions.Left, true);
+                    float titleW = Mathf.Min(TextWidth(t) + 2f, rowsW * 0.45f);
+                    SetRect(t.rectTransform, x + 36f, y, titleW, headH);
+                    string summary = Summary(start, i);
+                    if (summary.Length > 0)
+                        Lbl(_contentRoot, "CardS" + card, summary, 15f, DimCol, x + 36f + titleW + 12f, y, rowsW - titleW - 100f, headH, TextAlignmentOptions.Left);
+                    RectTransform chev = CascadeUI.TopLeft("CardC" + card, _contentRoot, x + rowsW - 36f, y + headH / 2f - 9f, 18f, 18f);
+                    if (collapsed) chev.localEulerAngles = new Vector3(0f, 0f, 90f);   // points right when folded
+                    CascadeUI.Image(chev, FlowIcons.Get("chevron"), DimCol, Image.Type.Simple);
+                    string captured = key;
+                    AddHit(x, y, rowsW, headH, () => { if (!_collapsed.Remove(captured)) _collapsed.Add(captured); }, headBg, Clear, Hover);
+                }
+
+                if (!collapsed)
+                {
+                    float ry = y + top;
+                    float rx = x + 8f, rw = rowsW - 16f;
+                    if (cardTitle != null)
+                    {
+                        // nested look: guide line on the left, rows indented
+                        RectTransform guide = CascadeUI.TopLeft("CardG" + card, _contentRoot, x + 23f, ry + 4f, 1f, ch - top - 18f);
+                        CascadeUI.Image(guide, CascadeSprites.White(), Divider, Image.Type.Simple);
+                        rx = x + 30f; rw = rowsW - 38f;
+                    }
+                    for (int k = start; k < i; k++)
+                    {
+                        float rh = RowHeight(_entries[k]);
+                        BuildRow(_entries[k], k, rx, ry, rw, rh);
+                        ry += rh;
+                    }
                 }
                 y += ch + 14f;
                 card++;
             }
-            if (rig) y = Mathf.Max(y, 80f + 340f);
+            if (rig) y = Mathf.Max(y, 80f + 340f * rigW / 300f + 14f);
             _contentH = y + 10f;
+        }
+
+        /// <summary>"Avatar · Trust Rank · World Items": the card's current choices and what's on.</summary>
+        private string Summary(int start, int end)
+        {
+            var parts = new List<string>();
+            for (int k = start; k < end && parts.Count < 4; k++)
+            {
+                Entry e = _entries[k];
+                if (e.Choice != null && e.Choice.Options != null && e.Choice.Options.Length > 0)
+                    parts.Add(PageLines.Clean(e.Choice.Options[e.Choice.Current]));
+                else if (e.TagKind == 1)
+                    parts.Add(e.Label);
+            }
+            return string.Join(" · ", parts.ToArray());
         }
 
         private static bool IsSegment(Entry e)
@@ -2052,7 +2365,7 @@ namespace CascadeMenu.Menu.Skins
             y += sh + 14f;
         }
 
-        private void ShowRig(bool show, float x, float y)
+        private void ShowRig(bool show, float x, float y, float scale = 1f)
         {
             if (!show)
             {
@@ -2076,6 +2389,7 @@ namespace CascadeMenu.Menu.Skins
             _rigBg.color = Card;
             _rigEdge.sprite = CascadeSprites.Outline(r, 1);
             _rigRect.anchoredPosition = new Vector2(x, -y);
+            _rigRect.localScale = new Vector3(scale, scale, 1f);
             _rigRect.gameObject.SetActive(true);
             _rigRect.SetAsLastSibling();
         }
@@ -2137,6 +2451,20 @@ namespace CascadeMenu.Menu.Skins
             RectTransform edge = CascadeUI.TopLeft("Edge", _panel, 0f, 0f, W, H);
             _edgeImg = CascadeUI.Outline(edge, Divider, 22, 1);
 
+            // Corner grip: drag it (or the right / bottom edge) to resize.
+            RectTransform grip = CascadeUI.TopLeft("Grip", _panel, W - 26f, H - 26f, 16f, 16f);
+            _gripImg = CascadeUI.Image(grip, FlowIcons.Get("grip"), FaintCol, Image.Type.Simple);
+
+            // Pointer dot, drawn on the panel itself so it sits exactly on the surface.
+            _cursorRect = CascadeUI.TopLeft("Cursor", _panel, 0f, 0f, 16f, 16f);
+            RectTransform fill = CascadeUI.Rect("Fill", _cursorRect);
+            CascadeUI.Stretch(fill);
+            _cursorFill = CascadeUI.Image(fill, CascadeSprites.Circle(), Color.white, Image.Type.Simple);
+            RectTransform ring = CascadeUI.Rect("Ring", _cursorRect);
+            CascadeUI.Stretch(ring);
+            _cursorRing = CascadeUI.Image(ring, CascadeSprites.CircleRing(2f), new Color(0f, 0f, 0f, 0.55f), Image.Type.Simple);
+            _cursorRect.gameObject.SetActive(false);
+
             _panel.gameObject.SetActive(false);
             _styleKey = string.Empty;
             ReadStyle();
@@ -2175,6 +2503,15 @@ namespace CascadeMenu.Menu.Skins
             _showCounts = c.FlowShowCounts.Value;
             _showShortcuts = c.FlowShowShortcuts.Value;
             _catColors = c.FlowCategoryColors.Value;
+            _beamStyle = c.FlowBeamStyle.Value;
+            _beamWidth = Mathf.Clamp(c.FlowBeamWidth.Value, 0.5f, 2f);
+            _dotSize = Mathf.Clamp(c.FlowDotSize.Value, 0.5f, 2f);
+            _pcDot = c.FlowPcDot.Value;
+            if (_sizeMode == 0)   // while dragging an edge the live size wins
+            {
+                _w = Mathf.Round(Mathf.Clamp(c.FlowWidth.Value, MinW, MaxWidthNow));
+                _h = Mathf.Round(Mathf.Clamp(c.FlowHeight.Value, MinH, MaxHeightNow));
+            }
 
             float bright = Mathf.Clamp(c.FlowBrightness.Value, 0.6f, 1.8f);
             Color s = Surfaces[Mathf.Clamp(c.FlowSurface.Value, 0, Surfaces.Length - 1)];
@@ -2190,7 +2527,8 @@ namespace CascadeMenu.Menu.Skins
             SubSel = Shade(s, 1.9f, bright, selA);
 
             string key = ColorUtility.ToHtmlStringRGB(_accent) + "|" + _sideW + "|" + _sideRight + "|" + _round + "|" + _textScale + "|" + _density
-                + "|" + _opacity + "|" + bright + "|" + c.FlowSurface.Value + "|" + _showPills + _showIcons + _showCounts + _showShortcuts + _catColors;
+                + "|" + _opacity + "|" + bright + "|" + c.FlowSurface.Value + "|" + _showPills + _showIcons + _showCounts + _showShortcuts + _catColors
+                + "|" + _w + "x" + _h;
             if (key == _styleKey) return;
             _styleKey = key;
             _dirty = true;
@@ -2202,6 +2540,12 @@ namespace CascadeMenu.Menu.Skins
         {
             if (_bgImg == null) return;
             float vh = H - HeaderH;
+            _panel.sizeDelta = new Vector2(W, H);
+            if (!_screen) _canvasRect.sizeDelta = new Vector2(W, H);
+            SetRect(_bgImg.rectTransform, 0f, 0f, W, H);
+            SetRect(_edgeImg.rectTransform, 0f, 0f, W, H);
+            _headerRoot.sizeDelta = new Vector2(W, HeaderH);
+            if (_gripImg != null) SetRect(_gripImg.rectTransform, W - 26f, H - 26f, 16f, 16f);
             int r = Mathf.Max(1, Mathf.RoundToInt(22f * _round));
             _bgImg.sprite = CascadeSprites.Rounded(r);
             _bgImg.color = Bg;
@@ -2239,7 +2583,6 @@ namespace CascadeMenu.Menu.Skins
         {
             if (_canvasRect != null) Destroy(_canvasRect.gameObject);
             if (_laser != null) Destroy(_laser.gameObject);
-            if (_dot != null) Destroy(_dot.gameObject);
         }
     }
 }

@@ -176,6 +176,8 @@ namespace CascadeMenu.Menu.Skins
                         d = U(d, Line(p, V(1.5f, 12f), V(4.8f, 12f)));
                         return U(d, Line(p, V(19.2f, 12f), V(22.5f, 12f)));
                     };
+                case "grip":
+                    return p => U(U(Line(p, V(21f, 8f), V(8f, 21f), 1.2f), Line(p, V(21f, 13.5f), V(13.5f, 21f), 1.2f)), Line(p, V(21f, 19f), V(19f, 21f), 1.2f));
                 case "chevron":
                     return p => U(Line(p, V(7f, 9.5f), V(12f, 14.5f), 1.3f), Line(p, V(12f, 14.5f), V(17f, 9.5f), 1.3f));
                 default:

@@ -51,6 +51,12 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<bool> FlowShowShortcuts;
         public readonly ConfigEntry<bool> FlowCategoryColors;
         public readonly ConfigEntry<string> FlowClasses;
+        public readonly ConfigEntry<float> FlowWidth;
+        public readonly ConfigEntry<float> FlowHeight;
+        public readonly ConfigEntry<int> FlowBeamStyle;
+        public readonly ConfigEntry<float> FlowBeamWidth;
+        public readonly ConfigEntry<float> FlowDotSize;
+        public readonly ConfigEntry<bool> FlowPcDot;
         public readonly ConfigEntry<float> FatefulSize;
         public readonly ConfigEntry<int> FatefulPointer;
         public readonly ConfigEntry<int> FatefulAccent;
@@ -412,6 +418,17 @@ namespace CascadeMenu.Menu
             FlowShowShortcuts = config.Bind("Flow", "Show Shortcuts", true, "Show the Shortcuts card on the Quick page");
             FlowCategoryColors = config.Bind("Flow", "Category Colours", false, "Give each feature category its own colour (sidebar icons, counts and Quick chips)");
             FlowClasses = config.Bind("Flow", "Classes", "", "Saved mod classes (loadouts): Name=Mod|Mod;Name=Mod|Mod");
+            FlowWidth = config.Bind("Flow", "Window Width", 1060f,
+                new ConfigDescription("Flow window width in menu units (drag the right edge or corner grip to change)", new AcceptableValueRange<float>(860f, 1700f)));
+            FlowHeight = config.Bind("Flow", "Window Height", 780f,
+                new ConfigDescription("Flow window height in menu units (drag the bottom edge or corner grip to change)", new AcceptableValueRange<float>(600f, 1150f)));
+            FlowBeamStyle = config.Bind("Flow", "Beam Colour", 0,
+                new ConfigDescription("VR pointer beam colour: 0 = White, 1 = Accent", new AcceptableValueRange<int>(0, 1)));
+            FlowBeamWidth = config.Bind("Flow", "Beam Width", 1.0f,
+                new ConfigDescription("VR pointer beam thickness", new AcceptableValueRange<float>(0.5f, 2.0f)));
+            FlowDotSize = config.Bind("Flow", "Dot Size", 1.0f,
+                new ConfigDescription("Size of the pointer dot on the panel", new AcceptableValueRange<float>(0.5f, 2.0f)));
+            FlowPcDot = config.Bind("Flow", "Dot Cursor On PC", false, "On PC, replace the mouse cursor with the pointer dot while over the Flow window");
 
             FatefulSize = config.Bind("Fateful", "Size", 0.9f,
                 new ConfigDescription("Width of the Fateful menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
