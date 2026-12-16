@@ -690,6 +690,13 @@ namespace CascadeMenu.Menu.Skins
             string title = _tab >= 0 && _tab < TabNames.Length ? TabNames[_tab] : "Menu";
             CascadeUI.Label(_rowsRoot, "Title", title, 30f, TextCol, pad, 20f, 520f, 44f, TextAlignmentOptions.Left, true);
 
+            // Work-in-progress badge: this skin is still being built to match the
+            // real Quest UI, so every tab carries a standing "WIP" notice.
+            float wipW = 60f, wipX = WinW - pad - 44f - 12f - wipW;
+            RectTransform wip = CascadeUI.TopLeft("Wip", _rowsRoot, wipX, 24f, wipW, 30f);
+            CascadeUI.Image(wip, CascadeSprites.Pill(), new Color(0.96f, 0.66f, 0.16f, 0.95f));
+            CascadeUI.Label(_rowsRoot, "WipT", "WIP", 14f, new Color(0.08f, 0.06f, 0.02f, 1f), wipX, 24f, wipW, 30f, TextAlignmentOptions.Center, true);
+
             // Close (round) top-right.
             RectTransform close = CascadeUI.TopLeft("Close", _rowsRoot, WinW - pad - 44f, 18f, 44f, 44f);
             Image closeImg = CascadeUI.Image(close, CascadeSprites.Circle(), RowCol);
