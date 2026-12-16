@@ -75,6 +75,7 @@ namespace CascadeMenu.Menu
         private CascadeMenu.Menu.Skins.WaveMenu _waveMenu;
         private CascadeMenu.Menu.Skins.FatefulMenu _fatefulMenu;
         private CascadeMenu.Menu.Skins.OculusMenu _oculusMenu;
+        private CascadeMenu.Menu.Skins.FlowMenu _flowMenu;
 
         // The window can be dragged by its titlebar. The offset is kept in
         // canvas units so it survives window rebuilds, and resets on open or
@@ -245,7 +246,8 @@ namespace CascadeMenu.Menu
         internal bool AnyMenuOpen =>
             _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
             (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
-            (_oculusMenu != null && _oculusMenu.IsOpen);
+            (_oculusMenu != null && _oculusMenu.IsOpen) ||
+            (_flowMenu != null && _flowMenu.IsOpen);
 
         internal MenuConfig Config => _config;
 
@@ -284,6 +286,8 @@ namespace CascadeMenu.Menu
             _fatefulMenu.Initialize(this, _config);
             _oculusMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.OculusMenu>();
             _oculusMenu.Initialize(this, _config);
+            _flowMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.FlowMenu>();
+            _flowMenu.Initialize(this, _config);
             Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveNotify>().Initialize(_config);
             CascadeMenu.Menu.Skins.PageLines.PopOut = PopOut;
             _menuState = new MenuState();
@@ -868,11 +872,12 @@ namespace CascadeMenu.Menu
         private void EnforceOneMenu()
         {
             if (_config == null || !_config.SetupDone.Value) return; // welcome screen uses the window
-            int style = Mathf.Clamp(_config.MenuStyle.Value, 0, 5);
+            int style = Mathf.Clamp(_config.MenuStyle.Value, 0, 6);
             if (style != 2 && ImGuiBridge.IsOpen && !_imguiPopout) ImGuiBridge.SetOpen(false);
             if (style != 3 && _waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
             if (style != 4 && _fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
             if (style != 5 && _oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+            if (style != 6 && _flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
             if (style != 0 && _open && !_welcomeActive) CloseMenu();
             if (style != 1 && _handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
         }
@@ -923,7 +928,7 @@ namespace CascadeMenu.Menu
             bool flag3 = handPressed || keyPressed || buttonPressed;
             bool anyOpen = _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
                            (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
-                           (_oculusMenu != null && _oculusMenu.IsOpen);
+                           (_oculusMenu != null && _oculusMenu.IsOpen) || (_flowMenu != null && _flowMenu.IsOpen);
             if (flag3 && !_previousToggle && anyOpen && _config != null && _config.SetupDone.Value)
             {
                 // The menu button closes EVERY menu that is open, whatever the style,
@@ -934,6 +939,7 @@ namespace CascadeMenu.Menu
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
                 if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                 if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
             }
             else if (flag3 && !_previousToggle)
             {
@@ -951,6 +957,7 @@ namespace CascadeMenu.Menu
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     ImGuiBridge.Toggle(this, _config);
                 }
                 else if (_config != null && _config.MenuStyle.Value == 3 && _waveMenu != null)
@@ -958,12 +965,14 @@ namespace CascadeMenu.Menu
                     if (_open) CloseMenu();
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     _waveMenu.Toggle();
                 }
                 else if (_config != null && _config.MenuStyle.Value == 4 && _fatefulMenu != null)
                 {
                     if (_open) CloseMenu();
                     if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     _fatefulMenu.Toggle();
                 }
                 else if (_config != null && _config.MenuStyle.Value == 5 && _oculusMenu != null)
@@ -972,13 +981,24 @@ namespace CascadeMenu.Menu
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     _oculusMenu.Toggle();
+                }
+                else if (_config != null && _config.MenuStyle.Value == 6 && _flowMenu != null)
+                {
+                    if (_open) CloseMenu();
+                    if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
+                    _flowMenu.Toggle();
                 }
                 else if (_config != null && _config.MenuStyle.Value == 1 && _handheldMenu != null)
                 {
                     if (_open) CloseMenu();
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     _handheldMenu.Toggle();
                 }
                 else if (_open)
@@ -991,6 +1011,7 @@ namespace CascadeMenu.Menu
                     if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_oculusMenu != null && _oculusMenu.IsOpen) _oculusMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     OpenMenu();
                 }
             }
@@ -1694,14 +1715,30 @@ namespace CascadeMenu.Menu
         {
             _imguiPopout = false;
             if (_config == null) return;
-            style = Mathf.Clamp(style, 0, 5);
+            style = Mathf.Clamp(style, 0, 6);
             _config.MenuStyle.Value = style;
             if (style != 3 && _waveMenu != null) _waveMenu.SetOpen(false);
             if (style != 4 && _fatefulMenu != null) _fatefulMenu.SetOpen(false);
+            if (style != 5 && _oculusMenu != null) _oculusMenu.SetOpen(false);
+            if (style != 6 && _flowMenu != null) _flowMenu.SetOpen(false);
             // Settings only lists rows for the style in use: rebuild it for the new one.
             QueueRebuild();
 
-            if (style == 4)
+            if (style == 6)
+            {
+                ImGuiBridge.SetOpen(false);
+                CloseMenu();
+                if (_handheldMenu != null) _handheldMenu.SetOpen(false);
+                if (_flowMenu != null) _flowMenu.SetOpen(true);
+            }
+            else if (style == 5)
+            {
+                ImGuiBridge.SetOpen(false);
+                CloseMenu();
+                if (_handheldMenu != null) _handheldMenu.SetOpen(false);
+                if (_oculusMenu != null) _oculusMenu.SetOpen(true);
+            }
+            else if (style == 4)
             {
                 ImGuiBridge.SetOpen(false);
                 CloseMenu();
@@ -1793,7 +1830,9 @@ namespace CascadeMenu.Menu
                 .Button("Fateful", "Dark glass menu with a floating window bar, icon sidebar and smooth rows", "Use this",
                     () => ChooseStyle(4), false)
                 .Button("Oculus", "Meta Quest look you point at with a laser: Old, Universal (2023) or Navigator", "Use this",
-                    () => ChooseStyle(5), false);
+                    () => ChooseStyle(5), false)
+                .Button("Flow", "Dark feature-rich panel: left sidebar with live counts, toggle switches and sliders, grab to move, two-hand grip to resize", "Use this",
+                    () => ChooseStyle(6), false);
             return page;
         }
 
@@ -1804,7 +1843,7 @@ namespace CascadeMenu.Menu
             _welcomeActive = false;
             try { _config.File.Save(); } catch { }
 
-            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Oculus" };
+            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Oculus", "Flow" };
             if (style == 0)
             {
                 _config.MenuStyle.Value = 0;
@@ -1814,7 +1853,7 @@ namespace CascadeMenu.Menu
             {
                 SetMenuStyle(style);
             }
-            ShowToast("Menu style saved", names[Mathf.Clamp(_config.MenuStyle.Value, 0, 5)] +
+            ShowToast("Menu style saved", names[Mathf.Clamp(_config.MenuStyle.Value, 0, 6)] +
                                           ". Change it any time in Settings → Appearance.");
         }
 
