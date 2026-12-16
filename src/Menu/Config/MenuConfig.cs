@@ -35,6 +35,22 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> FlowSize;
         public readonly ConfigEntry<int> FlowPointer;
         public readonly ConfigEntry<int> FlowAccent;
+        public readonly ConfigEntry<int> FlowTheme;
+        public readonly ConfigEntry<string> FlowCustomAccent;
+        public readonly ConfigEntry<int> FlowSurface;
+        public readonly ConfigEntry<float> FlowBrightness;
+        public readonly ConfigEntry<float> FlowOpacity;
+        public readonly ConfigEntry<float> FlowRoundness;
+        public readonly ConfigEntry<float> FlowTextSize;
+        public readonly ConfigEntry<int> FlowDensity;
+        public readonly ConfigEntry<float> FlowSidebarWidth;
+        public readonly ConfigEntry<bool> FlowSidebarRight;
+        public readonly ConfigEntry<bool> FlowShowPills;
+        public readonly ConfigEntry<bool> FlowShowIcons;
+        public readonly ConfigEntry<bool> FlowShowCounts;
+        public readonly ConfigEntry<bool> FlowShowShortcuts;
+        public readonly ConfigEntry<bool> FlowCategoryColors;
+        public readonly ConfigEntry<string> FlowClasses;
         public readonly ConfigEntry<float> FatefulSize;
         public readonly ConfigEntry<int> FatefulPointer;
         public readonly ConfigEntry<int> FatefulAccent;
@@ -368,8 +384,34 @@ namespace CascadeMenu.Menu
             FlowPointer = config.Bind("Flow", "Pointer Hand", 1,
                 new ConfigDescription("Hand that points and clicks on the Flow menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
             FlowAccent = config.Bind("Flow", "Accent", 0,
-                new ConfigDescription("Flow's accent colour: 0 = Red, 1 = Blue, 2 = Purple, 3 = Green, 4 = Orange",
+                new ConfigDescription("Flow's accent colour: 0 = Red, 1 = Blue, 2 = Purple, 3 = Green, 4 = Orange, 5 = Custom (see Custom Accent)",
+                    new AcceptableValueRange<int>(0, 5)));
+            FlowTheme = config.Bind("Flow", "Theme", 0,
+                new ConfigDescription("Last theme preset applied: 0 = Crimson, 1 = Midnight, 2 = Glass, 3 = Mono, 4 = Forest, 5 = Sunset",
+                    new AcceptableValueRange<int>(0, 5)));
+            FlowCustomAccent = config.Bind("Flow", "Custom Accent", "#E5484D", "Hex colour used when Accent = 5 (Custom)");
+            FlowSurface = config.Bind("Flow", "Surface", 0,
+                new ConfigDescription("Background and card tint: 0 = Charcoal, 1 = Navy, 2 = Plum, 3 = Pine, 4 = Black",
                     new AcceptableValueRange<int>(0, 4)));
+            FlowBrightness = config.Bind("Flow", "Brightness", 1.0f,
+                new ConfigDescription("Brightness of the background and cards", new AcceptableValueRange<float>(0.6f, 1.8f)));
+            FlowOpacity = config.Bind("Flow", "Opacity", 1.0f,
+                new ConfigDescription("How solid the panel is (lower = see-through glass)", new AcceptableValueRange<float>(0.35f, 1.0f)));
+            FlowRoundness = config.Bind("Flow", "Roundness", 1.0f,
+                new ConfigDescription("Corner roundness: 0 = square, 1 = default, 2 = extra round", new AcceptableValueRange<float>(0f, 2f)));
+            FlowTextSize = config.Bind("Flow", "Text Size", 1.0f,
+                new ConfigDescription("Text size multiplier", new AcceptableValueRange<float>(0.85f, 1.25f)));
+            FlowDensity = config.Bind("Flow", "Density", 1,
+                new ConfigDescription("Row spacing: 0 = Compact, 1 = Normal, 2 = Roomy", new AcceptableValueRange<int>(0, 2)));
+            FlowSidebarWidth = config.Bind("Flow", "Sidebar Width", 280f,
+                new ConfigDescription("Sidebar width in menu units", new AcceptableValueRange<float>(220f, 360f)));
+            FlowSidebarRight = config.Bind("Flow", "Sidebar On Right", false, "Put the sidebar on the right side");
+            FlowShowPills = config.Bind("Flow", "Show Status Pills", true, "Show the mods-on / fps / room pills in the header");
+            FlowShowIcons = config.Bind("Flow", "Show Icons", true, "Show icons next to sidebar items");
+            FlowShowCounts = config.Bind("Flow", "Show Counts", true, "Show counts next to sidebar items");
+            FlowShowShortcuts = config.Bind("Flow", "Show Shortcuts", true, "Show the Shortcuts card on the Quick page");
+            FlowCategoryColors = config.Bind("Flow", "Category Colours", false, "Give each feature category its own colour (sidebar icons, counts and Quick chips)");
+            FlowClasses = config.Bind("Flow", "Classes", "", "Saved mod classes (loadouts): Name=Mod|Mod;Name=Mod|Mod");
 
             FatefulSize = config.Bind("Fateful", "Size", 0.9f,
                 new ConfigDescription("Width of the Fateful menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));

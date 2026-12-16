@@ -68,6 +68,49 @@ namespace CascadeMenu.Menu.Skins
             return sprite;
         }
 
+        /// <summary>
+        /// A 9-sliced panel with only ONE rounded corner, at the bottom left or
+        /// bottom right (the sidebar's outer corner). One image instead of
+        /// overlapping patches, so it stays even when the panel is see-through.
+        /// </summary>
+        internal static Sprite BottomCorner(int radius, bool left)
+        {
+            radius = Mathf.Max(1, radius);
+            string key = "corner_" + radius + (left ? "L" : "R");
+            if (Cache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+
+            int size = radius * 2 + 12;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            var pixels = new Color32[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float fx = x + 0.5f - half, fy = y + 0.5f - half;   // texture y points up
+                    bool rounded = fy < 0f && (fx < 0f) == left;
+                    float r = rounded ? radius : 0f;
+                    float qx = Mathf.Abs(fx) - half + r, qy = Mathf.Abs(fy) - half + r;
+                    float d = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
+                    float a = Mathf.Clamp01(0.5f - d);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            float border = radius + 2f;
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            Cache[key] = sprite;
+            return sprite;
+        }
+
         private static Func<Vector2, float> Shape(string name)
         {
             Vector2 c = new Vector2(12f, 12f);
