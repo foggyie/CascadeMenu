@@ -32,9 +32,6 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> WaveSize;
         public readonly ConfigEntry<bool> WaveBackdrop;
         public readonly ConfigEntry<int> WavePointer;
-        public readonly ConfigEntry<float> OculusSize;
-        public readonly ConfigEntry<int> OculusPointer;
-        public readonly ConfigEntry<int> OculusEra;
         public readonly ConfigEntry<float> FlowSize;
         public readonly ConfigEntry<int> FlowPointer;
         public readonly ConfigEntry<int> FlowAccent;
@@ -357,22 +354,14 @@ namespace CascadeMenu.Menu
                 "Window",
                 "Menu Style",
                 0,
-                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Oculus, 6 = Flow",
-                    new AcceptableValueRange<int>(0, 6)));
+                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow",
+                    new AcceptableValueRange<int>(0, 5)));
 
             WaveSize = config.Bind("Wave", "Size", 0.9f,
                 new ConfigDescription("Width of the Wave menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
             WaveBackdrop = config.Bind("Wave", "Backdrop Box", false, "Dark see-through box behind the Wave menu's text");
             WavePointer = config.Bind("Wave", "Pointer Hand", 1,
                 new ConfigDescription("Hand that points and clicks on the Wave menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
-
-            OculusSize = config.Bind("Oculus", "Size", 0.9f,
-                new ConfigDescription("Width of the Oculus menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
-            OculusPointer = config.Bind("Oculus", "Pointer Hand", 1,
-                new ConfigDescription("Hand that points and clicks on the Oculus menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
-            OculusEra = config.Bind("Oculus", "Era", 1,
-                new ConfigDescription("Which Oculus look: 0 = Old (2019), 1 = Classic (2023 universal menu), 2 = Navigator (current)",
-                    new AcceptableValueRange<int>(0, 2)));
 
             FlowSize = config.Bind("Flow", "Size", 1.0f,
                 new ConfigDescription("Width of the Flow menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 2.0f)));

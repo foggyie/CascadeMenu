@@ -748,7 +748,6 @@ namespace CascadeMenu.Menu.Skins
             _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Place });
             _entries.Add(new Entry { Header = true, Label = "Other styles" });
             _entries.Add(new Entry { Label = "macOS window", TagKind = 4, Click = () => _menu.SetMenuStyle(0) });
-            _entries.Add(new Entry { Label = "Oculus", TagKind = 4, Click = () => _menu.SetMenuStyle(5) });
             _entries.Add(new Entry { Label = "Save settings", TagKind = 4, Click = () => _menu.SaveAllSettings() });
             _entries.Add(new Entry { Label = "Turn all mods off", TagKind = 4, Click = ModRegistry.DisableAll });
         }
@@ -1009,19 +1008,34 @@ namespace CascadeMenu.Menu.Skins
             float rowsRight = x + cw - (rig ? 300f : 0f);
             ShowRig(rig, y);
 
-            // Rows (paged)
-            float rowH = 56f, step = 64f;
-            float bottom = H - HeaderH - 40f;
-            int perPage = Mathf.Max(1, (int)((bottom - y) / step));
-            int pages = Mathf.Max(1, (_entries.Count + perPage - 1) / perPage);
+            // Rows (paged, variable height: segmented controls are two lines tall).
+            float bottom = H - HeaderH - 60f;
+            float availH = bottom - y;
+
+            // Pack entries into pages by cumulative height.
+            var starts = new List<int> { 0 };
+            float acc = 0f;
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                float h = EntryHeight(_entries[i]);
+                if (acc + h > availH && acc > 0f) { starts.Add(i); acc = 0f; }
+                acc += h;
+            }
+            int pages = starts.Count;
             _page = ((_page % pages) + pages) % pages;
-            int first = _page * perPage;
+            int first = starts[_page];
+            int last = _page + 1 < starts.Count ? starts[_page + 1] : _entries.Count;
 
             if (_entries.Count == 0)
                 CascadeUI.Label(_contentRoot, "Empty", "Nothing here", 18f, DimCol, x, y + 8f, 400f, 40f);
 
-            for (int i = 0; i < perPage && first + i < _entries.Count; i++)
-                BuildRow(_entries[first + i], i, x, y + i * step, rowsRight - x, rowH);
+            float ry = y;
+            for (int i = first; i < last; i++)
+            {
+                float h = EntryHeight(_entries[i]);
+                BuildRow(_entries[i], i, x, ry, rowsRight - x, h);
+                ry += h;
+            }
 
             if (pages > 1)
             {
@@ -1031,6 +1045,19 @@ namespace CascadeMenu.Menu.Skins
             }
         }
 
+        private static bool IsSegment(Entry e)
+        {
+            return e.Choice != null && e.Choice.Options != null && e.Choice.Options.Length >= 2 && e.Choice.Options.Length <= 4;
+        }
+
+        /// <summary>Row height including its spacing below.</summary>
+        private static float EntryHeight(Entry e)
+        {
+            if (e.Header) return 44f;
+            if (IsSegment(e)) return 112f;   // label line + full-width segmented bar
+            return 64f;
+        }
+
         private void BuildRow(Entry e, int i, float x, float y, float w, float rowH)
         {
             if (e.Header)
@@ -1038,16 +1065,23 @@ namespace CascadeMenu.Menu.Skins
                 CascadeUI.Label(_contentRoot, "H" + i, e.Label.ToUpperInvariant(), 13f, FaintCol, x + 2f, y + 18f, w, 24f, TextAlignmentOptions.Left, true);
                 return;
             }
-            bool interactive = e.Click != null || e.Dec != null;
+            bool interactive = e.Click != null || e.Dec != null || IsSegment(e);
             RectTransform row = CascadeUI.TopLeft("Row" + i, _contentRoot, x, y, w, rowH);
             Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(14), interactive ? Card : new Color(0, 0, 0, 0));
-            CascadeUI.Label(_contentRoot, "L" + i, e.Label, 18f, interactive ? TextCol : DimCol, x + 18f, y, w - 200f, rowH, TextAlignmentOptions.Left);
 
             float hx = SideW + x, hy = HeaderH + y;
 
+            // Segmented control: label on its own line, full-width bar beneath it.
+            if (IsSegment(e))
+            {
+                CascadeUI.Label(_contentRoot, "L" + i, e.Label, 17f, TextCol, x + 18f, y + 12f, w - 36f, 28f, TextAlignmentOptions.Left, false);
+                BuildSegmentedFull(e, i, x, y + 50f, w, 48f);
+                return;
+            }
+
+            CascadeUI.Label(_contentRoot, "L" + i, e.Label, 18f, interactive ? TextCol : DimCol, x + 18f, y, w - 200f, rowH, TextAlignmentOptions.Left);
+
             if (e.Slider != null) { BuildSlider(e, i, x, y, w, rowH); return; }
-            if (e.Choice != null && e.Choice.Options != null && e.Choice.Options.Length >= 2 && e.Choice.Options.Length <= 4)
-            { BuildSegmented(e, i, x, y, w, rowH); return; }
 
             if (e.Dec != null && e.Inc != null)
             {
@@ -1106,17 +1140,15 @@ namespace CascadeMenu.Menu.Skins
             _hits.Add(new Hit { X = SideW + trackX, Y = HeaderH + (cy - 22f), Bw = trackW, Bh = 44f, Scrub = f => si.SetFrac(f) });
         }
 
-        private void BuildSegmented(Entry e, int i, float x, float y, float w, float rowH)
+        private void BuildSegmentedFull(Entry e, int i, float x, float y, float w, float barH)
         {
             ChoiceInfo ci = e.Choice;
             string[] opts = ci.Options;
             int n = opts.Length;
             int cur = ci.Current;
-            float barW = Mathf.Min(w * 0.60f, 96f * n + 16f);
-            float barH = 42f;
-            float barX = x + w - barW - 12f;
-            float barY = y + (rowH - barH) / 2f;
-            RectTransform bar = CascadeUI.TopLeft("Seg" + i, _contentRoot, barX, barY, barW, barH);
+            float barX = x + 16f;
+            float barW = w - 32f;
+            RectTransform bar = CascadeUI.TopLeft("Seg" + i, _contentRoot, barX, y, barW, barH);
             CascadeUI.Image(bar, CascadeSprites.Rounded(12), CardSoft);
             float segW = barW / n;
             for (int k = 0; k < n; k++)
@@ -1125,12 +1157,12 @@ namespace CascadeMenu.Menu.Skins
                 float sx = barX + k * segW;
                 if (sel)
                 {
-                    RectTransform segBg = CascadeUI.TopLeft("SegB" + i + "_" + k, _contentRoot, sx + 3f, barY + 3f, segW - 6f, barH - 6f);
+                    RectTransform segBg = CascadeUI.TopLeft("SegB" + i + "_" + k, _contentRoot, sx + 3f, y + 3f, segW - 6f, barH - 6f);
                     CascadeUI.Image(segBg, CascadeSprites.Rounded(10), AccentDim);
                 }
-                CascadeUI.Label(_contentRoot, "SegT" + i + "_" + k, PageLines.Clean(opts[k]), 14f, sel ? Accent : DimCol, sx, barY, segW, barH, TextAlignmentOptions.Center, sel);
+                CascadeUI.Label(_contentRoot, "SegT" + i + "_" + k, PageLines.Clean(opts[k]), 15f, sel ? Accent : DimCol, sx, y, segW, barH, TextAlignmentOptions.Center, sel);
                 int idx = k;
-                _hits.Add(new Hit { X = SideW + sx, Y = HeaderH + barY, Bw = segW, Bh = barH, Click = () => ci.Pick(idx) });
+                _hits.Add(new Hit { X = SideW + sx, Y = HeaderH + y, Bw = segW, Bh = barH, Click = () => ci.Pick(idx) });
             }
         }
 
