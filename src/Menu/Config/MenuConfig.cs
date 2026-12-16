@@ -60,6 +60,9 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<bool> FlowHandheld;
         public readonly ConfigEntry<float> FlowHandSize;
         public readonly ConfigEntry<string> FlowSavedPose;
+        public readonly ConfigEntry<float> SketchSize;
+        public readonly ConfigEntry<int> SketchPointer;
+        public readonly ConfigEntry<string> SketchSavedSpot;
         public readonly ConfigEntry<float> FatefulSize;
         public readonly ConfigEntry<int> FatefulPointer;
         public readonly ConfigEntry<int> FatefulAccent;
@@ -379,8 +382,8 @@ namespace CascadeMenu.Menu
                 "Window",
                 "Menu Style",
                 0,
-                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow",
-                    new AcceptableValueRange<int>(0, 5)));
+                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow, 6 = Sketch",
+                    new AcceptableValueRange<int>(0, 6)));
 
             WaveSize = config.Bind("Wave", "Size", 0.9f,
                 new ConfigDescription("Width of the Wave menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
@@ -436,6 +439,12 @@ namespace CascadeMenu.Menu
                 new ConfigDescription("VR: width of the handheld Flow menu (meters)", new AcceptableValueRange<float>(0.2f, 0.7f)));
             FlowSavedPose = config.Bind("Flow", "Saved Spot", "",
                 "VR: where you last left the Flow menu, relative to your head and the way you face (x,y,z,qx,qy,qz,qw). Empty = in front of you. Recenter clears it.");
+            SketchSize = config.Bind("Sketch", "Size", 0.75f,
+                new ConfigDescription("Width of the Sketch menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.6f)));
+            SketchPointer = config.Bind("Sketch", "Pointer Hand", 1,
+                new ConfigDescription("Hand that points at the Sketch menu: 0 = left, 1 = right", new AcceptableValueRange<int>(0, 1)));
+            SketchSavedSpot = config.Bind("Sketch", "Saved Spot", "",
+                "VR: where you last left the Sketch menu, relative to your head (x,y,z,qx,qy,qz,qw). Empty = in front of you.");
             FlowPcDot = config.Bind("Flow", "Dot Cursor On PC", false, "On PC, replace the mouse cursor with the pointer dot while over the Flow window");
 
             FatefulSize = config.Bind("Fateful", "Size", 0.9f,
