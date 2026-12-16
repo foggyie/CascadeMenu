@@ -57,6 +57,8 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> FlowBeamWidth;
         public readonly ConfigEntry<float> FlowDotSize;
         public readonly ConfigEntry<bool> FlowPcDot;
+        public readonly ConfigEntry<bool> FlowHandheld;
+        public readonly ConfigEntry<float> FlowHandSize;
         public readonly ConfigEntry<float> FatefulSize;
         public readonly ConfigEntry<int> FatefulPointer;
         public readonly ConfigEntry<int> FatefulAccent;
@@ -428,6 +430,9 @@ namespace CascadeMenu.Menu
                 new ConfigDescription("VR pointer beam thickness", new AcceptableValueRange<float>(0.5f, 2.0f)));
             FlowDotSize = config.Bind("Flow", "Dot Size", 1.0f,
                 new ConfigDescription("Size of the pointer dot on the panel", new AcceptableValueRange<float>(0.5f, 2.0f)));
+            FlowHandheld = config.Bind("Flow", "Handheld", false, "VR: hold the Flow menu small in your other hand (the one that doesn't point) instead of floating in front of you");
+            FlowHandSize = config.Bind("Flow", "Handheld Size", 0.36f,
+                new ConfigDescription("VR: width of the handheld Flow menu (meters)", new AcceptableValueRange<float>(0.2f, 0.7f)));
             FlowPcDot = config.Bind("Flow", "Dot Cursor On PC", false, "On PC, replace the mouse cursor with the pointer dot while over the Flow window");
 
             FatefulSize = config.Bind("Fateful", "Size", 0.9f,

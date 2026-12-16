@@ -176,6 +176,16 @@ namespace CascadeMenu.Menu.Skins
                         d = U(d, Line(p, V(1.5f, 12f), V(4.8f, 12f)));
                         return U(d, Line(p, V(19.2f, 12f), V(22.5f, 12f)));
                     };
+                case "hand":
+                    return p =>
+                    {
+                        float d = BoxRing(p, V(12f, 16f), V(6f, 5f), 3f);
+                        d = U(d, Line(p, V(8.2f, 11f), V(8.2f, 5f)));
+                        d = U(d, Line(p, V(11.4f, 11f), V(11.4f, 3f)));
+                        d = U(d, Line(p, V(14.6f, 11f), V(14.6f, 3.6f)));
+                        d = U(d, Line(p, V(17.6f, 12f), V(17.6f, 6.5f)));
+                        return U(d, Line(p, V(6.2f, 15f), V(3f, 11.5f)));
+                    };
                 case "grip":
                     return p => U(U(Line(p, V(21f, 8f), V(8f, 21f), 1.2f), Line(p, V(21f, 13.5f), V(13.5f, 21f), 1.2f)), Line(p, V(21f, 19f), V(19f, 21f), 1.2f));
                 case "chevron":

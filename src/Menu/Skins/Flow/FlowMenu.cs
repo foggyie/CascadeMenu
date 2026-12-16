@@ -286,6 +286,12 @@ namespace CascadeMenu.Menu.Skins
         private Image _gripImg;
         private bool _gripHot;
 
+        // VR handheld mode: the window rides above the hand that doesn't point
+        private Vector3 _handOffset;           // in the hand's yaw frame (x right, y up, z away from you)
+        private bool _hasHandOffset;
+        private bool _wasHandheld;
+        private bool _grabLeft;
+
         // VR: carrying the window by its header with the laser
         private bool _laserMoving;
         private float _moveDist;
@@ -534,7 +540,7 @@ namespace CascadeMenu.Menu.Skins
             if (_config == null || _canvasRect == null) return;
             // VR size is the width of a DEFAULT-size window, so resizing adds room
             // instead of shrinking the contents.
-            float meters = Mathf.Clamp(_config.FlowSize.Value, 0.4f, 2.0f) * PlayerScale;
+            float meters = (Handheld ? Mathf.Clamp(_config.FlowHandSize.Value, 0.2f, 0.7f) : Mathf.Clamp(_config.FlowSize.Value, 0.4f, 2.0f)) * PlayerScale;
             float s = meters / RefW;
             _canvasRect.localScale = new Vector3(s, s, s);
         }
@@ -558,10 +564,85 @@ namespace CascadeMenu.Menu.Skins
             _placed = true;
         }
 
+        /// <summary>VR handheld mode is on (the window rides on your other hand).</summary>
+        private bool Handheld { get { return !_screen && _config != null && _config.FlowHandheld.Value; } }
+
+        /// <summary>The hand that holds the window: the one that doesn't point.</summary>
+        private Transform HoldHand
+        {
+            get
+            {
+                if (GorillaTagger.Instance == null || _config == null) return null;
+                return _config.FlowPointer.Value == 0 ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform;
+            }
+        }
+
+        /// <summary>A level frame at the holding hand that faces away from your head.</summary>
+        private static Quaternion HoldYaw(Transform hold, Camera cam)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(hold.position - cam.transform.position, Vector3.up);
+            if (flat.sqrMagnitude < 1e-4f) flat = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            if (flat.sqrMagnitude < 1e-6f) flat = Vector3.forward;
+            return Quaternion.LookRotation(flat.normalized, Vector3.up);
+        }
+
+        private void HandFollow()
+        {
+            Transform hold = HoldHand;
+            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            if (hold == null || cam == null || _canvasRect == null) return;
+            Quaternion yaw = HoldYaw(hold, cam);
+            float s = Mathf.Abs(_canvasRect.lossyScale.x);
+            // Default: just above the hand, its bottom edge a few cm over the knuckles.
+            Vector3 offset = _hasHandOffset ? _handOffset : new Vector3(0f, H * s * 0.5f + 0.05f * PlayerScale, 0.02f * PlayerScale);
+            Vector3 target = hold.position + yaw * offset;
+            Vector3 look = target - cam.transform.position;
+            Quaternion rot = look.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(look.normalized, Vector3.up) : _canvasRect.rotation;
+            Transform t = _canvasRect;
+            if ((t.position - target).sqrMagnitude > 1f) { t.SetPositionAndRotation(target, rot); return; }
+            float k = 1f - Mathf.Exp(-30f * Time.unscaledDeltaTime);
+            t.SetPositionAndRotation(Vector3.Lerp(t.position, target, k), Quaternion.Slerp(t.rotation, rot, k));
+        }
+
+        /// <summary>After you move the handheld window with your pointing hand, it stays there relative to the holding hand.</summary>
+        private void StoreHandOffset()
+        {
+            Transform hold = HoldHand;
+            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            if (hold == null || cam == null || _canvasRect == null) return;
+            _handOffset = Quaternion.Inverse(HoldYaw(hold, cam)) * (_canvasRect.position - hold.position);
+            _hasHandOffset = true;
+        }
+
+        private void ToggleHandheld()
+        {
+            if (_config == null) return;
+            _config.FlowHandheld.Value = !_config.FlowHandheld.Value;
+            _dirty = true;
+        }
+
+        /// <summary>A hand reaching into the window (near its surface, within its bounds).</summary>
+        private bool HandTouching(Transform hand)
+        {
+            if (hand == null || _panel == null) return false;
+            Vector3 l = _panel.InverseTransformPoint(hand.position);
+            float depth = Mathf.Abs(l.z) * Mathf.Abs(_panel.lossyScale.z);
+            return depth < 0.09f * PlayerScale && Mathf.Abs(l.x) <= W * 0.5f + 20f && Mathf.Abs(l.y) <= H * 0.5f + 20f;
+        }
+
         private void Follow()
         {
             Resize();
+            bool handheld = Handheld;
+            if (handheld != _wasHandheld)
+            {
+                // switching modes: start from the default spot of the new mode
+                _wasHandheld = handheld;
+                _hasHandOffset = false;
+                if (!handheld) _placed = false;
+            }
             if (_grabbing || _resizing || _laserMoving || _sizeMode != 0) return;
+            if (handheld) { HandFollow(); return; }
             Transform a = Anchor;
             if (a == null || _canvasRect == null) return;
             if (!_placed) { Place(); return; }
@@ -659,32 +740,42 @@ namespace CascadeMenu.Menu.Skins
                 {
                     _resizing = true; _grabbing = false;
                     _resizeStartDist = Mathf.Max(0.02f, dist);
-                    _resizeStartSize = _config.FlowSize.Value;
+                    _resizeStartSize = Handheld ? _config.FlowHandSize.Value : _config.FlowSize.Value;
                     Buzz(left, 0.2f);
                 }
                 float factor = dist / Mathf.Max(0.02f, _resizeStartDist);
-                _config.FlowSize.Value = Mathf.Clamp(_resizeStartSize * factor, 0.4f, 2.0f);
+                if (Handheld) _config.FlowHandSize.Value = Mathf.Clamp(_resizeStartSize * factor, 0.2f, 0.7f);
+                else _config.FlowSize.Value = Mathf.Clamp(_resizeStartSize * factor, 0.4f, 2.0f);
                 Resize();
                 DrawLaser(_origin, onPanel ? hitWorld : miss, onPanel, true);
                 UpdateCursor(onPanel, local, false, false);
                 return;
             }
-            if (_resizing && !(grip && otherGrip)) { _resizing = false; StorePose(); }
+            if (_resizing && !(grip && otherGrip)) { _resizing = false; if (Handheld) StoreHandOffset(); else StorePose(); }
 
-            // Single grip: move.
+            // Grab: grip while pointing at the window, or reach into it and grip
+            // with either hand. (Handheld: only the pointing hand; the other holds it.)
             if (!_grabbing)
             {
-                if (grip && onPanel)
+                Transform by = null; bool byLeft = left;
+                if (grip && (onPanel || HandTouching(hand))) by = hand;
+                else if (!Handheld && otherGrip && other != null && HandTouching(other)) { by = other; byLeft = !left; }
+                if (by != null)
                 {
-                    _grabbing = true; _grabHand = hand;
-                    _grabPosition = hand.InverseTransformPoint(_canvasRect.position);
-                    _grabRotation = Quaternion.Inverse(hand.rotation) * _canvasRect.rotation;
-                    Buzz(left, 0.25f);
+                    _grabbing = true; _grabHand = by; _grabLeft = byLeft;
+                    _grabPosition = by.InverseTransformPoint(_canvasRect.position);
+                    _grabRotation = Quaternion.Inverse(by.rotation) * _canvasRect.rotation;
+                    Buzz(byLeft, 0.25f);
                 }
             }
             else
             {
-                if (!grip || _grabHand == null) { _grabbing = false; StorePose(); }
+                bool held = _grabLeft == left ? grip : otherGrip;
+                if (!held || _grabHand == null)
+                {
+                    _grabbing = false;
+                    if (Handheld) StoreHandOffset(); else StorePose();
+                }
                 else
                 {
                     _canvasRect.SetPositionAndRotation(_grabHand.TransformPoint(_grabPosition), _grabHand.rotation * _grabRotation);
@@ -707,7 +798,7 @@ namespace CascadeMenu.Menu.Skins
             }
 
             // Header press on empty space: start carrying the window.
-            if (pressed && onPanel && !_grabbing && H * 0.5f - local.y <= HeaderH && HitAt(local) == null)
+            if (pressed && onPanel && !_grabbing && !Handheld && H * 0.5f - local.y <= HeaderH && HitAt(local) == null)
             {
                 _laserMoving = true;
                 _moveDist = Vector3.Distance(_origin, hitWorld);
@@ -892,6 +983,7 @@ namespace CascadeMenu.Menu.Skins
                 _config.FlowHeight.Value = _h;
             }
             if (_screen) { _screenPos = ClampScreen(_screenPos); if (_panel != null) _panel.anchoredPosition = _screenPos; }
+            else if (Handheld) StoreHandOffset();
             else StorePose();
             _dirty = true;
         }
@@ -1434,6 +1526,8 @@ namespace CascadeMenu.Menu.Skins
             _entries.Add(SwitchEntry("Shortcuts card", c.FlowShowShortcuts));
 
             _entries.Add(Head("Controls"));
+            _entries.Add(SwitchEntry("Handheld (VR)", c.FlowHandheld));
+            _entries.Add(SliderEntry("Handheld size", c.FlowHandSize, 0.2f, 0.7f, 0.02f, v => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "m"));
             _entries.Add(ChoiceEntry("Pointer hand", new[] { "Left", "Right" }, () => c.FlowPointer.Value == 0 ? 0 : 1, v => { c.FlowPointer.Value = v; _hasSmooth = false; }));
             _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Recenter });
 
@@ -1881,7 +1975,7 @@ namespace CascadeMenu.Menu.Skins
                 x += 30f;
             }
             // Room left for the breadcrumb once the pills and buttons are placed.
-            float cluster = (_showPills ? 330f : 0f) + 3f * 40f + 16f + 20f;
+            float cluster = (_showPills ? 330f : 0f) + (_screen ? 3f : 4f) * 48f + 20f;
             float avail = Mathf.Max(80f, W - Pad - cluster - x);
             TextMeshProUGUI title = Lbl(_headerRoot, "Crumb", NavName(_nav), 20f, TextCol, x, cy - 18f, 220f, 36f, TextAlignmentOptions.Left, true);
             float tw = Mathf.Min(TextWidth(title) + 2f, avail * 0.55f);
@@ -1911,6 +2005,11 @@ namespace CascadeMenu.Menu.Skins
             // Square icon buttons.
             const float b = 40f;
             float by = cy - b / 2f;
+            if (!_screen)
+            {
+                SquareBtn("Hand", "hand", x, by, b, ToggleHandheld, RaisedHi, _config != null && _config.FlowHandheld.Value);
+                x += b + 8f;
+            }
             SquareBtn("More", "dots", x, by, b, OpenFlowSettings, RaisedHi); x += b + 8f;
             SquareBtn("Recenter", "target", x, by, b, Recenter, RaisedHi); x += b + 8f;
             SquareBtn("Close", "close", x, by, b, () => SetOpen(false), AccentHi);
@@ -1931,12 +2030,13 @@ namespace CascadeMenu.Menu.Skins
             return w;
         }
 
-        private void SquareBtn(string name, string icon, float x, float y, float d, Action click, Color over)
+        private void SquareBtn(string name, string icon, float x, float y, float d, Action click, Color over, bool active = false)
         {
             RectTransform r = CascadeUI.TopLeft(name, _headerRoot, x, y, d, d);
-            Image img = CascadeUI.Image(r, Rnd(8), Raised);
-            Icon(_headerRoot, name + "I", icon, x + (d - 18f) / 2f, y + (d - 18f) / 2f, 18f, SoftText);
-            _hits.Add(new Hit { X = x, Y = y, Bw = d, Bh = d, Click = click, Highlight = img, Base = Raised, Over = over });
+            Color baseCol = active ? AccentSoft : Raised;
+            Image img = CascadeUI.Image(r, Rnd(8), baseCol);
+            Icon(_headerRoot, name + "I", icon, x + (d - 18f) / 2f, y + (d - 18f) / 2f, 18f, active ? Accent : SoftText);
+            _hits.Add(new Hit { X = x, Y = y, Bw = d, Bh = d, Click = click, Highlight = img, Base = baseCol, Over = active ? AccentHi : over });
         }
 
         private string FpsText() { return Mathf.RoundToInt(_fpsSmooth) + " fps"; }
