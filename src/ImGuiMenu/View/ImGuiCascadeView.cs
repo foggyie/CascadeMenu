@@ -2591,12 +2591,48 @@ namespace CascadeMenu.ImGuiMenu
                 }
 
                 case CascadeModRow mod:
-                    DrawModCard(mod);
+                    WithRightClick(mod, () => DrawModCard(mod));
                     return true;
 
                 default:
                     return false;
             }
+        }
+
+        /// <summary>Draws a mod row; right-clicking anywhere on it opens its right-click menu.</summary>
+        private void WithRightClick(CascadeModRow mod, Action draw)
+        {
+            NVec2 start = ImGui.GetCursorScreenPos();
+            draw();
+            float end = ImGui.GetCursorScreenPos().Y;
+            NVec2 win = ImGui.GetWindowPos();
+            var min = new NVec2(win.X, start.Y);
+            var max = new NVec2(win.X + ImGui.GetWindowWidth(), Mathf.Max(end, start.Y + ImGui.GetFrameHeight()));
+            string id = "##rc_" + mod.Title;
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) &&
+                ImGui.IsMouseHoveringRect(min, max))
+                ImGui.OpenPopup(id);
+            ModPopup(mod, id);
+        }
+
+        /// <summary>The right-click menu of a mod (ImGui pop-up).</summary>
+        internal void ModPopup(CascadeModRow mod, string id)
+        {
+            if (!ImGui.BeginPopup(id)) return;
+            ImGui.TextDisabled(Clean(mod.Title));
+            ImGui.Separator();
+            if (mod.IsToggle)
+            {
+                bool on = mod.GetEnabled != null && mod.GetEnabled();
+                if (ImGui.MenuItem(on ? "Turn off" : "Turn on") && mod.SetEnabled != null) Run(() => mod.SetEnabled(!on));
+            }
+            else if (mod.Activate != null && ImGui.MenuItem("Run")) Run(mod.Activate);
+            if (mod.OpenSettings != null && ImGui.MenuItem("Settings...")) Run(mod.OpenSettings);
+            if (mod.Rebind != null && ImGui.MenuItem("Bind a key...")) Run(mod.Rebind);
+            bool starred = Favorites.Contains(mod.Title);
+            if (ImGui.MenuItem(starred ? "Unstar" : "Star")) Favorites.Toggle(mod.Title);
+            if (ImGui.MenuItem("Copy name")) GUIUtility.systemCopyBuffer = Clean(mod.Title);
+            ImGui.EndPopup();
         }
 
         /// <summary>A mod in a card: name on the left; bind, settings and the on/off switch on the right.</summary>
@@ -2864,7 +2900,7 @@ namespace CascadeMenu.ImGuiMenu
                 }
 
                 case CascadeModRow mod:
-                    DrawMod(mod);
+                    WithRightClick(mod, () => DrawMod(mod));
                     return;
 
                 case CascadePresetRow preset:

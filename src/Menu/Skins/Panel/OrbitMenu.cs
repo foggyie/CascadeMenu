@@ -110,6 +110,13 @@ namespace CascadeMenu.Menu.Skins
             _settingsMod = null;
         }
 
+        protected override void OpenModSettingsHere(Mod mod)
+        {
+            _settingsMod = mod;
+            _setPage = 0;
+            MarkDirty();
+        }
+
         protected override void Back()
         {
             if (_settingsMod != null) { _settingsMod = null; MarkDirty(); return; }
@@ -187,8 +194,8 @@ namespace CascadeMenu.Menu.Skins
         private TextMeshProUGUI T(float x, float y, float w, float h, string text, float size, Color c,
             TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, bool bold = false)
         { return Text(x, y, w, h, text, size, c, align, bold, _part); }
-        private void HitL(float x, float y, float w, float h, Action click, Image img = null, Color? over = null, TextMeshProUGUI label = null, Color? labelOver = null)
-        { Hit(_ox + x, _oy + y, w, h, click, img, over, label, labelOver); }
+        private HitBox HitL(float x, float y, float w, float h, Action click, Image img = null, Color? over = null, TextMeshProUGUI label = null, Color? labelOver = null)
+        { return Hit(_ox + x, _oy + y, w, h, click, img, over, label, labelOver); }
 
         // ---------------------------------------------------------------
         // Drawing
@@ -291,7 +298,7 @@ namespace CascadeMenu.Menu.Skins
                 case LineKind.On:
                 case LineKind.Off:
                 {
-                    HitL(x, y, TileW, TileH, l.Click, tile, on ? Color.white : new Color(1f, 1f, 1f, 0.12f));
+                    HitL(x, y, TileW, TileH, l.Click, tile, on ? Color.white : new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     Image pill = B(x + 18f, y + TileH - 40f, 56f, 24f, on ? Accent : new Color(1f, 1f, 1f, 0.1f), 12);
                     T(x + 18f, y + TileH - 40f, 56f, 24f, on ? "On" : "Off", 13f, on ? Color.white : TextDim, TextAlignmentOptions.Center, true);
                     Mod mod = ModRegistry.Find(l.Label);
@@ -306,17 +313,18 @@ namespace CascadeMenu.Menu.Skins
 
                 case LineKind.Info:
                     T(x + 18f, y + TileH - 44f, TileW - 36f, 30f, l.ValueText, 20f, Accent, TextAlignmentOptions.MidlineLeft, true);
+                    HitL(x, y, TileW, TileH, null).Line = l;
                     return;
 
                 case LineKind.Action:
-                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f));
+                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     T(x + 18f, y + TileH - 42f, TileW - 70f, 28f, l.ValueText, 15f, Accent, TextAlignmentOptions.MidlineLeft, true);
                     I(x + TileW - 40f, y + TileH - 38f, 20f, CascadeIcon.ChevronRight, TextDim);
                     return;
 
                 default:
                 {
-                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f));
+                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     float cy = y + TileH - 46f, cw = TileW - 36f;
                     B(x + 18f, cy, cw, 32f, new Color(0f, 0f, 0f, 0.25f), 16);
                     T(x + 52f, cy, cw - 68f, 32f, l.ValueText, 15f, TextMain, TextAlignmentOptions.Center, true);
@@ -324,10 +332,10 @@ namespace CascadeMenu.Menu.Skins
                     {
                         Image dec = B(x + 20f, cy + 2f, 28f, 28f, Soft, 14);
                         I(x + 27f, cy + 9f, 14f, CascadeIcon.ChevronLeft, TextMain);
-                        HitL(x + 18f, cy, 34f, 32f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f));
+                        HitL(x + 18f, cy, 34f, 32f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                         Image inc = B(x + 18f + cw - 30f, cy + 2f, 28f, 28f, Soft, 14);
                         I(x + 18f + cw - 23f, cy + 9f, 14f, CascadeIcon.ChevronRight, TextMain);
-                        HitL(x + 18f + cw - 34f, cy, 34f, 32f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f));
+                        HitL(x + 18f + cw - 34f, cy, 34f, 32f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                     }
                     return;
                 }
@@ -375,7 +383,7 @@ namespace CascadeMenu.Menu.Skins
                     float sx = x + w - 66f, sy = y + 13f;
                     B(sx, sy, 48f, 26f, on ? Accent : new Color(1f, 1f, 1f, 0.12f), 13);
                     S(on ? sx + 25f : sx + 3f, sy + 3f, 20f, 20f, CascadeSprites.Circle(), Color.white);
-                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f));
+                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f)).Line = l;
                     return;
                 }
                 case LineKind.Action:
@@ -383,12 +391,12 @@ namespace CascadeMenu.Menu.Skins
                     string v = l.ValueText;
                     B(x + w - 150f, y + 9f, 134f, 34f, Accent, 17);
                     T(x + w - 150f, y + 9f, 134f, 34f, Fit(string.IsNullOrEmpty(v) ? "Go" : v, 16), 14f, Color.white, TextAlignmentOptions.Center, true);
-                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f));
+                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f)).Line = l;
                     return;
                 }
                 default:
                 {
-                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f));
+                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f)).Line = l;
                     float cw = 230f, cx = x + w - cw - 12f, cy = y + 9f;
                     B(cx, cy, cw, 34f, new Color(0f, 0f, 0f, 0.25f), 17);
                     T(cx + 36f, cy, cw - 72f, 34f, l.ValueText, 15f, Color.white, TextAlignmentOptions.Center, true);
@@ -396,10 +404,10 @@ namespace CascadeMenu.Menu.Skins
                     {
                         Image dec = B(cx + 3f, cy + 3f, 28f, 28f, Soft, 14);
                         I(cx + 10f, cy + 10f, 14f, CascadeIcon.ChevronLeft, TextMain);
-                        HitL(cx, cy, 36f, 34f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f));
+                        HitL(cx, cy, 36f, 34f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                         Image inc = B(cx + cw - 31f, cy + 3f, 28f, 28f, Soft, 14);
                         I(cx + cw - 24f, cy + 10f, 14f, CascadeIcon.ChevronRight, TextMain);
-                        HitL(cx + cw - 36f, cy, 36f, 34f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f));
+                        HitL(cx + cw - 36f, cy, 36f, 34f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                     }
                     return;
                 }

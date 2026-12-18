@@ -174,6 +174,13 @@ namespace CascadeMenu.Menu.Skins
             TurnPage(dir);
         }
 
+        protected override void OpenModSettingsHere(Mod mod)
+        {
+            _settingsMod = mod;
+            _setPage = 0;
+            MarkDirty();
+        }
+
         private void OpenSettings(Mod mod)
         {
             _settingsMod = ReferenceEquals(_settingsMod, mod) ? null : mod;
@@ -349,6 +356,7 @@ namespace CascadeMenu.Menu.Skins
                 case LineKind.Info:
                     Text(x + 22f, y, w * 0.55f, RowH, l.Label, 16f, TextDim);
                     Text(x + w * 0.4f, y, w * 0.6f - 22f, RowH, l.ValueText, 16f, TextMain, TextAlignmentOptions.MidlineRight);
+                    Hit(x, y, w, RowH, null).Line = l;
                     return;
 
                 case LineKind.On:
@@ -359,7 +367,7 @@ namespace CascadeMenu.Menu.Skins
                     bool gear = mod != null && mod.HasSettings;
                     Image bg = on ? Sprite(x, y, w, RowH, PillOn((int)w, (int)RowH), Color.white) : Box(x, y, w, RowH, PillOff, 26);
                     TextMeshProUGUI t = Text(x + 24f, y, w - (gear ? 84f : 40f), RowH, l.Label, 18f, on ? Color.white : new Color(0.86f, 0.82f, 0.82f), TextAlignmentOptions.MidlineLeft, on);
-                    Hit(x, y, w, RowH, l.Click, bg, on ? new Color(1f, 0.93f, 0.93f) : new Color(0.2f, 0.18f, 0.18f, 1f), t, Color.white);
+                    Hit(x, y, w, RowH, l.Click, bg, on ? new Color(1f, 0.93f, 0.93f) : new Color(0.2f, 0.18f, 0.18f, 1f), t, Color.white).Line = l;
                     if (gear)
                     {
                         bool open = ReferenceEquals(_settingsMod, mod);
@@ -381,7 +389,7 @@ namespace CascadeMenu.Menu.Skins
                     else Text(x + 24f, y, w * 0.62f, RowH, l.Label, 18f, TextMain);
                     Text(x + w * 0.45f, y, w * 0.55f - 44f, RowH, l.ValueText, 15f, Stops[3], TextAlignmentOptions.MidlineRight, true);
                     Icon(x + w - 36f, y + 17f, 18f, CascadeIcon.ChevronRight, TextDim);
-                    Hit(x, y, w, RowH, l.Click, bg, new Color(0.2f, 0.18f, 0.18f, 1f));
+                    Hit(x, y, w, RowH, l.Click, bg, new Color(0.2f, 0.18f, 0.18f, 1f)).Line = l;
                     return;
                 }
 
@@ -396,17 +404,17 @@ namespace CascadeMenu.Menu.Skins
         {
             Image bg = Box(x, y, w, h, bgColor, radius);
             Text(x + 22f, y, w - ctlW - 34f, h, l.Label, font, TextMain);
-            Hit(x, y, w, h, l.Click, bg, Lighter(bgColor, 0.05f));
+            Hit(x, y, w, h, l.Click, bg, Lighter(bgColor, 0.05f)).Line = l;
             float cx = x + w - ctlW - 8f, ch = h - 12f, cy = y + 6f;
             Box(cx, cy, ctlW, ch, new Color(0f, 0f, 0f, 0.28f), (int)(ch / 2f));
             Text(cx + 30f, cy, ctlW - 60f, ch, l.ValueText, font - 3f, Color.white, TextAlignmentOptions.Center, true);
             if (!IsStepper(l)) return;
             Image dec = Box(cx + 2f, cy + 2f, ch - 4f, ch - 4f, new Color(1f, 1f, 1f, 0.06f), (int)(ch / 2f - 2f));
             Icon(cx + ch / 2f - 7f, cy + ch / 2f - 7f, 14f, CascadeIcon.ChevronLeft, TextMain);
-            Hit(cx, cy, ch + 4f, ch, l.Dec, dec, new Color(1f, 1f, 1f, 0.18f));
+            Hit(cx, cy, ch + 4f, ch, l.Dec, dec, new Color(1f, 1f, 1f, 0.18f)).Line = l;
             Image inc = Box(cx + ctlW - ch + 2f, cy + 2f, ch - 4f, ch - 4f, new Color(1f, 1f, 1f, 0.06f), (int)(ch / 2f - 2f));
             Icon(cx + ctlW - ch / 2f - 7f, cy + ch / 2f - 7f, 14f, CascadeIcon.ChevronRight, TextMain);
-            Hit(cx + ctlW - ch - 4f, cy, ch + 4f, ch, l.Inc, inc, new Color(1f, 1f, 1f, 0.18f));
+            Hit(cx + ctlW - ch - 4f, cy, ch + 4f, ch, l.Inc, inc, new Color(1f, 1f, 1f, 0.18f)).Line = l;
         }
 
         private void DrawPager(float px, float pw, int page, int pages, Action prev, Action next, Action<int> jump)
@@ -487,7 +495,7 @@ namespace CascadeMenu.Menu.Skins
                     if (on) Sprite(sx, sy, 48f, 26f, PillOn(48, 26), Color.white);
                     else Box(sx, sy, 48f, 26f, new Color(0.18f, 0.16f, 0.16f, 1f), 13);
                     Sprite(on ? sx + 25f : sx + 3f, sy + 3f, 20f, 20f, CascadeSprites.Circle(), Color.white);
-                    Hit(x, y, w, SetRowH, l.Click, bg, new Color(1f, 1f, 1f, 0.08f));
+                    Hit(x, y, w, SetRowH, l.Click, bg, new Color(1f, 1f, 1f, 0.08f)).Line = l;
                     return;
                 }
 
@@ -499,7 +507,7 @@ namespace CascadeMenu.Menu.Skins
                     if (string.IsNullOrEmpty(v)) v = "Go";
                     Sprite(x + w - 126f, y + 8f, 116f, 32f, PillOn(116, 32), Color.white);
                     Text(x + w - 126f, y + 8f, 116f, 32f, Fit(v, 14), 14f, Color.white, TextAlignmentOptions.Center, true);
-                    Hit(x, y, w, SetRowH, l.Click, bg, new Color(1f, 1f, 1f, 0.08f));
+                    Hit(x, y, w, SetRowH, l.Click, bg, new Color(1f, 1f, 1f, 0.08f)).Line = l;
                     return;
                 }
 

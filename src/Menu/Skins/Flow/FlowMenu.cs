@@ -212,7 +212,10 @@ namespace CascadeMenu.Menu.Skins
             public Action<float> Scrub;   // continuous while pressed; arg is 0..1 across the hit
             public Image Highlight;
             public Color Base, Over;
+            public Entry Entry;          // the row it belongs to (right-click menu)
         }
+
+        private Entry _curEntry;         // set while a row's hits are being added
 
         private CascadeMenuBehaviour _menu;
         private MenuConfig _config;
@@ -394,7 +397,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 // PC: Escape clears the search box first, then closes.
                 Keyboard keyboard = Keyboard.current;
-                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !RightClickMenu.Busy)
                 {
                     if (NavKind(_nav) == 1 && !string.IsNullOrEmpty(_query)) { _query = string.Empty; ResetScroll(); _dirty = true; }
                     else SetOpen(false);
@@ -878,6 +881,19 @@ namespace CascadeMenu.Menu.Skins
             bool pressed = click && !_down;
             _down = click;
 
+            // The right-click pop-up is on top: ignore the mouse while it's up.
+            if (RightClickMenu.Busy && _sizeMode == 0 && !_dragging)
+            {
+                PointerFrame(false, local, false);
+                ShowPcDot(false, local, false, false);
+                return;
+            }
+            if (mouse.rightButton.wasPressedThisFrame && inside && _sizeMode == 0 && !_dragging)
+            {
+                OpenRightClick(HitAt(local));
+                return;
+            }
+
             // Resizing: drag the right edge, bottom edge or corner grip.
             if (_sizeMode != 0)
             {
@@ -936,6 +952,37 @@ namespace CascadeMenu.Menu.Skins
                 float notches = Mathf.Abs(wheel) >= 20f ? wheel / 120f : Mathf.Sign(wheel);
                 ScrollBy(InSide(tx), -notches * 90f);
             }
+        }
+
+        private void OpenRightClick(Hit hit)
+        {
+            string title = null;
+            var items = new List<RightClickMenu.Item>();
+            Entry e = hit != null ? hit.Entry : null;
+            if (e != null && !e.Header)
+            {
+                var line = new PageLine
+                {
+                    Label = e.Label, Click = e.Click, Dec = e.Dec, Inc = e.Inc,
+                    Kind = e.TagKind == 1 ? LineKind.On : e.TagKind == 2 ? LineKind.Off :
+                           e.TagKind == 4 ? LineKind.Action : e.Dec != null || e.Inc != null ? LineKind.Value : LineKind.Info,
+                    IsOn = () => e.TagKind == 1
+                };
+                items.AddRange(RightClickMenu.ForLine(_menu, line, null, out title));
+            }
+            else if (hit != null && hit.Click != null)
+            {
+                items.Add(RightClickMenu.Row("Select", hit.Click));
+            }
+            if (items.Count > 0) items.Add(RightClickMenu.Line());
+            items.Add(RightClickMenu.Row("Recenter", Recenter));
+            items.Add(RightClickMenu.Row("Close menu", () => SetOpen(false), true));
+            for (int i = 0; i < items.Count; i++)
+            {
+                Action run = items[i].Run;
+                if (run != null) items[i].Run = () => { run(); _dirty = true; };
+            }
+            RightClickMenu.Show(title, items);
         }
 
         private void ShowPcDot(bool show, Vector2 local, bool hot, bool pressed)
@@ -2121,7 +2168,7 @@ namespace CascadeMenu.Menu.Skins
         // ---- content ----
         private void AddHit(float x, float y, float w, float h, Action click, Image highlight, Color baseCol, Color over)
         {
-            _hits.Add(new Hit { X = ContentX + x, Y = HeaderH + y, Bw = w, Bh = h, Layer = 1, Click = click, Highlight = highlight, Base = baseCol, Over = over });
+            _hits.Add(new Hit { X = ContentX + x, Y = HeaderH + y, Bw = w, Bh = h, Layer = 1, Click = click, Highlight = highlight, Base = baseCol, Over = over, Entry = _curEntry });
         }
 
         private void BuildContent()
@@ -2270,6 +2317,13 @@ namespace CascadeMenu.Menu.Skins
 
         private void BuildRow(Entry e, int i, float x, float y, float w, float h)
         {
+            _curEntry = e;
+            try { BuildRowInner(e, i, x, y, w, h); }
+            finally { _curEntry = null; }
+        }
+
+        private void BuildRowInner(Entry e, int i, float x, float y, float w, float h)
+        {
             bool interactive = e.Click != null || e.Dec != null || e.Slider != null || IsSegment(e);
             RectTransform row = CascadeUI.TopLeft("Row" + i, _contentRoot, x, y + 2f, w, h - 4f);
             Image bg = CascadeUI.Image(row, Rnd(10), Clear);
@@ -2344,7 +2398,7 @@ namespace CascadeMenu.Menu.Skins
             Lbl(_contentRoot, "SVal" + i, e.Tag ?? "", 16f, TextCol, valueX, y, valueW, h, TextAlignmentOptions.Right, false);
 
             // Drag anywhere along the track to scrub (height is generous).
-            _hits.Add(new Hit { X = ContentX + trackX, Y = HeaderH + (cy - 20f), Bw = trackW, Bh = 40f, Layer = 1, Scrub = f => si.SetFrac(f) });
+            _hits.Add(new Hit { X = ContentX + trackX, Y = HeaderH + (cy - 20f), Bw = trackW, Bh = 40f, Layer = 1, Scrub = f => si.SetFrac(f), Entry = _curEntry });
         }
 
         private void BuildSegmented(Entry e, int i, float x, float y, float w, float barH)
@@ -2442,7 +2496,9 @@ namespace CascadeMenu.Menu.Skins
                 SetRect(outline, cx, cy, wch, lineH);
                 SetRect(label.rectTransform, cx + 12f, cy, textW, lineH);
                 SetRect(cross.rectTransform, cx + 12f + textW + 8f, cy + (lineH - 10f) / 2f, 10f, 10f);
+                _curEntry = e;
                 AddHit(cx, cy, wch, lineH, e.Click, img, Soft(tint), Hi(tint));
+                _curEntry = null;
                 cx += wch + gap;
                 shown++;
             }

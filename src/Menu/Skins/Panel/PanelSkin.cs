@@ -125,6 +125,8 @@ namespace CascadeMenu.Menu.Skins
             public Color Base, Over;
             public TextMeshProUGUI Label;
             public Color LabelBase, LabelOver;
+            /// <summary>The row this box belongs to (for the right-click menu).</summary>
+            public PageLine Line;
         }
 
         private readonly List<HitBox> _hits = new List<HitBox>();
@@ -230,7 +232,7 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 Keyboard keyboard = Keyboard.current;
-                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Back();
+                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !RightClickMenu.Busy) Back();
 
                 float speed = _target > _vis ? 9f : 11f;
                 _vis = Mathf.MoveTowards(_vis, _target, Time.unscaledDeltaTime * speed);
@@ -659,6 +661,14 @@ namespace CascadeMenu.Menu.Skins
             bool pressed = click && !_down;
             _down = click;
 
+            // The right-click pop-up is on top: ignore the mouse while it's up.
+            if (RightClickMenu.Busy)
+            {
+                _dragging = false;
+                PointerFrame(false, local, false);
+                return;
+            }
+
             if (_dragging)
             {
                 if (!click) _dragging = false;
@@ -682,8 +692,41 @@ namespace CascadeMenu.Menu.Skins
 
             float wheel = mouse.scroll.ReadValue().y;
             if (inside && Mathf.Abs(wheel) > 0.01f) OnScroll(tx, ty, wheel > 0f ? -1 : 1);
-            if (mouse.rightButton.wasPressedThisFrame && inside) Back();
+            if (mouse.rightButton.wasPressedThisFrame && inside) OpenRightClick(Find(tx, ty));
         }
+
+        // -----------------------------------------------------------------
+        // Right-click menu (PC)
+        // -----------------------------------------------------------------
+        private void OpenRightClick(HitBox hit)
+        {
+            string title = null;
+            var items = new List<RightClickMenu.Item>();
+            if (hit != null && hit.Line != null)
+            {
+                PageLine line = hit.Line;
+                Mod mod = IsToggle(line) || line.Kind == LineKind.Action ? ModRegistry.Find(line.Label) : null;
+                items.AddRange(RightClickMenu.ForLine(Menu, line, mod != null && mod.HasSettings ? (Action)(() => OpenModSettingsHere(mod)) : null, out title));
+            }
+            else if (hit != null && hit.Click != null)
+            {
+                items.Add(RightClickMenu.Row("Select", hit.Click));
+            }
+            if (items.Count > 0) items.Add(RightClickMenu.Line());
+            items.Add(RightClickMenu.Row("Back", Back));
+            items.Add(RightClickMenu.Row("Recenter", Recenter));
+            items.Add(RightClickMenu.Row("Close menu", () => SetOpen(false), true));
+            // Whatever runs, redraw with fresh values.
+            for (int i = 0; i < items.Count; i++)
+            {
+                Action run = items[i].Run;
+                if (run != null) items[i].Run = () => { run(); _lineCache.Clear(); Dirty = true; };
+            }
+            RightClickMenu.Show(title, items);
+        }
+
+        /// <summary>Right-click → Settings on a mod: show its settings in this skin.</summary>
+        protected virtual void OpenModSettingsHere(Mod mod) { RightClickMenu.ShowSettings(Menu, mod); }
 
         private static void Buzz(bool left, float strength)
         {

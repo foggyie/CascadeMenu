@@ -2741,6 +2741,36 @@ namespace CascadeMenu.Menu
 
 
 
+        /// <summary>The macOS window is open.</summary>
+        internal bool WindowOpen { get { return _open; } }
+
+        private void OpenWindowRightClick(CascadeInteractable target)
+        {
+            var items = new List<RightClickMenu.Item>();
+            string title = null;
+            if (target != null)
+            {
+                string name = CascadeMenu.Menu.Skins.PageLines.Clean(target.TipTitle);
+                Mod mod = string.IsNullOrEmpty(name) ? null : ModRegistry.Find(name);
+                if (mod != null)
+                {
+                    title = mod.Name;
+                    items.AddRange(RightClickMenu.ForMod(this, mod, null, () => OpenModSettings(mod)));
+                }
+                else
+                {
+                    title = name;
+                    if (target.Click != null && target.Enabled) items.Add(RightClickMenu.Row("Select", target.Click));
+                    if (!string.IsNullOrEmpty(name)) items.Add(RightClickMenu.Row("Copy text", () => GUIUtility.systemCopyBuffer = name));
+                }
+                items.Add(RightClickMenu.Line());
+            }
+            items.Add(RightClickMenu.Row("Back", GoBack));
+            items.Add(RightClickMenu.Row("Re-center window", RecenterMenu));
+            items.Add(RightClickMenu.Row("Close menu", CloseMenu, true));
+            RightClickMenu.Show(title, items);
+        }
+
         public void GoBack()
         {
             if (ImGuiBridge.Back())
@@ -2944,6 +2974,8 @@ namespace CascadeMenu.Menu
         {
             Vector3 vector;
             bool flag = UpdatePointer(out vector);
+            // The right-click pop-up is on top: the window ignores the mouse meanwhile.
+            if (_desktopPointer && RightClickMenu.Busy) flag = false;
             _hitPoint = vector;
             CascadeInteractable cascadeInteractable = flag ? _window.HitTest(vector) : null;
             if (cascadeInteractable != _hovered)
@@ -3111,6 +3143,10 @@ namespace CascadeMenu.Menu
             if (_desktopPointer && Mouse.current != null)
             {
                 bool rightDown = Mouse.current.rightButton.isPressed;
+                // Right-click a row (or empty space in the window): the right-click menu.
+                if (rightDown && !_wasRightDown && flag && !_windowRolling &&
+                    (cascadeInteractable != null || (_window.ContainsPoint(vector) && !_window.IsTitlebarPoint(vector))))
+                    OpenWindowRightClick(cascadeInteractable);
                 if (rightDown && !_wasRightDown && cascadeInteractable == null &&
                     _window.IsTitlebarPoint(vector))
                 {

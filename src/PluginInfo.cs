@@ -21,6 +21,17 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "New menu styles: Click GUI (every tab a column side by side), Aura (gradient pill rows, icon rail, settings card) and Orbit (cards that curve around you in VR, with a dock and clock)",
+            "Right-click menu on PC in almost every menu: turn on/off, settings, bind a key, copy name, next/previous value, back, recenter, close",
+            "HUD Editor: move and resize any HUD with the mouse or the VR laser; spots are saved",
+            "Error Log: newest errors and warnings, filters, Copy for bug report, optional pop-up for new errors",
+            "Notifications can pop up on your pointer hand in VR",
+            "Chams looks from Cascade's shader bundle: Reflect (chrome), Glass, Fresnel glow, Hologram and Wireframe",
+            "Frosted Glass UI: real blurred glass behind menu panels and HUDs",
+            "Tidier menu: 9 main tabs (Tools now holds Mothership and Experimental), new mods grouped, long settings pages fold under More settings",
+            "Controller support: auto-detects Xbox, PlayStation and Nintendo pads, console-style highlight in menus, HUD options, double-tap jump to fly",
+            "VR simulation, VR input remap, WASD that moves where you look, and Hand Touch in first person",
+            "Fixes: chams no longer spam _MouthMap errors (the face is left alone); button clicker, window unlocker, fonts, texture randomizer and WASD drag fixed",
             "New menu style: Fateful (faithful recreation of Fateful's dark window with logo header, scrolling icon tabs, category pills, fast momentum scrolling, search field, floating window bar and minimised tile; screen on PC, laser world panel in VR)",
             "New menu style: Dear ImGui (built in). Tabs top/left/bottom, round or sharp, custom colors; screen on PC, laser world panel in VR",
             "Updated for the Nov 2026 game update: Snake Hard mode support, AI avoids the new walls",

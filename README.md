@@ -107,6 +107,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Custom backgrounds:** use your own PNG/JPG as the menu wallpaper. Choose Frosted, Clear or Solid.
 - **Colour line**, orb glow behind the window, sub-tab bar styles and big easy-grab sliders.
 - Search and Disconnect in every style; on PC you can just start typing.
+- **Right-click menu on PC** in almost every style (macOS, Dear ImGui, Flow, Sketch, Click GUI, Aura, Orbit). In Click GUI, right-click → Settings folds the mod's settings open under it.
 - Every sprite and icon is made at runtime: crisp text, no external UI files.
 - Menus shrink and come closer when your gorilla is small, so they stay in reach.
 </details>
@@ -196,7 +197,8 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 | Open / close | F1, Insert, Tab | B / Y (configurable) | Back / View |
 | Point | Mouse | Hand laser | D-pad moves the highlight |
 | Select | Left click | Trigger | A / Cross / B (Nintendo, settable) |
-| Back | Right click / Esc | — | B / Circle |
+| Back | Esc (or right-click → Back) | — | B / Circle |
+| **Right-click menu** | Right-click a mod, value or empty space: on/off, settings, bind a key, copy name, next/previous, recenter, close | — | — |
 | Scroll / turn pages | Mouse wheel | Stick up / down | Right stick |
 | Move the menu | Drag the title bar | Grip and move your hand | — |
 | Resize the menu | Drag the corner | Both grips, pull apart | — |

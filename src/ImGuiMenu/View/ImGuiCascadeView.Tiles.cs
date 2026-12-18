@@ -122,6 +122,9 @@ namespace CascadeMenu.ImGuiMenu
             ImGui.SetNextItemAllowOverlap();
             bool bodyPressed = ImGui.InvisibleButton("##tile", size);
             bool hovered = ImGui.IsItemHovered();
+            string rcId = "##rc_" + mod.Title;
+            if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) ImGui.OpenPopup(rcId);
+            ModPopup(mod, rcId);
             if (hovered && !string.IsNullOrEmpty(mod.Subtitle))
             {
                 string key = mod.GetKeyLabel != null ? mod.GetKeyLabel() : "None";

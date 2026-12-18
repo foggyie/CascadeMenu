@@ -179,7 +179,7 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 Keyboard keyboard = Keyboard.current;
-                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Back();
+                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !RightClickMenu.Busy) Back();
 
                 float speed = _target > _vis ? 9f : 11f;
                 _vis = Mathf.MoveTowards(_vis, _target, Time.unscaledDeltaTime * speed);
@@ -771,6 +771,18 @@ namespace CascadeMenu.Menu.Skins
             bool pressed = click && !_down;
             _down = click;
 
+            // The right-click pop-up is on top: ignore the mouse while it's up.
+            if (RightClickMenu.Busy && !_dragging)
+            {
+                PointerFrame(false, local, false);
+                return;
+            }
+            if (mouse.rightButton.wasPressedThisFrame && inside && !_dragging)
+            {
+                OpenRightClick(ty);
+                return;
+            }
+
             if (_dragging)
             {
                 if (!click) _dragging = false;
@@ -795,6 +807,40 @@ namespace CascadeMenu.Menu.Skins
 
             float wheel = mouse.scroll.ReadValue().y;
             if (inside && Mathf.Abs(wheel) > 0.01f) TurnPage(wheel > 0f ? -1 : 1);
+        }
+
+        private void OpenRightClick(float ty)
+        {
+            string title = null;
+            var items = new List<RightClickMenu.Item>();
+            int slot = ty >= RowsY ? (int)((ty - RowsY) / RowStep) : -1;
+            int index = _page * RowsPerPage + slot;
+            if (slot >= 0 && slot < RowsPerPage && ty - RowsY - slot * RowStep <= RowH && index < _rows.Count)
+            {
+                Row r = _rows[index];
+                if (r.Kind != RowKind.Header)
+                {
+                    bool on = r.On;
+                    var line = new PageLine
+                    {
+                        Label = r.Label, Click = r.Click, Dec = r.Dec, Inc = r.Inc, IsOn = () => on,
+                        Kind = r.Kind == RowKind.Toggle ? (on ? LineKind.On : LineKind.Off) :
+                               r.Kind == RowKind.Value ? LineKind.Value :
+                               r.Kind == RowKind.Info ? LineKind.Info : LineKind.Action
+                    };
+                    items.AddRange(RightClickMenu.ForLine(_menu, line, null, out title));
+                }
+            }
+            if (items.Count > 0) items.Add(RightClickMenu.Line());
+            items.Add(RightClickMenu.Row("Back", Back));
+            items.Add(RightClickMenu.Row("Recenter", Recenter));
+            items.Add(RightClickMenu.Row("Close menu", () => SetOpen(false), true));
+            for (int i = 0; i < items.Count; i++)
+            {
+                Action run = items[i].Run;
+                if (run != null) items[i].Run = () => { run(); _dirty = true; };
+            }
+            RightClickMenu.Show(title, items);
         }
 
         private static void Buzz(bool left, float strength)

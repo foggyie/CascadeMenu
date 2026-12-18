@@ -96,6 +96,27 @@ namespace CascadeMenu.Menu.Skins
             public string Group;
             public bool Open;
             public PageLine Line;
+            /// <summary>One of a mod's settings, shown under it.</summary>
+            public bool Sub;
+        }
+
+        // Mods whose settings are folded open under their row.
+        private readonly HashSet<string> _modOpen = new HashSet<string>();
+
+        protected override void OpenModSettingsHere(Mod mod)
+        {
+            if (mod == null) return;
+            if (!_modOpen.Remove(mod.Name)) _modOpen.Add(mod.Name);
+            MarkDirty();
+        }
+
+        private void AddLine(List<Item> items, PageLine l)
+        {
+            items.Add(new Item { Line = l });
+            if (_modOpen.Count == 0 || !IsToggle(l) && l.Kind != LineKind.Action) return;
+            Mod mod = ModRegistry.Find(l.Label);
+            if (mod == null || !_modOpen.Contains(mod.Name)) return;
+            foreach (PageLine s in ModSettingsLines(mod)) items.Add(new Item { Line = s, Sub = true });
         }
 
         private bool IsExpanded(int tab, string group, int index)
@@ -110,7 +131,7 @@ namespace CascadeMenu.Menu.Skins
             List<string> groups = GroupsWithOwn(tab);
             if (groups.Count == 0)
             {
-                foreach (PageLine l in LinesOf(tab, null)) items.Add(new Item { Line = l });
+                foreach (PageLine l in LinesOf(tab, null)) AddLine(items, l);
                 return items;
             }
             for (int i = 0; i < groups.Count; i++)
@@ -122,7 +143,7 @@ namespace CascadeMenu.Menu.Skins
                 foreach (PageLine l in LinesWithOwn(tab, g))
                 {
                     if (l.Kind == LineKind.Header && string.Equals(l.Label, g, System.StringComparison.OrdinalIgnoreCase)) continue;
-                    items.Add(new Item { Line = l });
+                    AddLine(items, l);
                 }
             }
             return items;
@@ -228,6 +249,12 @@ namespace CascadeMenu.Menu.Skins
             }
 
             PageLine l = it.Line;
+            if (it.Sub)
+            {
+                // A mod's setting: indented under it, with a guide line.
+                Box(x + 4f, y, 2f, RowH, new Color(accent.r, accent.g, accent.b, 0.5f), 0);
+                x += 10f; w -= 10f;
+            }
             switch (l.Kind)
             {
                 case LineKind.Header:
@@ -237,6 +264,7 @@ namespace CascadeMenu.Menu.Skins
                 case LineKind.Info:
                     Text(x + 6f, y, w * 0.55f, h, l.Label, 13f, dim);
                     Text(x + w * 0.45f, y, w * 0.55f - 6f, h, l.ValueText, 13f, dim, TextAlignmentOptions.MidlineRight);
+                    Hit(x, y, w, h, null).Line = l;
                     return;
 
                 case LineKind.On:
@@ -246,7 +274,7 @@ namespace CascadeMenu.Menu.Skins
                     Image bg = Box(x, y, w, h, on ? new Color(accent.r, accent.g, accent.b, 0.24f) : new Color(1f, 1f, 1f, 0f), 4);
                     if (on) Box(x, y + 3f, 3f, h - 6f, accent, 0);
                     TextMeshProUGUI t = Text(x + 10f, y, w - 14f, h, l.Label, 14f, on ? Color.white : new Color(0.78f, 0.78f, 0.82f));
-                    Hit(x, y, w, h, l.Click, bg, on ? new Color(accent.r, accent.g, accent.b, 0.36f) : new Color(1f, 1f, 1f, 0.07f), t, Color.white);
+                    Hit(x, y, w, h, l.Click, bg, on ? new Color(accent.r, accent.g, accent.b, 0.36f) : new Color(1f, 1f, 1f, 0.07f), t, Color.white).Line = l;
                     return;
                 }
 
@@ -256,7 +284,7 @@ namespace CascadeMenu.Menu.Skins
                     Text(x + 10f, y, w * 0.6f, h, l.Label, 14f, new Color(0.78f, 0.78f, 0.82f));
                     string v = l.ValueText;
                     Text(x + w * 0.5f, y, w * 0.5f - 6f, h, string.IsNullOrEmpty(v) ? "›" : v, 12f, accent, TextAlignmentOptions.MidlineRight, true);
-                    Hit(x, y, w, h, l.Click, bg, new Color(1f, 1f, 1f, 0.07f));
+                    Hit(x, y, w, h, l.Click, bg, new Color(1f, 1f, 1f, 0.07f)).Line = l;
                     return;
                 }
 
@@ -266,15 +294,15 @@ namespace CascadeMenu.Menu.Skins
                     Image bg = Box(x, y, w, h, new Color(1f, 1f, 1f, 0f), 4);
                     Text(x + 10f, y, w * 0.52f, h, l.Label, 14f, new Color(0.78f, 0.78f, 0.82f));
                     Text(x + w * 0.48f, y, w * 0.52f - 20f, h, l.ValueText, 13f, Color.white, TextAlignmentOptions.MidlineRight);
-                    Hit(x, y, w, h, l.Click, bg, new Color(1f, 1f, 1f, 0.07f));
+                    Hit(x, y, w, h, l.Click, bg, new Color(1f, 1f, 1f, 0.07f)).Line = l;
                     if (IsStepper(l))
                     {
                         Image dec = Box(x + w * 0.48f - 16f, y + 4f, 14f, h - 8f, new Color(1f, 1f, 1f, 0f), 3);
                         Text(x + w * 0.48f - 16f, y, 14f, h, "‹", 16f, accent, TextAlignmentOptions.Center, true);
-                        Hit(x + w * 0.48f - 18f, y, 18f, h, l.Dec, dec, new Color(1f, 1f, 1f, 0.12f));
+                        Hit(x + w * 0.48f - 18f, y, 18f, h, l.Dec, dec, new Color(1f, 1f, 1f, 0.12f)).Line = l;
                         Image inc = Box(x + w - 17f, y + 4f, 14f, h - 8f, new Color(1f, 1f, 1f, 0f), 3);
                         Text(x + w - 17f, y, 14f, h, "›", 16f, accent, TextAlignmentOptions.Center, true);
-                        Hit(x + w - 19f, y, 19f, h, l.Inc, inc, new Color(1f, 1f, 1f, 0.12f));
+                        Hit(x + w - 19f, y, 19f, h, l.Inc, inc, new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     }
                     return;
                 }

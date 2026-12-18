@@ -945,6 +945,15 @@ namespace CascadeMenu.Mods.Visual
             return mat;
         }
 
+        private static bool HasMouthMap(Material[] mats)
+        {
+            for (int i = 0; i < mats.Length; i++)
+                if (mats[i] != null && mats[i].HasProperty(MouthMapId)) return true;
+            return false;
+        }
+
+        private static readonly int MouthMapId = Shader.PropertyToID("_MouthMap");
+
         private bool IsOwnedChamArray(Material[] mats)
         {
             if (mats == null || mats.Length == 0) return false;
@@ -984,6 +993,11 @@ namespace CascadeMenu.Mods.Visual
 
                 Material[] current = renderer.sharedMaterials;
                 if (current == null || current.Length == 0) continue;
+
+                // The face / mouth renderer: the game animates the mouth by setting
+                // _MouthMap on its material every frame, which errors (and makes a
+                // stray material copy) once our cham material is on it. Leave it as is.
+                if (!IsOwnedChamArray(current) && HasMouthMap(current)) continue;
 
                 // Only ever snapshot genuine non-cham materials! If Gorilla Tag changed the player's
                 // fur/lava material mid-game, capture that new genuine material cleanly before re-applying.
