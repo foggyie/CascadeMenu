@@ -22,6 +22,20 @@ namespace CascadeMenu.Mods.Visual.Shaders
         private static bool _tried;
         private static AssetBundle _bundle;
         private static Shader _shader;
+        private static readonly System.Collections.Generic.Dictionary<string, Shader> _all =
+            new System.Collections.Generic.Dictionary<string, Shader>();
+
+        /// <summary>
+        /// Any shader from the bundle by name ("Cascade/Chams/Reflect",
+        /// "Cascade/UI/Glass", ...). Null when the bundle or that shader is
+        /// missing, or the GPU can't run it.
+        /// </summary>
+        internal static Shader Find(string name)
+        {
+            if (!_tried) Load();
+            Shader s;
+            return _all.TryGetValue(name, out s) && s != null && s.isSupported ? s : null;
+        }
 
         /// <summary>Why the shader isn't available (empty when it is).</summary>
         internal static string Problem { get; private set; } = string.Empty;
@@ -79,7 +93,9 @@ namespace CascadeMenu.Mods.Visual.Shaders
 
                 foreach (Shader shader in _bundle.LoadAllAssets<Shader>())
                 {
-                    if (shader != null && shader.name == ShaderName) _shader = shader;
+                    if (shader == null) continue;
+                    _all[shader.name] = shader;
+                    if (shader.name == ShaderName) _shader = shader;
                 }
                 if (_shader == null)
                 {

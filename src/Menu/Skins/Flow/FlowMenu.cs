@@ -2567,6 +2567,7 @@ namespace CascadeMenu.Menu.Skins
 
             RectTransform bg = CascadeUI.TopLeft("Bg", _panel, 0f, 0f, W, H);
             _bgImg = CascadeUI.Image(bg, CascadeSprites.Rounded(22), Bg);
+            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(_bgImg, false);
 
             // Sidebar background: one image, square except its outer bottom corner.
             _sideRect = CascadeUI.TopLeft("Side", _panel, 0f, HeaderH, 280f, H - HeaderH);

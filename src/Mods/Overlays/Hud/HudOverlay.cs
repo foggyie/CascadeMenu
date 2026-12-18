@@ -80,6 +80,7 @@ namespace CascadeMenu.Mods.Overlays
             background.type = Image.Type.Sliced;
             background.color = new Color(0.04f, 0.045f, 0.06f, 0.78f);
             background.raycastTarget = false;
+            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(background, true);
 
             // Single text block; no layout components, so it stays cheap.
             RectTransform labelRect = CascadeUI.Rect("Label", _canvasRect);

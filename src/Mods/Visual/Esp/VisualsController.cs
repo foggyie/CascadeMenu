@@ -396,6 +396,12 @@ namespace CascadeMenu.Mods.Visual
             {
                 RestoreAllChams();
             }
+            else if (_chamLookVersion != PlayerChamsEspMod.LookVersion)
+            {
+                // A new look: put everyone back; they're re-chammed with it next frame.
+                _chamLookVersion = PlayerChamsEspMod.LookVersion;
+                RestoreAllChams();
+            }
             else
             {
                 PruneUnchammedRigs();
@@ -912,14 +918,20 @@ namespace CascadeMenu.Mods.Visual
             slot.Marker = null;
         }
 
+        private int _chamLookVersion = -1;
+
         private Material CreateChamMaterial(Color color)
         {
+            // Shader looks (chrome, glass, glow, hologram, wireframe) from the bundle.
+            Material look = CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Create(PlayerChamsEspMod.Look, color, PlayerChamsEspMod.ThroughWalls);
+            if (look != null) return look;
+
             Shader sh = _chamShader ?? _overlayShader;
             var mat = new Material(sh) { color = color };
             mat.renderQueue = 4000;
             mat.SetOverrideTag("RenderType", "Transparent");
 
-            if (mat.HasProperty("_ZTest")) mat.SetFloat("_ZTest", (float)CompareFunction.Always);
+            if (mat.HasProperty("_ZTest")) mat.SetFloat("_ZTest", (float)(PlayerChamsEspMod.ThroughWalls ? CompareFunction.Always : CompareFunction.LessEqual));
             if (mat.HasProperty("_ZTestMode")) mat.SetFloat("_ZTestMode", (float)CompareFunction.Always);
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
             if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)CullMode.Back);
@@ -952,6 +964,10 @@ namespace CascadeMenu.Mods.Visual
                 chamMat = CreateChamMaterial(color);
                 _rigChamMaterials[rig] = chamMat;
                 _ownedChamMaterials.Add(chamMat);
+            }
+            else if (CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Owns(chamMat))
+            {
+                CascadeMenu.Mods.Visual.Shaders.ChamsLooks.SetColor(chamMat, PlayerChamsEspMod.Look, color);
             }
             else
             {

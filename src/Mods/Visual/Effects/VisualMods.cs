@@ -827,10 +827,35 @@ namespace CascadeMenu.Mods.Visual
     {
         internal static float Opacity = 0.42f;
 
+        /// <summary>0 Flat, 1 Chrome, 2 Glass, 3 Glow outline, 4 Hologram, 5 Wireframe.</summary>
+        internal static int Look;
+        internal static bool ThroughWalls = true;
+        /// <summary>Bumped when the look changes, so every player's material is rebuilt.</summary>
+        internal static int LookVersion;
+
+        internal static readonly string[] LookNames =
+        {
+            "Flat color", "Chrome (reflective)", "Glass", "Glow outline (fresnel)", "Hologram", "Wireframe"
+        };
+
         public PlayerChamsEspMod()
         {
             Name = "Player Chams";
             isToggle = true;
+
+            AddSetting(ModSetting.Dropdown("look", "Look",
+                "Flat color, mirror-like chrome, frosted glass, a glowing outline, a scan-line hologram or the mesh's wireframe (the shader looks need Cascade's shader bundle; without it they fall back to flat)",
+                LookNames,
+                () => Look,
+                v => { Look = Mathf.Clamp(v, 0, LookNames.Length - 1); LookVersion++; }));
+            AddSetting(ModSetting.Toggle("walls", "Through walls",
+                "Show chams through walls (off: only where you could see the player anyway)",
+                () => ThroughWalls,
+                v => { ThroughWalls = v; LookVersion++; }));
+            AddSetting(ModSetting.Info("lookstatus", "Shader looks",
+                "Whether the chams shaders loaded from Cascade's shader bundle",
+                () => CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Available ? "Ready" : "Not available: " + CascadeMenu.Mods.Visual.Shaders.PostShaders.Problem,
+                () => !CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Available));
 
             AddSetting(ModSetting.Slider("opacity", "See-through opacity",
                 "Transparency of chams (lower = more see-through)",

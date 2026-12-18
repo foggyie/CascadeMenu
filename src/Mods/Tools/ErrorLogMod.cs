@@ -239,7 +239,9 @@ namespace CascadeMenu.Mods.Tools
 
             RectTransform bg = CascadeUI.Rect("Background", _canvasRect);
             CascadeUI.Stretch(bg);
-            CascadeUI.Panel(bg, new Color(0.035f, 0.04f, 0.05f, 0.86f), 10).raycastTarget = false;
+            Image bgImage = CascadeUI.Panel(bg, new Color(0.035f, 0.04f, 0.05f, 0.86f), 10);
+            bgImage.raycastTarget = false;
+            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(bgImage, true);
             RectTransform edge = CascadeUI.Rect("Edge", _canvasRect);
             CascadeUI.Stretch(edge);
             CascadeUI.Outline(edge, new Color(1f, 0.33f, 0.3f, 0.45f), 10).raycastTarget = false;

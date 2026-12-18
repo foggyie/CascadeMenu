@@ -237,6 +237,7 @@ namespace CascadeMenu.Mods.Core
             RectTransform bg = CascadeUI.Rect("Body", Rect);
             CascadeUI.Stretch(bg);
             Image bodyImage = CascadeUI.Panel(bg, body, radius);
+            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(bodyImage, true);
 
             RectTransform border = CascadeUI.Rect("Border", Rect);
             CascadeUI.Stretch(border);

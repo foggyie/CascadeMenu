@@ -26,6 +26,7 @@ namespace CascadeMenu.UI
             _body = CascadeUI.Rect("Body", _root);
             CascadeUI.Stretch(_body);
             _bodyBgImage = CascadeUI.Panel(_body, Theme.SidebarBg.WithAlpha(0.32f), 12);
+            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(_bodyBgImage, false);
             if (_bodyBgImage != null) _bodyBgImage.raycastTarget = false;
 
             // Custom uploaded PNG/JPG background image loaded in memory with baked rounded corners
