@@ -31,6 +31,13 @@ namespace CascadeMenu.Menu.Skins
         public Func<Texture> Image;   // Image lines
         public Action<float> Drag;    // Image lines: drag to turn
 
+        // Text lines (only when PageLines.InlineText is on): the menu types
+        // into the field itself instead of opening the full view.
+        public Func<string> TextGet;
+        public Action<string> TextSet;
+        public int TextMax = 64;
+        public string Placeholder;
+
         public string ValueText
         {
             get
@@ -77,12 +84,18 @@ namespace CascadeMenu.Menu.Skins
         /// </summary>
         internal static Action<CascadePage> PopOut;
 
+        /// <summary>
+        /// Set by menus that have their own keyboard (Fateful) while they build
+        /// lines: text fields become editable lines instead of a pop-out.
+        /// </summary>
+        internal static bool InlineText;
+
         // More lines than this reads badly in a simple menu.
         private const int TooManyLines = 18;
 
         private static bool IsBig(CascadeRow row)
         {
-            return row is CascadeTextFieldRow || row is CascadeColorWheelRow || row is CascadeSwatchRow ||
+            return (!InlineText && row is CascadeTextFieldRow) || row is CascadeColorWheelRow || row is CascadeSwatchRow ||
                    row is CascadeConsoleRow || row is CascadePortraitRow || row is CascadePreviewRow ||
                    row is CascadeCosmeticRow;
         }
@@ -294,6 +307,18 @@ namespace CascadeMenu.Menu.Skins
                         Label = title, Kind = LineKind.Action,
                         Value = () => player.IsMuted != null && player.IsMuted() ? "MUTED" : "MUTE",
                         Click = player.ToggleMute
+                    });
+                    return;
+
+                case CascadeTextFieldRow field when InlineText:
+                    into.Add(new PageLine
+                    {
+                        Label = title, Kind = LineKind.Action,
+                        Value = () => field.Get != null ? field.Get() ?? string.Empty : string.Empty,
+                        TextGet = () => field.Get != null ? field.Get() ?? string.Empty : string.Empty,
+                        TextSet = field.Set,
+                        TextMax = field.MaxLength,
+                        Placeholder = field.Placeholder
                     });
                     return;
 

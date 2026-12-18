@@ -103,6 +103,8 @@ namespace CascadeMenu.Mods.Core
             Rect.sizeDelta = new Vector2(width, height);
             Rect.localScale = Vector3.one * CanvasScale;
             Rect.localPosition = new Vector3(-0.2f, 0.15f, _distance);
+            // Movable / resizable in the HUD Editor.
+            HudHandle.Attach(Root, name, null, false);
 
             CanvasGroup group = Root.GetComponent<CanvasGroup>();
             group.alpha = 1f;
@@ -235,6 +237,7 @@ namespace CascadeMenu.Mods.Core
             RectTransform bg = CascadeUI.Rect("Body", Rect);
             CascadeUI.Stretch(bg);
             Image bodyImage = CascadeUI.Panel(bg, body, radius);
+            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(bodyImage, true);
 
             RectTransform border = CascadeUI.Rect("Border", Rect);
             CascadeUI.Stretch(border);

@@ -54,12 +54,24 @@ namespace CascadeMenu.UI
 
         internal static void Notify(string title, string message)
         {
+            // On a hand in VR: always the 3D cards, whatever the menu style.
+            if (_instance != null && OnHand) { _instance.Show(title, message); return; }
             // Wave style: [TAG] TEXT pixel lines.
             if (CascadeMenu.Menu.Skins.WaveNotify.Show(title, message)) return;
             // Settings → Dear ImGui → ImGui Notifications.
             if (CascadeMenu.ImGuiMenu.ImGuiBridge.Notify(title, message)) return;
             if (_instance != null) _instance.Show(title, message);
         }
+
+        /// <summary>VR with "On hand" set: cards stack above that hand.</summary>
+        private static bool OnHand
+        {
+            get { return NotifyStyle.Hand != 0 && CascadeMenuBehaviour.IsVrActive() && GorillaTagger.Instance != null; }
+        }
+
+        private bool _handLayout;
+        private const float HandCanvasWidth = 470f;
+        private const float HandCanvasHeight = 420f;
 
         private void LateUpdate()
         {
@@ -68,6 +80,14 @@ namespace CascadeMenu.UI
             if (camera == null) return;
             Canvas canvas = _canvasRect.GetComponent<Canvas>();
             if (canvas != null) canvas.worldCamera = camera;
+
+            if (OnHand && PlaceOnHand(camera)) return;
+            if (_handLayout)
+            {
+                _handLayout = false;
+                _vrLayout = !CascadeMenuBehaviour.IsVrActive(); // force the size below to reapply
+                _lastPlace = -1;
+            }
 
             // The whole canvas sits centered in your view; cards anchor to a spot on it.
             _canvasRect.position = camera.transform.position + camera.transform.forward * 0.8f;
@@ -209,12 +229,50 @@ namespace CascadeMenu.UI
             RefreshPositions();
         }
 
+        /// <summary>
+        /// Holds the cards just above the back of a hand, turned to face you,
+        /// like a smartwatch: the newest card at the bottom, older ones above.
+        /// </summary>
+        private bool PlaceOnHand(Camera camera)
+        {
+            GorillaTagger tagger = GorillaTagger.Instance;
+            Transform hand = NotifyStyle.HandIsLeft ? tagger.leftHandTransform : tagger.rightHandTransform;
+            if (hand == null) return false;
+            if (!_handLayout)
+            {
+                _handLayout = true;
+                _canvasRect.sizeDelta = new Vector2(HandCanvasWidth, HandCanvasHeight);
+                _lastPlace = -1;
+            }
+            float size = MenuAnchor.PlayerScale;
+            Vector3 eye = camera.transform.position;
+            Vector3 up = Vector3.up;
+            // Bottom edge of the stack a little above the hand, nudged toward your eyes.
+            Vector3 toEye = (eye - hand.position);
+            Vector3 toward = toEye.sqrMagnitude > 1e-6f ? toEye.normalized : -camera.transform.forward;
+            Vector3 bottom = hand.position + up * (0.07f * size) + toward * (0.04f * size);
+            float scale = 0.00042f * size;
+            _canvasRect.localScale = Vector3.one * scale;
+            // The canvas pivot is its centre: lift by half its height so the bottom edge sits on the hand.
+            _canvasRect.position = bottom + up * (HandCanvasHeight * 0.5f * scale);
+            Vector3 look = _canvasRect.position - eye;
+            if (look.sqrMagnitude < 1e-6f) look = camera.transform.forward;
+            _canvasRect.rotation = Quaternion.LookRotation(look.normalized, up);
+            if (_lastPlace != -2)
+            {
+                _lastPlace = -2;
+                RefreshPositions();
+            }
+            if (CascadeTheme.Active != null) _theme = CascadeTheme.Active;
+            return true;
+        }
+
         /// <summary>Newest card at the chosen spot, older ones stacked away from the edge.</summary>
         private void RefreshPositions()
         {
-            int column = NotifyStyle.Column;
-            int row = NotifyStyle.Row;
-            Vector2 anchor = NotifyStyle.Anchor;
+            int column = _handLayout ? 1 : NotifyStyle.Column;
+            int row = _handLayout ? 2 : NotifyStyle.Row;
+            Vector2 anchor = _handLayout ? new Vector2(0.5f, 0f) : NotifyStyle.Anchor;
             var pivot = new Vector2(column * 0.5f, row == 2 ? 0f : 1f);
             float x = column == 0 ? Margin : column == 2 ? -Margin : 0f;
             float y = row == 0 ? -Margin : row == 2 ? Margin : 0f;

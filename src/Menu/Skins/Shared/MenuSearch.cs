@@ -75,16 +75,7 @@ namespace CascadeMenu.Menu.Skins
         internal static bool ReadKeyboard(ref string query)
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null) return false;
-            if (!_hooked || _hookedKeyboard != keyboard)
-            {
-                if (_hookedKeyboard != null) _hookedKeyboard.onTextInput -= OnText;
-                keyboard.onTextInput += OnText;
-                _hookedKeyboard = keyboard;
-                _hooked = true;
-                Typed.Length = 0;
-                return false;
-            }
+            if (keyboard == null || !Hook(keyboard)) return false;
 
             string before = query ?? string.Empty;
             string text = Typed.ToString();
@@ -97,6 +88,39 @@ namespace CascadeMenu.Menu.Skins
             if (keyboard.backspaceKey.wasPressedThisFrame) query = Press(query, "DEL");
             if (keyboard.escapeKey.wasPressedThisFrame) query = string.Empty;
             return query != before;
+        }
+
+        /// <summary>
+        /// Free text typing (case and symbols kept) for a text field, up to
+        /// <paramref name="max"/> characters. True when the text changed.
+        /// </summary>
+        internal static bool ReadText(ref string text, int max)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !Hook(keyboard)) return false;
+
+            string before = text ?? string.Empty;
+            var result = new StringBuilder(before);
+            for (int i = 0; i < Typed.Length; i++)
+            {
+                char c = Typed[i];
+                if (!char.IsControl(c) && result.Length < max) result.Append(c);
+            }
+            Typed.Length = 0;
+            if (keyboard.backspaceKey.wasPressedThisFrame && result.Length > 0) result.Length--;
+            text = result.ToString();
+            return text != before;
+        }
+
+        private static bool Hook(Keyboard keyboard)
+        {
+            if (_hooked && _hookedKeyboard == keyboard) return true;
+            if (_hookedKeyboard != null) _hookedKeyboard.onTextInput -= OnText;
+            keyboard.onTextInput += OnText;
+            _hookedKeyboard = keyboard;
+            _hooked = true;
+            Typed.Length = 0;
+            return false;
         }
 
         /// <summary>Throws away typing that happened while no search was showing.</summary>

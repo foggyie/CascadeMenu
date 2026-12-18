@@ -22,6 +22,17 @@ namespace CascadeMenu.Mods.Movement
     ///
     /// When you let go, your arms rest out in front of you (first person, like
     /// a VR player). Works on its own or with Walk Sim.
+    ///
+    /// Always first person: the hands reach out from your head, even when the
+    /// PC screen shows a third-person or spectator camera (the mouse still
+    /// aims at what you see; the hand goes there from your head). Before,
+    /// the arms were placed from that camera, so they ended up behind you.
+    /// Grip keeps holding (on by default): squeeze once to grab an item or
+    /// rope and it stays held when you let go of Q / E; squeeze again to drop.
+    ///
+    /// Xbox controller (Controller Play): hold RB / LB for the right / left
+    /// hand; it reaches where the screen centre points. RT = trigger, LT =
+    /// grip, Y / X = the face buttons, D-pad up / down = reach further / closer.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Movement")]
@@ -34,6 +45,7 @@ namespace CascadeMenu.Mods.Movement
         private bool _armsOut = true;
         private bool _pointPress = true;
         private bool _taps = true;
+        private bool _stickyGrip = true;
 
         private sealed class Hand
         {
@@ -44,6 +56,7 @@ namespace CascadeMenu.Mods.Movement
             public Vector3 Pos;
             public Quaternion Rot = Quaternion.identity;
             public bool Trigger, Grip, Primary, Secondary;
+            public bool GripRawPrev, GripLatched;
             public Collider Touching;
             public bool OnSurface;
             public float NextTap;
@@ -86,6 +99,9 @@ namespace CascadeMenu.Mods.Movement
             AddSetting(ModSetting.Toggle("point", "Press by pointing",
                 "A held hand presses the button, key or screen it touches",
                 () => _pointPress, v => _pointPress = v));
+            AddSetting(ModSetting.Toggle("sticky", "Grip keeps holding",
+                "Squeeze grip once to grab and it stays held (even after you let go of Q / E or the bumper); squeeze again to let go",
+                () => _stickyGrip, v => { _stickyGrip = v; if (!v) { _left.GripLatched = _right.GripLatched = false; } }));
             AddSetting(ModSetting.Toggle("taps", "Hand tap sounds", "Tap sounds when a hand touches a surface (only you hear them)",
                 () => _taps, v => _taps = v));
         }
@@ -97,8 +113,10 @@ namespace CascadeMenu.Mods.Movement
                 Hand hand = side == 0 ? _left : _right;
                 SetTouch(hand, null);
                 hand.Held = false;
+                AimedByPad = false;
                 hand.Weight = 0f;
                 hand.Trigger = hand.Grip = hand.Primary = hand.Secondary = false;
+                hand.GripLatched = hand.GripRawPrev = false;
                 ReleaseDrive(hand);
             }
             PublishInput();
@@ -127,30 +145,48 @@ namespace CascadeMenu.Mods.Movement
             Keyboard keys = ModKit.Keys;
             Mouse mouse = Mouse.current;
             bool menu = CascadeMenuBehaviour.IsMenuOpen;
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera display = CascadeMenuBehaviour.ResolveViewCamera();
             GTPlayer player = GTPlayer.Instance;
-            if (camera == null || player == null) return;
+            if (player == null) return;
+            // First person: everything is measured from your own head.
+            Transform view = player.mainCamera != null ? player.mainCamera.transform
+                : (player.headCollider != null ? player.headCollider.transform : (display != null ? display.transform : null));
+            if (view == null) return;
             float s = Mathf.Max(0.05f, player.scale);
             float dt = Mathf.Clamp(Time.deltaTime, 0.0001f, 0.1f);
 
             bool eHeld = !menu && keys != null && keys.eKey.isPressed;
             bool qHeld = !menu && keys != null && keys.qKey.isPressed;
             float wheel = !menu && mouse != null ? mouse.scroll.ReadValue().y : 0f;
-            Ray ray = AimRay(camera, mouse);
+            Ray ray = AimRay(display, view, mouse);
 
-            UpdateHand(_right, eHeld, mouse, wheel, ray, camera, player, s, dt);
-            UpdateHand(_left, qHeld, mouse, wheel, ray, camera, player, s, dt);
+            // Xbox controller: bumpers hold the hands, aimed at the screen centre.
+            Gamepad pad = GamepadInput.Pad;
+            CascadeMenuBehaviour behaviour = CascadeMenuBehaviour.Instance;
+            bool padFree = pad != null && !menu && (behaviour == null || !behaviour.AnyMenuOpen);
+            bool rbHeld = padFree && pad.rightShoulder.isPressed;
+            bool lbHeld = padFree && pad.leftShoulder.isPressed;
+            float reachRate = padFree ? (pad.dpad.up.isPressed ? 0.8f : 0f) - (pad.dpad.down.isPressed ? 0.8f : 0f) : 0f;
+            Ray padRay = new Ray(view.position, view.forward);
+
+            UpdateHand(_right, eHeld || rbHeld, mouse, wheel, rbHeld && !eHeld ? padRay : ray, view, player, s, dt);
+            UpdateHand(_left, qHeld || lbHeld, mouse, wheel, lbHeld && !qHeld ? padRay : ray, view, player, s, dt);
+            ApplyPad(_right, rbHeld, pad, reachRate, s, dt);
+            ApplyPad(_left, lbHeld, pad, reachRate, s, dt);
+            FinishGrip(_right);
+            FinishGrip(_left);
+            AimedByPad = rbHeld || lbHeld;
             PublishInput();
         }
 
-        private void UpdateHand(Hand hand, bool held, Mouse mouse, float wheel, Ray ray, Camera camera, GTPlayer player, float s, float dt)
+        private void UpdateHand(Hand hand, bool held, Mouse mouse, float wheel, Ray ray, Transform view, GTPlayer player, float s, float dt)
         {
             if (held && !hand.Held) hand.Distance = _startDistance * s;
             hand.Held = held;
 
-            Vector3 head = player.headCollider != null ? player.headCollider.transform.position : camera.transform.position;
+            Vector3 head = player.headCollider != null ? player.headCollider.transform.position : view.position;
             float side = hand.Left ? -1f : 1f;
-            Vector3 shoulder = head + camera.transform.right * (side * 0.18f * s) - camera.transform.up * (0.15f * s);
+            Vector3 shoulder = head + view.right * (side * 0.18f * s) - view.up * (0.15f * s);
 
             if (held)
             {
@@ -174,7 +210,7 @@ namespace CascadeMenu.Mods.Movement
 
                 float k = 1f - Mathf.Exp(-18f * dt);
                 hand.Pos = hand.Weight <= 0.001f ? target : Vector3.Lerp(hand.Pos, target, k);
-                hand.Rot = Quaternion.Slerp(hand.Rot, Quaternion.LookRotation(ray.direction, camera.transform.up), k);
+                hand.Rot = Quaternion.Slerp(hand.Rot, Quaternion.LookRotation(ray.direction, view.up), k);
                 hand.Weight = Mathf.MoveTowards(hand.Weight, 1f, dt * 8f);
 
                 hand.Trigger = mouse != null && mouse.leftButton.isPressed;
@@ -194,9 +230,9 @@ namespace CascadeMenu.Mods.Movement
             if (_armsOut && !WalkSimMod.DrivingHands)
             {
                 // Resting: arms out in front, like a VR player in first person.
-                Vector3 rest = head + camera.transform.forward * (0.38f * s) + camera.transform.right * (side * 0.22f * s)
-                               - camera.transform.up * (0.32f * s);
-                Quaternion restRot = Quaternion.LookRotation(camera.transform.forward, camera.transform.up) *
+                Vector3 rest = head + view.forward * (0.38f * s) + view.right * (side * 0.22f * s)
+                               - view.up * (0.32f * s);
+                Quaternion restRot = Quaternion.LookRotation(view.forward, view.up) *
                                      Quaternion.Euler(20f, side * -10f, 0f);
                 float k = 1f - Mathf.Exp(-12f * dt);
                 hand.Pos = hand.Weight <= 0.001f ? rest : Vector3.Lerp(hand.Pos, rest, k);
@@ -207,6 +243,40 @@ namespace CascadeMenu.Mods.Movement
             {
                 hand.Weight = Mathf.MoveTowards(hand.Weight, 0f, dt * 6f);
             }
+        }
+
+        /// <summary>
+        /// Grip keeps holding: a new squeeze while the hand is out grabs (and the
+        /// grab stays when the hand goes back); the next squeeze lets go.
+        /// </summary>
+        private void FinishGrip(Hand hand)
+        {
+            bool raw = hand.Held && hand.Grip;
+            if (_stickyGrip)
+            {
+                if (raw && !hand.GripRawPrev)
+                {
+                    hand.GripLatched = !hand.GripLatched;
+                    ModKit.Notify("Hand Touch", (hand.Left ? "Left" : "Right") + (hand.GripLatched ? " hand holding: squeeze grip again to let go" : " hand let go"));
+                }
+                hand.Grip = hand.GripLatched;
+            }
+            hand.GripRawPrev = raw;
+        }
+
+        /// <summary>True while a bumper holds a hand out (the overlay shows a crosshair).</summary>
+        internal static bool AimedByPad;
+
+        /// <summary>A pad-held hand: triggers and face buttons, and the D-pad reach.</summary>
+        private void ApplyPad(Hand hand, bool held, Gamepad pad, float reachRate, float s, float dt)
+        {
+            if (!held || pad == null) return;
+            if (Mathf.Abs(reachRate) > 0f)
+                hand.Distance = Mathf.Clamp(hand.Distance + reachRate * s * dt, 0.15f * s, _reach * s);
+            hand.Trigger |= pad.rightTrigger.isPressed;
+            hand.Grip |= pad.leftTrigger.isPressed;
+            hand.Primary |= pad.buttonNorth.isPressed;
+            hand.Secondary |= pad.buttonWest.isPressed;
         }
 
         private static void PublishInput()
@@ -223,11 +293,22 @@ namespace CascadeMenu.Mods.Movement
             SecondaryRight = on && mod._right.Secondary;
         }
 
-        private static Ray AimRay(Camera camera, Mouse mouse)
+        /// <summary>
+        /// The ray a hand reaches along, always from your head. With a free
+        /// cursor it aims at what the mouse points at on screen, even when the
+        /// screen shows a third-person camera.
+        /// </summary>
+        private static Ray AimRay(Camera display, Transform view, Mouse mouse)
         {
-            if (mouse == null || Cursor.lockState == CursorLockMode.Locked)
-                return new Ray(camera.transform.position, camera.transform.forward);
-            return camera.ScreenPointToRay(mouse.position.ReadValue());
+            if (mouse == null || display == null || Cursor.lockState == CursorLockMode.Locked)
+                return new Ray(view.position, view.forward);
+            Ray screen = display.ScreenPointToRay(mouse.position.ReadValue());
+            if ((display.transform.position - view.position).sqrMagnitude < 0.0025f) return screen;
+            RaycastHit hit;
+            Vector3 point = Physics.Raycast(screen, out hit, 60f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                ? hit.point : screen.GetPoint(10f);
+            Vector3 dir = point - view.position;
+            return new Ray(view.position, dir.sqrMagnitude > 0.0001f ? dir.normalized : view.forward);
         }
 
         private static readonly RaycastHit[] Hits = new RaycastHit[24];
@@ -410,6 +491,16 @@ namespace CascadeMenu.Mods.Movement
             return false;
         }
 
+        /// <summary>For the PC Button Clicker: can a hand press this?</summary>
+        internal static bool CanTouch(Collider collider) { return IsTouchable(collider); }
+
+        /// <summary>For the PC Button Clicker: one touch (enter) or release (exit) with a real hand collider.</summary>
+        internal static void TouchOnce(Collider target, bool left, bool enter)
+        {
+            var temp = new Hand { Left = left };
+            Call(temp, target, enter ? EnterMethods : ExitMethods, enter ? "OnTriggerEnter" : "OnTriggerExit");
+        }
+
         private static void SetTouch(Hand hand, Collider target)
         {
             if (hand.Touching == target) return;
@@ -491,6 +582,8 @@ namespace CascadeMenu.Patches
         [HarmonyPostfix]
         private static void Postfix(ControllerInputPoller __instance)
         {
+            // With a remap on, a second write here would undo its swaps.
+            if (VRInputRemapMod.Changing) return;
             HandTouchInput.Apply(__instance);
         }
     }

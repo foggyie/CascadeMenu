@@ -99,6 +99,8 @@ namespace CascadeMenu.Mods.Core
         /// </summary>
         internal static void Initialize(MenuConfig config)
         {
+            Mod.TurnedOff -= SaveTurnedOff;
+            Mod.TurnedOff += SaveTurnedOff;
             _config = config;
             EnsureLoaded();
             ApplyBinds();
@@ -310,12 +312,20 @@ namespace CascadeMenu.Mods.Core
                 if (EnabledEntries.TryGetValue(mod, out ConfigEntry<bool> entry) && !entry.Value)
                     continue;
 
+                // One-shot jobs never start by themselves at launch.
+                if (!mod.RestoreOnLaunch)
+                {
+                    if (entry != null) entry.Value = false;
+                    continue;
+                }
+
                 try
                 {
                     // Clean cycle ensures OnEnable() executes fresh against the live world.
                     mod.SetEnabled(false);
                     mod.SetEnabled(true);
                     mod.SetActive(true);
+                    if (entry != null) entry.Value = mod.Enabled && mod.IsActive;
                 }
                 catch (Exception ex)
                 {
@@ -925,6 +935,14 @@ namespace CascadeMenu.Mods.Core
             {
                 Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" failed to switch: " + exception);
             }
+        }
+
+        private static void SaveTurnedOff(Mod mod)
+        {
+            if (mod == null || !mod.isToggle) return;
+            if (!EnabledEntries.TryGetValue(mod, out ConfigEntry<bool> entry) || !entry.Value) return;
+            entry.Value = false;
+            MarkSettingsDirty(mod);
         }
 
         /// <summary>Rebind target used by the menu for a mod's key row.</summary>

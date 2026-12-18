@@ -271,7 +271,11 @@ namespace CascadeMenu.ImGuiMenu
         {
             bool world = _host.WorldMode;
             if (!world) _vrDockLeft = float.MaxValue;
-            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left)) _rowPress = null; // a new press: the row under it claims it again
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+            {
+                _rowPress = null; // a new press: the row under it claims it again
+                if (ImGui.IsAnyItemHovered()) CascadeMenu.Menu.MenuEvents.RaiseClicked();   // menu sounds
+            }
             ImGuiWindowFlags flags = ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollbar |
                                      ImGuiWindowFlags.NoScrollWithMouse;
             // A skin (Primordial, Astral, Neverlose, Panorama, VGUI, Skeet) draws its own frame instead of the title bar.
@@ -802,21 +806,41 @@ namespace CascadeMenu.ImGuiMenu
             }
         }
 
-        /// <summary>Native ImGui tab bar; scrolls with arrows and has a ▾ list when there are many pages.</summary>
+        /// <summary>
+        /// Native ImGui tab bar, compact: every tab fits on one row (they shrink
+        /// instead of scrolling), and a name too long for its tab rolls slowly
+        /// back and forth instead of being cut off. (No ▾ list: every tab is
+        /// already on screen, and its names would be blank there.)
+        /// </summary>
         private void DrawTabBar()
         {
-            if (!ImGui.BeginTabBar("##pages", ImGuiTabBarFlags.FittingPolicyScroll | ImGuiTabBarFlags.TabListPopupButton))
+            NVec2 pad = ImGui.GetStyle().FramePadding;
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new NVec2(Mathf.Min(pad.X, 6f), Mathf.Min(pad.Y, 3f)));
+            ImGui.PushStyleVar(ImGuiStyleVar.ItemInnerSpacing, new NVec2(2f, ImGui.GetStyle().ItemInnerSpacing.Y));
+            NVec2 barMin = ImGui.GetCursorScreenPos();
+            float barW = ImGui.GetContentRegionAvail().X;
+            if (!ImGui.BeginTabBar("##pages", ImGuiTabBarFlags.FittingPolicyResizeDown))
             {
+                ImGui.PopStyleVar(2);
                 return;
             }
 
+            float padX = ImGui.GetStyle().FramePadding.X;
+            float maxText = ImGui.GetFontSize() * 4.6f;   // longest label shown whole; longer ones roll
             bool forcing = _forceTabFrames > 0;
             for (int i = 0; i < _pages.Count; i++)
             {
                 CascadePage page = _pages[i];
                 if (page.HiddenFromSidebar) continue;
+                string title = Clean(page.Title);
+                float textW = ImGui.CalcTextSize(title).X;
+                ImGui.SetNextItemWidth(Mathf.Min(textW, maxText) + padX * 2f);
                 ImGuiTabItemFlags itemFlags = forcing && Same(page, _tabPage) ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-                if (TabItem(Clean(page.Title) + "###tab" + i, itemFlags))
+                // No visible label: we draw it ourselves so it can roll.
+                bool open = TabItem("###tab" + i, itemFlags);
+                RollingTabLabel(title, textW, padX, i);
+                if (ImGui.IsItemHovered()) Tip(title, page.Subtitle);
+                if (open)
                 {
                     // A click on another tab (not our own programmatic switch).
                     if (!forcing && !Same(page, _tabPage))
@@ -828,7 +852,118 @@ namespace CascadeMenu.ImGuiMenu
                 }
             }
             ImGui.EndTabBar();
+            ImGui.PopStyleVar(2);
             if (_forceTabFrames > 0) _forceTabFrames--;
+
+            // Mouse wheel over the tabs: previous / next tab.
+            int step = WheelStep(barMin, new NVec2(barMin.X + barW, ImGui.GetCursorScreenPos().Y));
+            if (step != 0)
+            {
+                var visible = new List<CascadePage>();
+                foreach (CascadePage page in _pages) if (!page.HiddenFromSidebar) visible.Add(page);
+                int at = visible.FindIndex(page => Same(page, _tabPage));
+                int next = Mathf.Clamp((at < 0 ? 0 : at) + step, 0, visible.Count - 1);
+                if (visible.Count > 0 && next != at)
+                {
+                    _search = string.Empty;
+                    Go(visible[next], true);
+                }
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // Mouse wheel on tab rows
+        // -----------------------------------------------------------------
+        private struct WheelRow
+        {
+            public NVec2 Min, Max;
+            public int Frame;
+        }
+
+        private readonly List<WheelRow> _wheelRows = new List<WheelRow>();
+        private float _tabWheel;
+
+        /// <summary>
+        /// A row of tabs drawn this frame: remembers it (so the page doesn't also
+        /// scroll under the mouse) and returns -1 / +1 when the wheel moves over
+        /// it (up = previous tab). Small trackpad steps add up to one.
+        /// </summary>
+        private int WheelStep(NVec2 min, NVec2 max)
+        {
+            int frame = ImGui.GetFrameCount();
+            if (_wheelRows.Count > 32) _wheelRows.RemoveAll(r => r.Frame < frame - 1);
+            _wheelRows.Add(new WheelRow { Min = min, Max = max, Frame = frame });
+            if (!ImGui.IsMouseHoveringRect(min, max, false) || !ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows)) return 0;
+            float wheel = ImGui.GetIO().MouseWheel;
+            if (Mathf.Abs(wheel) < 0.0001f) return 0;
+            _tabWheel += wheel;
+            if (_tabWheel >= 0.99f) { _tabWheel = 0f; return -1; }
+            if (_tabWheel <= -0.99f) { _tabWheel = 0f; return 1; }
+            return 0;
+        }
+
+        /// <summary>Is the mouse over a tab row drawn last frame? (The page wheel then leaves it alone.)</summary>
+        private bool OverTabRow()
+        {
+            int frame = ImGui.GetFrameCount();
+            _wheelRows.RemoveAll(r => r.Frame < frame - 1);
+            foreach (WheelRow row in _wheelRows)
+                if (ImGui.IsMouseHoveringRect(row.Min, row.Max, false)) return true;
+            return false;
+        }
+
+        /// <summary>Moves a sub-tab choice one step (wheel over its row).</summary>
+        private string StepChoice(string key, List<string> ids, string chosen, int step)
+        {
+            if (step == 0 || ids.Count == 0) return chosen;
+            int at = ids.IndexOf(chosen);
+            int next = Mathf.Clamp((at < 0 ? 0 : at) + step, 0, ids.Count - 1);
+            if (next == at) return chosen;
+            _tabChoice[key] = ids[next];
+            _scrollTop = true;
+            return ids[next];
+        }
+
+        /// <summary>
+        /// Draws a tab's name inside the tab just added. If it doesn't fit it
+        /// rolls: waits, slides to show the end, waits, slides back.
+        /// </summary>
+        private static void RollingTabLabel(string title, float textW, float padX, int index)
+        {
+            NVec2 min = ImGui.GetItemRectMin();
+            NVec2 max = ImGui.GetItemRectMax();
+            float left = min.X + padX;
+            float right = max.X - padX;
+            float room = right - left;
+            if (room <= 2f) return;
+            float y = min.Y + (max.Y - min.Y - ImGui.GetFontSize()) * 0.5f;
+
+            float x = left;
+            float over = textW - room;
+            if (over > 0.5f)
+            {
+                const float speed = 22f;   // pixels per second
+                const float hold = 1.2f;   // pause at each end, seconds
+                float travel = over / speed;
+                float cycle = (hold + travel) * 2f;
+                // Each tab starts at a different point, so they don't all move together.
+                float t = Mathf.Repeat((float)ImGui.GetTime() + index * 0.7f, cycle);
+                float shift;
+                if (t < hold) shift = 0f;
+                else if (t < hold + travel) shift = (t - hold) * speed;
+                else if (t < hold * 2f + travel) shift = over;
+                else shift = over - (t - hold * 2f - travel) * speed;
+                x = left - Mathf.Clamp(shift, 0f, over);
+            }
+            else
+            {
+                x = left + (room - textW) * 0.5f;   // fits: centered
+            }
+
+            ImDrawListPtr draw = ImGui.GetWindowDrawList();
+            draw.PushClipRect(new NVec2(left, min.Y), new NVec2(right, max.Y), true);
+            draw.AddText(new NVec2(x, y), ImGui.GetColorU32(ImGuiCol.Text), title);
+            draw.PopClipRect();
         }
 
         /// <summary>Tab buttons for the Left / Bottom positions.</summary>
@@ -1147,7 +1282,7 @@ namespace CascadeMenu.ImGuiMenu
             if (_scrollTarget < 0f || Mathf.Abs(current - _scrollLastSet) > 0.5f) _scrollTarget = current;
 
             float wheel = io.MouseWheel;
-            if (Mathf.Abs(wheel) > 0.0001f && ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows) && !ImGui.IsAnyItemActive())
+            if (Mathf.Abs(wheel) > 0.0001f && ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows) && !ImGui.IsAnyItemActive() && !OverTabRow())
             {
                 float step = ImGui.GetFontSize() * 5f;
                 _scrollTarget = Mathf.Clamp(_scrollTarget - wheel * step, 0f, max);
@@ -1446,6 +1581,7 @@ namespace CascadeMenu.ImGuiMenu
             string chosen = Choice(key, ids);
             float avail = ImGui.GetContentRegionAvail().X;
             float startX = ImGui.GetCursorPosX();
+            NVec2 rowMin = ImGui.GetCursorScreenPos();
             float x = 0f;
             const float pad = 11f;
             float h = ImGui.GetFrameHeight();
@@ -1507,7 +1643,8 @@ namespace CascadeMenu.ImGuiMenu
             draw.AddLine(new NVec2(line.X, line.Y), new NVec2(line.X + avail, line.Y),
                 ImGuiStyleBuilder.U32(new Color(sep.X, sep.Y, sep.Z, sep.W * 0.6f)), 1f);
             ImGui.Dummy(new NVec2(1f, 3f));
-            return chosen;
+            int step = WheelStep(rowMin, new NVec2(rowMin.X + avail, line.Y + 3f));
+            return StepChoice(key, ids, chosen, step);
         }
 
         /// <summary>Second-level sub-tabs: rounded pills, wrapped onto rows.</summary>
@@ -1516,6 +1653,7 @@ namespace CascadeMenu.ImGuiMenu
             string chosen = Choice(key, ids);
             float avail = ImGui.GetContentRegionAvail().X;
             float startX = ImGui.GetCursorPosX();
+            NVec2 rowMin = ImGui.GetCursorScreenPos();
             float x = 0f;
             NVec2 padding = new NVec2(10f, 3f);
             float h = ImGui.GetFontSize() + padding.Y * 2f;
@@ -1559,7 +1697,9 @@ namespace CascadeMenu.ImGuiMenu
                 x += w + 6f;
             }
             ImGui.PopStyleVar(2);
-            return chosen;
+            NVec2 rowEnd = ImGui.GetItemRectMax();
+            int step = WheelStep(rowMin, new NVec2(rowMin.X + avail, rowEnd.Y));
+            return StepChoice(key, ids, chosen, step);
         }
 
         // -----------------------------------------------------------------

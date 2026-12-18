@@ -12,8 +12,20 @@ using UnityEngine.Rendering.Universal;
 /// </summary>
 public static class CascadePostBuild
 {
-    private const string ShaderPath = "Assets/CascadePost/CascadePost.shader";
+    // Every shader in Assets/CascadePost goes in the one bundle (screen shaders,
+    // chams looks, glass blur, UI glass).
+    private const string ShaderFolder = "Assets/CascadePost";
     private const string BundleName = "cascadepost.bundle";
+
+    private static string[] ShaderAssets()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:Shader", new[] { ShaderFolder });
+        var paths = new string[guids.Length];
+        for (int i = 0; i < guids.Length; i++) paths[i] = AssetDatabase.GUIDToAssetPath(guids[i]);
+        System.Array.Sort(paths, System.StringComparer.Ordinal);
+        Debug.Log("[Cascade] Shaders in the bundle: " + string.Join(", ", paths));
+        return paths;
+    }
 
     [MenuItem("Cascade/Build shader bundle")]
     public static void Build()
@@ -46,7 +58,7 @@ public static class CascadePostBuild
             new AssetBundleBuild
             {
                 assetBundleName = BundleName,
-                assetNames = new[] { ShaderPath }
+                assetNames = ShaderAssets()
             }
         };
 

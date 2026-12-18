@@ -82,6 +82,89 @@ namespace CascadeMenu.Menu.Skins
             Fill(x + w - t, y, t, h, c);
         }
 
+        /// <summary>Blends one colour onto one pixel at the given coverage (0..1).</summary>
+        private void Blend(int px, int py, Color32 c, float coverage)
+        {
+            if (px < 0 || py < 0 || px >= Width || py >= Height || coverage <= 0f) return;
+            float a = (c.a / 255f) * Mathf.Clamp01(coverage);
+            if (a <= 0f) return;
+            int idx = (Height - 1 - py) * Width + px;
+            Color32 d = _pixels[idx];
+            float da = d.a / 255f;
+            float oa = a + da * (1f - a);
+            if (oa <= 0f) return;
+            _pixels[idx] = new Color32(
+                (byte)((c.r * a + d.r * da * (1f - a)) / oa),
+                (byte)((c.g * a + d.g * da * (1f - a)) / oa),
+                (byte)((c.b * a + d.b * da * (1f - a)) / oa),
+                (byte)(oa * 255f));
+        }
+
+        /// <summary>A filled circle with a soft 1px edge, centred on (cx, cy).</summary>
+        internal void FillCircle(float cx, float cy, float r, Color32 c)
+        {
+            if (r <= 0f) return;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - r)), x1 = Mathf.Min(Width, Mathf.CeilToInt(cx + r) + 1);
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - r)), y1 = Mathf.Min(Height, Mathf.CeilToInt(cy + r) + 1);
+            for (int py = y0; py < y1; py++)
+            for (int px = x0; px < x1; px++)
+            {
+                float dx = px + 0.5f - cx, dy = py + 0.5f - cy;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                Blend(px, py, c, r + 0.5f - d);
+            }
+        }
+
+        /// <summary>A rounded rectangle, drawn in one pass so translucent fills don't seam.</summary>
+        internal void FillRound(int x, int y, int w, int h, int radius, Color32 c)
+        {
+            if (w <= 0 || h <= 0) return;
+            radius = Mathf.Clamp(radius, 0, Mathf.Min(w, h) / 2);
+            if (radius <= 0) { Fill(x, y, w, h, c); return; }
+            int x0 = Mathf.Max(0, x), y0 = Mathf.Max(0, y);
+            int x1 = Mathf.Min(Width, x + w), y1 = Mathf.Min(Height, y + h);
+            for (int py = y0; py < y1; py++)
+            for (int px = x0; px < x1; px++)
+            {
+                float fx = px + 0.5f - x, fy = py + 0.5f - y;
+                float dx = Mathf.Max(Mathf.Max(radius - fx, fx - (w - radius)), 0f);
+                float dy = Mathf.Max(Mathf.Max(radius - fy, fy - (h - radius)), 0f);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                Blend(px, py, c, radius + 0.5f - d);
+            }
+        }
+
+        /// <summary>A rounded-rectangle outline of thickness <paramref name="t"/>.</summary>
+        internal void RoundOutline(int x, int y, int w, int h, int radius, int t, Color32 c)
+        {
+            if (w <= 0 || h <= 0 || t <= 0) return;
+            radius = Mathf.Clamp(radius, 0, Mathf.Min(w, h) / 2);
+            int x0 = Mathf.Max(0, x), y0 = Mathf.Max(0, y);
+            int x1 = Mathf.Min(Width, x + w), y1 = Mathf.Min(Height, y + h);
+            for (int py = y0; py < y1; py++)
+            for (int px = x0; px < x1; px++)
+            {
+                float fx = px + 0.5f - x, fy = py + 0.5f - y;
+                float dx = Mathf.Max(Mathf.Max(radius - fx, fx - (w - radius)), 0f);
+                float dy = Mathf.Max(Mathf.Max(radius - fy, fy - (h - radius)), 0f);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float outer = radius + 0.5f - d;              // 1 at edge, fades out
+                float inner = d - (radius - t) + 0.5f;        // only the rim
+                Blend(px, py, c, Mathf.Min(outer, inner));
+            }
+        }
+
+        /// <summary>A top-to-bottom colour gradient filling a rectangle.</summary>
+        internal void VGradient(int x, int y, int w, int h, Color32 top, Color32 bottom)
+        {
+            if (h <= 0) return;
+            for (int row = 0; row < h; row++)
+            {
+                float t = h > 1 ? row / (float)(h - 1) : 0f;
+                Fill(x, y + row, w, 1, Color32.Lerp(top, bottom, t));
+            }
+        }
+
         /// <summary>Width of a text in pixels at this scale.</summary>
         internal static int TextWidth(string text, int scale)
         {

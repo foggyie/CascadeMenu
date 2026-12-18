@@ -71,29 +71,34 @@ namespace CascadeMenu.Mods.Experimental
                 _programProblem = "flybrain.py not found: put its folder path in BepInEx\\plugins\\flybrain.path";
                 return;
             }
+            // The brain is a Python program (flybrain.py). It runs in its own cmd window so you
+            // can see it working, and the window stays open with the error if Python fails.
             string args = "\"" + script + "\" --mode connectome --port " + _port;
-            foreach (string python in new[] { "python", "py" })
+            string line = "title Cascade Fly Brain (Python)"
+                        + " & echo Cascade Fly Brain: running flybrain.py with Python. Keep this window open while it plays."
+                        + " & (where python >nul 2>nul && python " + args + " || py -3 " + args + ")"
+                        + " || (echo. & echo Python failed: install Python 3 and tools\\flybrain\\requirements.txt & pause)";
+            try
             {
-                try
+                _program = Process.Start(new ProcessStartInfo
                 {
-                    _program = Process.Start(new ProcessStartInfo
-                    {
-                        FileName = python,
-                        Arguments = python == "py" ? "-3 " + args : args,
-                        WorkingDirectory = Path.GetDirectoryName(script),
-                        UseShellExecute = true,
-                    });
-                    if (_program != null)
-                    {
-                        _programProblem = null;
-                        ModKit.Notify("Fly Brain", "Starting the real fly brain (loading the connectome takes a few seconds)");
-                        return;
-                    }
-                }
-                catch (Exception exception)
+                    FileName = "cmd.exe",
+                    Arguments = "/s /c \"" + line + "\"",
+                    WorkingDirectory = Path.GetDirectoryName(script),
+                    UseShellExecute = true,
+                });
+                if (_program != null)
                 {
-                    Plugin.Log?.LogDebug("Fly Brain: couldn't start " + python + ": " + exception.Message);
+                    // Closes with the game, even on a crash (else Steam thinks the game is still running).
+                    CascadeMenu.Mods.Util.ChildProcesses.Track(_program);
+                    _programProblem = null;
+                    ModKit.Notify("Fly Brain", "Starting the real fly brain in Python (a cmd window opens; loading takes a few seconds)");
+                    return;
                 }
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogDebug("Fly Brain: couldn't start cmd: " + exception.Message);
             }
             _programProblem = "couldn't start Python: install Python 3 and the packages in tools\\flybrain\\requirements.txt";
         }
@@ -102,6 +107,24 @@ namespace CascadeMenu.Mods.Experimental
         private void StopProgram()
         {
             if (_program == null) return;
+            // Close the cmd window and the Python program inside it (Kill alone would leave Python running).
+            try
+            {
+                if (!_program.HasExited)
+                {
+                    using (Process kill = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "taskkill",
+                        Arguments = "/T /F /PID " + _program.Id,
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                    }))
+                    {
+                        kill?.WaitForExit(2000);
+                    }
+                }
+            }
+            catch { }
             try { if (!_program.HasExited) _program.Kill(); } catch { }
             try { _program.Dispose(); } catch { }
             _program = null;

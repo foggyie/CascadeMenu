@@ -82,10 +82,21 @@ namespace CascadeMenu.Menu
                             config.ImGuiColorMode.Value = 1;
                         }
                     })
-                .Dropdown("Font", "Font of the Cascade skin (other skins bring their own). Segoe UI is smooth and sharp; Pixel is the classic (blocky) Dear ImGui font",
-                    new[] { "Pixel (classic)", "Segoe UI", "Consolas", "Inter", "Bahnschrift", "Tahoma", "Verdana" },
-                    () => config.ImGuiFont.Value,
-                    index => config.ImGuiFont.Value = index)
+                .Dropdown("Font", "The menu's font, in every skin. \"Match the skin\" lets skins like Skeet use their own. Segoe UI is smooth and sharp; Pixel is the classic (blocky) Dear ImGui font",
+                    new[] { "Pixel (classic)", "Segoe UI", "Consolas", "Inter", "Bahnschrift", "Tahoma", "Verdana", "Match the skin" },
+                    () => config.ImGuiFontOverSkin.Value ? Mathf.Clamp(config.ImGuiFont.Value, 0, 6) : 7,
+                    index =>
+                    {
+                        if (index >= 7)
+                        {
+                            config.ImGuiFontOverSkin.Value = false;
+                        }
+                        else
+                        {
+                            config.ImGuiFont.Value = index;
+                            config.ImGuiFontOverSkin.Value = true;
+                        }
+                    })
                 .Slider("Text size", "Size of text and widgets (same as the A- / A+ buttons)",
                     0.7f, 1.8f,
                     () => config.ImGuiScale.Value,
@@ -137,7 +148,7 @@ namespace CascadeMenu.Menu
                         if (index == 3 && CascadeBackgroundManager.CurrentTexture == null)
                             CascadeBackgroundManager.SyncFromConfig(config, true);
                     })
-                .Button("Upload image", "Pick a PNG or JPG from your PC (switches Background to Image)",
+                .Button("Upload image", "Pick a PNG or JPG from your PC (switches Background to Image). Note: the file dialog opens through PowerShell",
                     "Browse...", () =>
                     {
                         config.ImGuiBackground.Value = 3;
@@ -559,6 +570,10 @@ namespace CascadeMenu.Menu
                     NotifyStyle.Places,
                     () => NotifyStyle.Place,
                     index => config.NotifyPlace.Value = Mathf.Clamp(index, 0, 8))
+                .Dropdown("On hand (VR)", "In VR, pop notifications up just above a hand (like a watch) instead of in front of your face",
+                    NotifyStyle.Hands,
+                    () => NotifyStyle.Hand,
+                    index => config.NotifyHand.Value = Mathf.Clamp(index, 0, 3))
                 .Dropdown("Style", "Card, one-line Compact, Minimal with an accent bar, or see-through Glass",
                     NotifyStyle.Looks,
                     () => NotifyStyle.Look,
@@ -896,13 +911,13 @@ namespace CascadeMenu.Menu
                             menu.ShowToast("BepInEx.cfg", "Console disabled - restart to apply.");
                         }
                     })
-                .Button("Restart with console", "Enables the console, quits and relaunches through Steam", "Restart",
+                .Button("Restart with console", "Enables the console, quits and relaunches through Steam. Note: a hidden PowerShell command starts Steam again", "Restart",
                     () => menu.ShowConfirm(
                         "Restart with console",
                         "Gorilla Tag will close and relaunch through Steam in about 6 seconds with the BepInEx console visible.",
                         "Restart now",
                         () => Restart(menu, true)), false)
-                .Button("Restart game", "Quit and relaunch through Steam", "Restart",
+                .Button("Restart game", "Quit and relaunch through Steam. Note: a hidden PowerShell command starts Steam again", "Restart",
                     () => menu.ShowConfirm(
                         "Restart game",
                         "Gorilla Tag will close and relaunch through Steam in about 6 seconds.",
@@ -979,8 +994,8 @@ namespace CascadeMenu.Menu
                 .Toggle("Main HUD", "The info box in the top-left of your view (Cascade version, name, FPS, active mods)",
                     () => config.HudEnabled.Value,
                     value => config.HudEnabled.Value = value)
-                .Dropdown("Menu style", "Use ONE menu: Cascade Window, Glass Handheld, or Dear ImGui. The menu button closes whatever is open",
-                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave" },
+                .Dropdown("Menu style", "Use ONE menu: Cascade Window, Glass Handheld, Dear ImGui, Wave or Fateful. The menu button closes whatever is open",
+                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit" },
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index));
 
@@ -1050,6 +1065,7 @@ namespace CascadeMenu.Menu
             bool styleWindow = menuStyle == 0;   // Cascade Window (macOS)
             bool styleHandheld = menuStyle == 1; // Glass Handheld
             bool styleImGui = menuStyle == 2;    // Dear ImGui
+            bool styleFateful = menuStyle == 4;  // Fateful
 
             // 1. General (Save, Window & World Placement)
             var general = settings.Section("General", "Auto-save, window controls, and world-space placement")
@@ -1116,8 +1132,8 @@ namespace CascadeMenu.Menu
 
             // 2. Appearance (Style, Scale, Sliders, RGB Rainbow)
             var appearance = settings.Section("Appearance", "Menu layout, UI scale, big sliders, animations and RGB mode")
-                .Dropdown("Menu style", "Cascade Window, Glass Handheld, or Dear ImGui (screen on PC, world panel in VR)",
-                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave" },
+                .Dropdown("Menu style", "Cascade Window, Glass Handheld, Dear ImGui, Wave or Fateful (screen on PC, world panel in VR)",
+                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit" },
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index))
                 .Dropdown("Mod order", "How mods are listed on every tab",
@@ -1128,7 +1144,7 @@ namespace CascadeMenu.Menu
                         config.ModOrder.Value = index;
                         menu.QueueRebuild();
                     })
-                .Toggle("Simple tabs", "Every menu (macOS, Dear ImGui, Handheld, Wave) shows the same 7 tabs: Movement, Visual, Fun, Client, Room, Player, Settings. Everything else becomes a sub-tab inside them",
+                .Toggle("Simple tabs", "Every menu (macOS, Dear ImGui, Handheld, Wave, Fateful) shows the same 11 tabs: Movement, Visual, World, Fun, Client, Room, Enabled, Player, Settings, Mothership and Experimental. Everything else becomes a sub-tab inside them",
                     () => config.SimpleTabs.Value,
                     value =>
                     {
@@ -1187,6 +1203,23 @@ namespace CascadeMenu.Menu
                         })
                     .Button("Collapse sidebar", "Toggle the left navigation rail (expands content area)",
                         "Toggle", menu.ToggleSidebar, false);
+            }
+            if (styleFateful)
+            {
+                appearance
+                    .Dropdown("Fateful accent", "Accent colour of the Fateful menu (selected tab, switches and buttons)",
+                        FatefulPalette.PresetNames,
+                        () => config.FatefulAccent.Value,
+                        index => config.FatefulAccent.Value = Mathf.Clamp(index, 0, FatefulPalette.Presets.Length - 1))
+                    .Dropdown("Fateful pointer hand", "Controller that points and clicks on the Fateful menu in VR",
+                        new[] { "Left", "Right" },
+                        () => config.FatefulPointer.Value,
+                        index => config.FatefulPointer.Value = Mathf.Clamp(index, 0, 1))
+                    .Slider("Fateful size", "Width of the Fateful menu in VR (meters)",
+                        0.4f, 1.8f,
+                        () => config.FatefulSize.Value,
+                        value => config.FatefulSize.Value = value,
+                        value => value.ToString("0.00") + " m");
             }
 
             // Fonts: the menu, and nametags + ESP text.

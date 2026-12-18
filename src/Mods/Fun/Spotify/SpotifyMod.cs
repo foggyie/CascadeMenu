@@ -4,7 +4,6 @@ using System.IO;
 using System.Text;
 using BepInEx;
 using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
 using UnityEngine;
 
 namespace CascadeMenu.Mods.Fun
@@ -36,6 +35,9 @@ namespace CascadeMenu.Mods.Fun
             isToggle = true;
             Instance = this;
 
+            AddSetting(ModSetting.Info("external", "Uses outside program",
+                "Note: reads Windows' media controls through a hidden PowerShell helper (runs while this is on, closes when it's off). Nothing is sent online",
+                () => "PowerShell (hidden)"));
             AddSetting(ModSetting.Info("now", "Now playing", "The song your PC is playing", () => NowPlaying));
             AddSetting(ModSetting.Button("toggle", "Play / Pause", "Pause or resume what is playing", "Play/Pause", () => Send("toggle")));
             AddSetting(ModSetting.Button("prev", "Previous", "Back to the previous track", "◀◀", () => Send("prev")));
@@ -79,6 +81,8 @@ namespace CascadeMenu.Mods.Fun
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 });
+                // Closes with the game, even on a crash (else Steam thinks the game is still running).
+                CascadeMenu.Mods.Util.ChildProcesses.Track(_helper);
             }
             catch (Exception e)
             {
@@ -198,34 +202,5 @@ while ($true) {
   Start-Sleep -Milliseconds 500
 }
 ";
-    }
-
-    /// <summary>Shows the current song on the game HUD. Needs Spotify / Now Playing on.</summary>
-    [PluginToggleable]
-    [ModCategory("Overlays")]
-    public sealed class NowPlayingOverlay : OverlayMod
-    {
-        public NowPlayingOverlay()
-        {
-            Name = "Now Playing";
-            DefaultAnchor = HudAnchor.BottomCenter;
-            DefaultSlot = 0;
-            Design = HudDesign.TerminalWindow;
-            BadgeTitle = "NOW PLAYING";
-            AccentColor = new Color(0.11f, 0.85f, 0.44f, 1f);
-            CardWidth = 360f;
-            CardHeight = 96f;
-            FontSize = 18f;
-            SortingOrder = 236;
-            AutoSize = true;
-            RefreshInterval = 0.5f;
-        }
-
-        protected override string Build()
-        {
-            if (SpotifyMod.Instance == null || !SpotifyMod.Instance.Enabled)
-                return "<color=#647082>turn on Spotify / Now Playing (Fun tab)</color>";
-            return SpotifyMod.NowPlaying;
-        }
     }
 }

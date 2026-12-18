@@ -17,6 +17,24 @@ namespace CascadeMenu.Menu
             "Top left", "Top", "Top right", "Left", "Center", "Right", "Bottom left", "Bottom", "Bottom right"
         };
 
+        internal static readonly string[] Hands = { "Off (in front of you)", "Pointer hand", "Left hand", "Right hand" };
+
+        /// <summary>VR: 0 off, 1 pointer hand, 2 left, 3 right.</summary>
+        internal static int Hand { get { return Config != null ? Mathf.Clamp(Config.NotifyHand.Value, 0, 3) : 0; } }
+
+        /// <summary>The hand notifications sit on (true = left), when Hand is on.</summary>
+        internal static bool HandIsLeft
+        {
+            get
+            {
+                int h = Hand;
+                if (h == 2) return true;
+                if (h == 3) return false;
+                // Pointer hand: the one that doesn't open the menu.
+                return Config != null && Config.MenuHand.Value == 1;
+            }
+        }
+
         internal static readonly string[] Looks = { "Card", "Compact (one line)", "Minimal (accent bar)", "Glass" };
         internal static readonly string[] Sizes = { "Small", "Medium", "Large" };
         internal static readonly string[] Animations = { "Slide", "Fade", "Pop" };

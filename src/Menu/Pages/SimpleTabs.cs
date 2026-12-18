@@ -7,8 +7,9 @@ namespace CascadeMenu.Menu
 {
     /// <summary>
     /// Simple tabs (Settings → Appearance → Simple tabs, on by default): every
-    /// menu style shows the same main tabs — Movement, Visual, World, Fun, Client,
-    /// Room, Enabled, Player, Settings, Mothership, Experimental — and the old pages become sub-tabs inside them.
+    /// menu style shows the same nine main tabs — Movement, Visual, World,
+    /// Player, Room, Fun, Tools, Enabled, Settings — and the old pages become
+    /// sub-tabs inside them (Mothership and Experimental live under Tools).
     /// The old pages stay in the list (hidden) so links to them keep working.
     /// </summary>
     internal static class SimpleTabs
@@ -51,16 +52,9 @@ namespace CascadeMenu.Menu
             },
             new Tab
             {
-                Name = "Fun", Subtitle = "Toys, games and props", Icon = CascadeIcon.Sparkle,
-                Pages = new[] { "Fun", "Snake", "PropForge" },
-                Categories = new[] { "Fun", "Snake" }
-            },
-            new Tab
-            {
-                Name = "Client", Subtitle = "Tools, performance and the PC side", Icon = CascadeIcon.Wrench,
-                Pages = new[] { "Tools", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console" },
-                Categories = new[] { "Tools", "Desktop", "Performance" },
-                Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" }
+                Name = "Player", Subtitle = "You, your game and your cosmetics", Icon = CascadeIcon.Gamepad,
+                Pages = new[] { "Player", "Game", "Cosmetics", "Shop", "New Cosmetics" },
+                Categories = new[] { "Player", "Game" }
             },
             new Tab
             {
@@ -71,6 +65,19 @@ namespace CascadeMenu.Menu
             },
             new Tab
             {
+                Name = "Fun", Subtitle = "Toys, games and props", Icon = CascadeIcon.Sparkle,
+                Pages = new[] { "Fun", "Snake", "PropForge" },
+                Categories = new[] { "Fun", "Snake" }
+            },
+            new Tab
+            {
+                Name = "Tools", Subtitle = "Tools, performance, debug, account and experiments", Icon = CascadeIcon.Wrench,
+                Pages = new[] { "Tools", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console", "Mothership", "Experimental" },
+                Categories = new[] { "Tools", "Desktop", "Performance", "Experimental" },
+                Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" }
+            },
+            new Tab
+            {
                 Name = "Enabled", Subtitle = "Every mod that is on right now", Icon = CascadeIcon.Check,
                 Pages = new[] { EnabledModsPage.Title },
                 Categories = new string[0],
@@ -78,27 +85,9 @@ namespace CascadeMenu.Menu
             },
             new Tab
             {
-                Name = "Player", Subtitle = "You, your game and your cosmetics", Icon = CascadeIcon.Gamepad,
-                Pages = new[] { "Player", "Game", "Cosmetics", "Shop", "New Cosmetics" },
-                Categories = new[] { "Player", "Game" }
-            },
-            new Tab
-            {
                 Name = "Settings", Subtitle = "Menu settings, themes and more", Icon = CascadeIcon.Gear,
                 Pages = new[] { "Settings", "Home", "Themes", "Notifications", "About", "Controls" },
                 Categories = new string[0]
-            },
-            new Tab
-            {
-                Name = "Mothership", Subtitle = "Gorilla Tag's own account backend", Icon = CascadeIcon.Cube,
-                Pages = new[] { "Mothership" },
-                Categories = new string[0]
-            },
-            new Tab
-            {
-                Name = "Experimental", Subtitle = "Odd experiments (private lobbies only)", Icon = CascadeIcon.Bolt,
-                Pages = new[] { "Experimental" },
-                Categories = new[] { "Experimental" }
             },
         };
 

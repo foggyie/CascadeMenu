@@ -339,6 +339,7 @@ namespace CascadeMenu.ImGuiMenu
                 if (_kbRenderer != null) _kbRenderer.ShareFontFrom(_renderer);
             }
 
+            PadNav.ImGuiOpen = false;
             if (_open) MenuFrame();
             OverlayFrame();
         }
@@ -391,6 +392,8 @@ namespace CascadeMenu.ImGuiMenu
             }
             else FeedScreenInput(io, height);
             FeedKeyboard(io);
+            PadNav.ImGuiOpen = !world;
+            FeedGamepad(io, !world && PadNav.ImGuiGamepad);
 
             ImGui.NewFrame();
             try
@@ -770,8 +773,9 @@ namespace CascadeMenu.ImGuiMenu
         private int EffectiveFont()
         {
             if (_config == null) return 1;
+            // The Font setting wins when you picked one; "Match the skin" lets the skin choose.
             ImGuiSkin skin = ImGuiSkin.For(_config);
-            if (skin != null) return skin.Font;
+            if (skin != null && !_config.ImGuiFontOverSkin.Value) return skin.Font;
             return Mathf.Clamp(_config.ImGuiFont.Value, 0, 6);
         }
 
@@ -1295,6 +1299,81 @@ namespace CascadeMenu.ImGuiMenu
             new KeyValuePair<Key, ImGuiKey>(Key.Z, ImGuiKey.Z),
             new KeyValuePair<Key, ImGuiKey>(Key.Y, ImGuiKey.Y)
         };
+
+        private bool _padFed;
+
+        /// <summary>
+        /// Console-style control for the Dear ImGui skins: with Controller Play's
+        /// highlight mode on, ImGui's own gamepad navigation moves its focus box
+        /// (D-pad / left stick), the confirm button presses and the cancel
+        /// button backs out. Confirm/cancel follow the pad family (Nintendo A
+        /// is on the right).
+        /// </summary>
+        private void FeedGamepad(ImGuiIOPtr io, bool on)
+        {
+            Gamepad pad = on ? CascadeMenu.Mods.Movement.GamepadInput.Pad : null;
+            if (pad == null)
+            {
+                if (_padFed)
+                {
+                    io.ConfigFlags &= ~ImGuiConfigFlags.NavEnableGamepad;
+                    io.BackendFlags &= ~ImGuiBackendFlags.HasGamepad;
+                    for (int i = 0; i < PadKeys.Length; i++) io.AddKeyAnalogEvent(PadKeys[i], false, 0f);
+                    _padFed = false;
+                }
+                return;
+            }
+            _padFed = true;
+            io.ConfigFlags |= ImGuiConfigFlags.NavEnableGamepad;
+            io.BackendFlags |= ImGuiBackendFlags.HasGamepad;
+
+            var confirm = CascadeMenu.Mods.Movement.GamepadInput.Confirm(pad);
+            var cancel = CascadeMenu.Mods.Movement.GamepadInput.Cancel(pad);
+            // The two face buttons that are neither confirm nor cancel.
+            var other1 = pad.buttonWest;
+            var other2 = pad.buttonNorth;
+            Vector2 ls = pad.leftStick.ReadValue();
+            const float dz = 0.35f;
+
+            PadKey(io, ImGuiKey.GamepadFaceDown, confirm != null && confirm.isPressed);
+            PadKey(io, ImGuiKey.GamepadFaceRight, cancel != null && cancel.isPressed);
+            PadKey(io, ImGuiKey.GamepadFaceLeft, other1.isPressed);
+            PadKey(io, ImGuiKey.GamepadFaceUp, other2.isPressed);
+            PadKey(io, ImGuiKey.GamepadDpadUp, pad.dpad.up.isPressed);
+            PadKey(io, ImGuiKey.GamepadDpadDown, pad.dpad.down.isPressed);
+            PadKey(io, ImGuiKey.GamepadDpadLeft, pad.dpad.left.isPressed);
+            PadKey(io, ImGuiKey.GamepadDpadRight, pad.dpad.right.isPressed);
+            PadKey(io, ImGuiKey.GamepadL1, pad.leftShoulder.isPressed);
+            PadKey(io, ImGuiKey.GamepadR1, pad.rightShoulder.isPressed);
+            PadKey(io, ImGuiKey.GamepadStart, pad.startButton.isPressed);
+            PadKey(io, ImGuiKey.GamepadBack, pad.selectButton.isPressed);
+            PadAnalog(io, ImGuiKey.GamepadL2, pad.leftTrigger.ReadValue());
+            PadAnalog(io, ImGuiKey.GamepadR2, pad.rightTrigger.ReadValue());
+            PadAnalog(io, ImGuiKey.GamepadLStickLeft, -ls.x, dz);
+            PadAnalog(io, ImGuiKey.GamepadLStickRight, ls.x, dz);
+            PadAnalog(io, ImGuiKey.GamepadLStickUp, ls.y, dz);
+            PadAnalog(io, ImGuiKey.GamepadLStickDown, -ls.y, dz);
+        }
+
+        private static readonly ImGuiKey[] PadKeys =
+        {
+            ImGuiKey.GamepadFaceDown, ImGuiKey.GamepadFaceRight, ImGuiKey.GamepadFaceLeft, ImGuiKey.GamepadFaceUp,
+            ImGuiKey.GamepadDpadUp, ImGuiKey.GamepadDpadDown, ImGuiKey.GamepadDpadLeft, ImGuiKey.GamepadDpadRight,
+            ImGuiKey.GamepadL1, ImGuiKey.GamepadR1, ImGuiKey.GamepadL2, ImGuiKey.GamepadR2,
+            ImGuiKey.GamepadStart, ImGuiKey.GamepadBack,
+            ImGuiKey.GamepadLStickLeft, ImGuiKey.GamepadLStickRight, ImGuiKey.GamepadLStickUp, ImGuiKey.GamepadLStickDown
+        };
+
+        private static void PadKey(ImGuiIOPtr io, ImGuiKey key, bool down)
+        {
+            io.AddKeyAnalogEvent(key, down, down ? 1f : 0f);
+        }
+
+        private static void PadAnalog(ImGuiIOPtr io, ImGuiKey key, float v, float deadZone = 0.1f)
+        {
+            float a = v <= deadZone ? 0f : Mathf.Clamp01((v - deadZone) / (1f - deadZone));
+            io.AddKeyAnalogEvent(key, a > 0.1f, a);
+        }
 
         private void FeedKeyboard(ImGuiIOPtr io)
         {

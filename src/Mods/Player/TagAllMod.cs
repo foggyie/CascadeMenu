@@ -23,15 +23,19 @@ namespace CascadeMenu.Mods.Player
         private static readonly FieldInfo IsCurrentlyTag =
             HarmonyLib.AccessTools.Field(typeof(GorillaTagManager), "isCurrentlyTag");
 
-        private float _wait = 0.3f;
-        private float _between = 0.15f;
+        // Fast by default: the host only needs one network update of us next
+        // to them, and the tag is re-sent until it lands (or times out).
+        private float _wait = 0.12f;
+        private float _between = 0f;
+        private const float ResendEvery = 0.06f;
+        private const float GiveUpAfter = 0.45f;
         private bool _returnBack = true;
 
         private readonly Queue<NetPlayer> _queue = new Queue<NetPlayer>();
         private NetPlayer _player;
         private VRRig _rig;
         private Vector3 _home;
-        private float _tagAt, _nextAt;
+        private float _tagAt, _nextAt, _giveUpAt;
         private bool _tagged;
         private bool _stop;
         private int _done;
@@ -42,13 +46,16 @@ namespace CascadeMenu.Mods.Player
             isToggle = true;
 
             AddSetting(ModSetting.Slider("wait", "Wait before tag", "How long to stand next to each player first (so the game sees you there)",
-                0.15f, 0.8f, () => _wait, v => _wait = v, v => v.ToString("0.00") + " s"));
+                0.05f, 0.8f, () => _wait, v => _wait = v, v => v.ToString("0.00") + " s"));
             AddSetting(ModSetting.Slider("between", "Pause between players", "Extra time after each tag",
                 0f, 1f, () => _between, v => _between = v, v => v.ToString("0.00") + " s"));
             AddSetting(ModSetting.Toggle("back", "Teleport back", "Return to where you were when it finishes",
                 () => _returnBack, v => _returnBack = v));
             AddSetting(ModSetting.Info("state", "Progress", "What Tag All is doing", Describe));
         }
+
+        // A finished (or interrupted) job: never resume it at the next launch.
+        public override bool RestoreOnLaunch => false;
 
         public override void OnEnable()
         {
@@ -126,24 +133,24 @@ namespace CascadeMenu.Mods.Player
             }
 
             // Stay next to them while they move.
-            if (!_tagged && VRRig.LocalRig != null &&
+            if (VRRig.LocalRig != null &&
                 Vector3.Distance(VRRig.LocalRig.transform.position, _rig.transform.position) > 2.2f)
             {
                 SafeTeleport.Go(SafeTeleport.NextTo(_rig, SafeTeleport.Here, 1f), false);
             }
 
-            if (!_tagged && Time.unscaledTime >= _tagAt)
+            // Report the tag, and keep re-sending it every few frames until the
+            // game shows them tagged (handled above) or we give up on them.
+            if (Time.unscaledTime >= _tagAt)
             {
+                if (!_tagged) _giveUpAt = Time.unscaledTime + GiveUpAfter;
                 _tagged = true;
                 try { GorillaGameModes.GameMode.ReportTag(_player); }
                 catch (System.Exception exception) { Debug.LogWarning("[Cascade] Tag All: " + exception.Message); }
-                // Give the host a moment to accept it, then move on either way.
-                _tagAt = Time.unscaledTime + 0.25f;
-                return;
+                _tagAt = Time.unscaledTime + ResendEvery;
             }
-            if (_tagged && Time.unscaledTime >= _tagAt)
+            if (_tagged && Time.unscaledTime >= _giveUpAt)
             {
-                _done++;
                 _player = null;
                 _nextAt = Time.unscaledTime + _between;
             }

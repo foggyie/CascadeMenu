@@ -45,12 +45,12 @@ namespace CascadeMenu.Mods.Core
             Put("Movement", "Hoverboard", null, "HoverboardMod");
             Put("Movement", "Flight", "Fly", "JoystickFly", "WASDFly", "JumpJetMod", "RocketBootsMod");
             Put("Movement", "Flight", "Glide", "GlideMod", "FeatherFallMod");
-            Put("Movement", "PC Controls", null, "WalkSimMod", "HandTouchMod");
+            Put("Movement", "PC Controls", null, "ControllerPlayMod", "VRSimMod", "WalkSimMod", "HandTouchMod", "VRInputRemapMod");
 
             // ---- Visual -----------------------------------------------------
             Put("Visual", "ESP", "Players",
                 "PlayerChamsEspMod", "PlayerTracerEspMod", "PlayerBoxEspMod", "PlayerMarkerEspMod",
-                "PlayerSkeletonEspMod", "BodyEstimationMod", "OutlineEspMod");
+                "PlayerSkeletonEspMod", "BodyEstimationMod", "OutlineEspMod", "CsgoEspMod");
             Put("Visual", "ESP", "Radar & Tags",
                 "GhostRadarOverlay", "PulseRadarMod", "CosmeticTagsEspMod", "PersonalSpaceMod");
             Put("Visual", "Camera", null,
@@ -61,7 +61,8 @@ namespace CascadeMenu.Mods.Core
             Put("Visual", "Effects", null,
                 "StarfieldMod", "TapRipplesMod", "CyberAuraRingsMod", "NeonHandTrailsMod",
                 "VoiceAudioVisualizerMod", "LyricsPlusMod");
-            Put("Visual", "Map Look", null, "HideVimMod", "RemoveGumdropsMod", "CustomBoardMod");
+            Put("Visual", "Map Look", null, "HideVimMod", "RemoveGumdropsMod", "CustomBoardMod", "TextureRandomizerMod");
+            Put("Visual", "Interface", null, "GlassUiMod");
 
             // ---- World (its own main tab) ---------------------------------
             // Each group here is one of the World page's own tabs, so the
@@ -89,6 +90,7 @@ namespace CascadeMenu.Mods.Core
             Put("Fun", "Games", null, "SpeedrunGhostMod", "BouncyGorillaMod");
             Put("Fun", "Projectiles", null, "ProjectileSpray", "ChangeProjectileType", "SnowballColorMod");
             Put("Fun", "Media & Mirror", null, "MediaPlayerMod", "SpotifyMod", "MirrorHdMod");
+            Put("Fun", "Sounds", null, "CustomMenuSoundsMod", "CustomHandTapsMod");
 
             // ---- Player -------------------------------------------------------
             Put("Player", "You", null, "CosmeticSpoofMod", "GhostMod", "InvisibleMod", "NameChangerMod", "StatSpooferMod", "CustomPropertyMod");
@@ -96,8 +98,10 @@ namespace CascadeMenu.Mods.Core
                 "TeleportGunEnhanced", "TeleportToPositionMod", "SavedSpotsMod", "TeleportToNearestMod", "TeleportToRandomMod", "TeleportCycleMod", "FollowPlayerMod");
             Put("Player", "Tag", null, "TagGunMod");
             Put("Player", "Tag", null, "TagAllMod");
-            Put("Player", "Room", null, "JoinRoomByCodeMod", "RoomSizeMod");
-            Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod", "AntiVoiceCrashMod");
+            Put("Player", "Rig", null, "SmoothRigMod", "SnappyRigMod");
+            Put("Player", "Room", null, "CreateRoomMod", "JoinRoomByCodeMod", "RoomSizeMod");
+            Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod");
+            Put("Player", "Safety", null, "AntiCrashMod", "AntiVoiceCrashMod", "TagGuardMod");
 
             // ---- Overlays -----------------------------------------------------
             Put("Overlays", "Motion", null,
@@ -113,6 +117,7 @@ namespace CascadeMenu.Mods.Core
                 "BananaMailReadAllMod", "CustomPropsOverlay");
             Put("Overlays", "Performance", null, "TooMuchInfoOverlay", "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
             Put("Overlays", "Input", null, "InputMonitorOverlay", "InputVisualizerMod", "KeybindOverlay", "ActiveModsOverlay");
+            Put("Overlays", "Layout", null, "HudEditorMod");
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
             // ---- Tools --------------------------------------------------------
@@ -120,6 +125,7 @@ namespace CascadeMenu.Mods.Core
             Put("Tools", "Inspect", null,
                 "RulerMod", "LookDistanceMod", "ObjectInfoMod", "ObjectTogglerMod", "RestoreDisabledObjectsMod", "BeaconMod");
             Put("Tools", "Copy", null, "RoomCodeCopyMod", "PlayerListCopyMod", "LocalIdCopyMod", "PositionCopyMod", "RoomPropsCopyMod");
+            Put("Tools", "Debug", null, "ErrorLogMod");
             Put("Tools", "PC & Capture", null,
                 "Screenshot", "CursorFreeMod", "FullscreenToggleMod", "HandFlashlightMod", "HighQualityMicMod");
 

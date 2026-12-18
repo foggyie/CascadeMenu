@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using CascadeMenu.Mods.Util;
 
 namespace CascadeMenu.Mods.PhotonBots
 {
@@ -409,6 +410,21 @@ namespace CascadeMenu.Mods.PhotonBots
                 "--nick", string.IsNullOrWhiteSpace(Nick) ? "PBOT{RAND(3)}" : Nick,
                 "--move", Mode,
             };
+
+            // Always use the build the game is running now. The engine's config.json
+            // has a build number too, but it goes stale after every Gorilla Tag
+            // update and bots on an old AppVersion cannot see the player's room.
+            string gameVersion = GameApi.GameAppVersion;
+            if (gameVersion.Length > 0)
+            {
+                args.Add("--app-version");
+                args.Add(gameVersion + "_" + Photon.Pun.PhotonNetwork.PunVersion);
+                args.Add("--voice-version");
+                args.Add(gameVersion);
+                args.Add("--auth-version");
+                args.Add(gameVersion);
+            }
+
             string me = MyName;
             if (me.Length > 0)
             {

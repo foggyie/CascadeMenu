@@ -185,9 +185,10 @@ namespace CascadeMenu.ImGuiMenu
                         ImGui.TextUnformatted(Clean(dropdown.Title));
                         Tip(dropdown.Title, dropdown.Subtitle);
                         ImGui.SetNextItemWidth(Mathf.Max(60f, ImGui.GetContentRegionAvail().X - 12f * PScale));
-                        bool open = ImGui.BeginCombo("##pd", preview);
-                        ImGui.Unindent(indent);
-                        if (open)
+                        // While the combo is open its popup is ImGui's current window, so
+                        // the indent comes off only after EndCombo: unindenting in between
+                        // shifted the popup's items left and clipped their first letters.
+                        if (ImGui.BeginCombo("##pd", preview))
                         {
                             for (int i = 0; i < dropdown.Options.Length; i++)
                             {
@@ -200,6 +201,7 @@ namespace CascadeMenu.ImGuiMenu
                             }
                             ImGui.EndCombo();
                         }
+                        ImGui.Unindent(indent);
                         return true;
                     }
                     else

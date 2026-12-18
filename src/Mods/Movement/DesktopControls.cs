@@ -17,6 +17,10 @@ namespace CascadeMenu.Mods.Movement
     ///
     /// Input is ignored while you type in the menu, so writing text does not
     /// walk you around.
+    ///
+    /// Xbox controller (while Controller Play is on): left stick moves, click
+    /// it to run, A jumps (and flies up), B flies down, right stick looks.
+    /// While a menu is open the pad drives the menu instead.
     /// </summary>
     internal static class DesktopControls
     {
@@ -25,6 +29,38 @@ namespace CascadeMenu.Mods.Movement
         private static bool _baseTaken;
         private static Quaternion _baseRotation;
         private static Camera _camera;
+        private static Vector2 _padLook;      // smoothed right-stick look (deg/s)
+        private static bool _padSprint;       // L3 latches run until the stick is let go
+
+        /// <summary>
+        /// Natural head motion, in degrees (0 = off): a slow, wandering sway so
+        /// your head (which other players see) is never frozen like a statue.
+        /// Set by Walk Sim. <see cref="MoveBob"/> adds a little more while moving.
+        /// </summary>
+        internal static float HeadSway;
+        internal static float MoveBob;
+
+        /// <summary>
+        /// Body lean, in degrees, set by Walk Sim: roll into strafes and
+        /// turns (circle strafing), pitch forward when running and back when
+        /// backpedalling or crouching for a jump. Others see the head tilt.
+        /// </summary>
+        internal static float LeanRoll;
+        internal static float LeanPitch;
+
+        /// <summary>
+        /// Mouse look without holding the right button (like a PC shooter): the
+        /// cursor is locked and hidden and the mouse always turns your head.
+        /// Opening a menu, holding Alt, or a hand held by Hand Touch frees it.
+        /// Shared by WASD Fly, Walk Sim and VR Simulation.
+        /// </summary>
+        internal static bool FreeLook;
+        /// <summary>Double-tap jump turns flying on and off (Walk Sim / VR Simulation).</summary>
+        internal static bool DoubleTapFly = true;
+
+        private static int _lookFrame = -1;
+        private static float _lastJumpTap = -10f;
+        private static bool _lockedCursor;
 
         internal struct MoveInput
         {
@@ -33,6 +69,8 @@ namespace CascadeMenu.Mods.Movement
             public bool Sprint;
             public bool Slow;
             public bool JumpPressed;
+            public bool JumpHeld;     // Space / A still down (Walk Sim charges a bigger jump)
+            public bool DoubleTap;    // second jump press within 0.3 s (toggles flying)
         }
 
         /// <summary>True when keystrokes belong to a menu text field instead.</summary>
@@ -42,6 +80,16 @@ namespace CascadeMenu.Mods.Movement
             {
                 CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
                 return menu != null && (menu.IsTyping || menu.IsRebinding);
+            }
+        }
+
+        /// <summary>The pad belongs to the menu while one is open on PC.</summary>
+        internal static bool PadToMenu
+        {
+            get
+            {
+                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                return menu != null && menu.AnyMenuOpen && !CascadeMenuBehaviour.IsVrActive();
             }
         }
 
@@ -59,6 +107,54 @@ namespace CascadeMenu.Mods.Movement
             _baseTaken = false;
             _camera = null;
             _pitch = 0f;
+            _padLook = Vector2.zero;
+            _padSprint = false;
+            HeadSway = 0f;
+            MoveBob = 0f;
+            LeanRoll = 0f;
+            LeanPitch = 0f;
+            UnlockCursor();
+        }
+
+        /// <summary>Two jump presses close together. Call with each new press.</summary>
+        internal static bool JumpTap()
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastJumpTap < 0.3f)
+            {
+                _lastJumpTap = -10f;
+                return true;
+            }
+            _lastJumpTap = now;
+            return false;
+        }
+
+        /// <summary>Turns WASD Fly on or off (double-tap jump). Returns true when it is now flying.</summary>
+        internal static bool ToggleFly()
+        {
+            foreach (CascadeMenu.Mods.Core.Mod mod in CascadeMenu.Mods.Core.ModRegistry.DiscoveredMods)
+            {
+                if (!(mod is CascadeMenu.Mods.Flight.WASDFly)) continue;
+                bool on = !(mod.Enabled || mod.IsActive);
+                CascadeMenu.Mods.Core.ModRegistry.SetEffect(mod, on);
+                CascadeMenu.Mods.Core.ModKit.Notify("Flying", on ? "On: double-tap jump again to land" : "Off");
+                return on;
+            }
+            return false;
+        }
+
+        /// <summary>True while WASD Fly is flying you (Walk Sim / VR Simulation hand the body to it).</summary>
+        internal static bool Flying
+        {
+            get { return CascadeMenu.Mods.Flight.WASDFly.FlyingNow; }
+        }
+
+        private static void UnlockCursor()
+        {
+            if (!_lockedCursor) return;
+            _lockedCursor = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         internal static MoveInput ReadMove()
@@ -76,6 +172,27 @@ namespace CascadeMenu.Mods.Movement
             input.Sprint = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             input.Slow = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
             input.JumpPressed = kb.spaceKey.wasPressedThisFrame;
+            input.JumpHeld = kb.spaceKey.isPressed;
+            if (input.JumpPressed) input.DoubleTap = JumpTap();
+
+            Gamepad pad = GamepadInput.Pad;
+            if (pad != null && !PadToMenu)
+            {
+                Vector2 stick = GamepadInput.LeftStick;
+                input.Plane += stick;
+                if (pad.leftStickButton.wasPressedThisFrame) _padSprint = true;
+                if (stick.sqrMagnitude < 0.04f) _padSprint = false;
+                input.Sprint |= _padSprint;
+                if (pad.buttonSouth.isPressed) input.Vertical += 1f;
+                if (pad.buttonEast.isPressed) input.Vertical -= 1f;
+                if (pad.buttonSouth.wasPressedThisFrame)
+                {
+                    input.JumpPressed = true;
+                    input.DoubleTap |= JumpTap();
+                }
+                input.JumpHeld |= pad.buttonSouth.isPressed;
+                input.Vertical = Mathf.Clamp(input.Vertical, -1f, 1f);
+            }
             if (input.Plane.sqrMagnitude > 1f) input.Plane.Normalize();
             return input;
         }
@@ -83,20 +200,57 @@ namespace CascadeMenu.Mods.Movement
         /// <summary>Applies mouse / arrow-key look. Call once per frame from Update.</summary>
         internal static void Look(float sensitivity)
         {
+            // Two movement mods on at once (Walk Sim + WASD Fly) must not turn you twice.
+            if (_lookFrame == Time.frameCount) return;
+            _lookFrame = Time.frameCount;
+
             GTPlayer player = GTPlayer.Instance;
-            if (player == null || InputBlocked) return;
+            if (player == null || InputBlocked) { UnlockCursor(); return; }
 
             Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
             Mouse mouse = Mouse.current;
             float yaw = 0f;
             float pitch = 0f;
 
+            // Free look: the cursor is locked and the mouse always looks, unless a
+            // menu is open, Alt is held, a hand is held out, or the game is in the background.
+            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            bool freeLook = FreeLook && mouse != null && Application.isFocused && !CascadeMenuBehaviour.IsVrActive()
+                && (menu == null || !menu.AnyMenuOpen)
+                && !HandTouchMod.MouseBusy && !VRSimMod.MouseBusy
+                && !CascadeMenu.Mods.Overlays.HudEditorMod.Editing
+                && (kb == null || (!kb.leftAltKey.isPressed && !kb.rightAltKey.isPressed));
+            if (freeLook)
+            {
+                if (!_lockedCursor || Cursor.lockState != CursorLockMode.Locked)
+                {
+                    _lockedCursor = true;
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+                }
+            }
+            else
+            {
+                UnlockCursor();
+            }
+
             // While Hand Touch holds a hand (Q / E), right mouse is the grip, not mouse-look.
-            if (mouse != null && mouse.rightButton.isPressed && !HandTouchMod.MouseBusy)
+            if (mouse != null && (freeLook || (mouse.rightButton.isPressed && !HandTouchMod.MouseBusy && !VRSimMod.MouseBusy)))
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw += delta.x * 0.12f * sensitivity;
                 pitch -= delta.y * 0.12f * sensitivity;
+            }
+            // Right stick: turn and look, with a touch of inertia so it eases
+            // in and out like a head instead of snapping.
+            {
+                float dt = Time.unscaledDeltaTime;
+                Vector2 want = GamepadInput.Pad != null && !PadToMenu ? GamepadInput.RightStick : Vector2.zero;
+                want = new Vector2(want.x * 210f, -want.y * 140f) * sensitivity;
+                _padLook = Vector2.Lerp(_padLook, want, 1f - Mathf.Exp(-14f * dt));
+                if (_padLook.sqrMagnitude < 0.01f) _padLook = Vector2.zero;
+                yaw += _padLook.x * dt;
+                pitch += _padLook.y * dt;
             }
             if (kb != null)
             {
@@ -125,7 +279,18 @@ namespace CascadeMenu.Mods.Movement
             }
 
             if (Mathf.Abs(pitch) > 0.0001f) _pitch = Mathf.Clamp(_pitch + pitch, -85f, 85f);
-            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch, 0f, 0f);
+
+            // Natural head motion: slow wandering sway (plus a little more while moving).
+            float swayP = 0f, swayY = 0f, swayR = 0f;
+            if (HeadSway > 0f)
+            {
+                float t = Time.time;
+                float amp = HeadSway + MoveBob;
+                swayP = (Mathf.PerlinNoise(t * 0.23f, 3.1f) - 0.5f) * 2f * amp;
+                swayY = (Mathf.PerlinNoise(7.7f, t * 0.17f) - 0.5f) * 2.6f * amp;
+                swayR = (Mathf.PerlinNoise(t * 0.19f, 11.3f) - 0.5f) * 1.2f * amp;
+            }
+            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch + swayP + LeanPitch, swayY, swayR + LeanRoll);
         }
 
         /// <summary>Flat forward / right from where you are looking.</summary>

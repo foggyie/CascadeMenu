@@ -1,6 +1,7 @@
 using CascadeMenu.Mods.Core;
 using CascadeMenu.Mods.Movement;
 using GorillaLocomotion;
+using HarmonyLib;
 using UnityEngine;
 
 namespace CascadeMenu.Mods.Flight
@@ -25,6 +26,14 @@ namespace CascadeMenu.Mods.Flight
     ///
     /// PC only (does nothing while a headset is in use) and snappy: you move
     /// at full speed while a key is held and stop dead the moment you let go.
+    ///
+    /// No more dragging: on PC the game's hands used to hang where the
+    /// controllers would be and scrape along the floor and walls, and a hand
+    /// touching something pins your speed in Gorilla Tag. While flying, the
+    /// hands are held up in front of you instead (unless Walk Sim, VR
+    /// Simulation or Hand Touch is already moving them).
+    ///
+    /// Double-tap jump in Walk Sim or VR Simulation turns this on and off.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Flight")]
@@ -45,10 +54,21 @@ namespace CascadeMenu.Mods.Flight
         private bool _holding;
         private bool _active;   // false in VR: the mod does nothing there
 
+        internal static WASDFly Instance;
+        /// <summary>True while this mod is flying you on PC.</summary>
+        internal static bool FlyingNow { get { return Instance != null && Instance._active; } }
+
+        // Parked hands (so they can't drag along surfaces while flying).
+        private Transform _leftCtrl, _rightCtrl;
+        private Vector3 _leftLocal, _rightLocal;
+        private Quaternion _leftLocalRot, _rightLocalRot;
+        private bool _parked;
+
         public WASDFly()
         {
             Name = "WASD Fly";
             isToggle = true;
+            Instance = this;
 
             AddSetting(ModSetting.Slider("speed", "Speed multiplier",
                 "Scales flight speed (Shift doubles it, Alt halves it)",
@@ -59,6 +79,9 @@ namespace CascadeMenu.Mods.Flight
             AddSetting(ModSetting.Toggle("flat", "Level flight",
                 "W/S stay level instead of flying where you look; Space/Ctrl change height",
                 () => _flatMovement, v => _flatMovement = v));
+            AddSetting(ModSetting.Toggle("freelook", "Mouse look without right-click",
+                "The mouse always turns your head, like a PC shooter (cursor hidden; open a menu or hold Alt to get it back). Shared with Walk Sim and VR Simulation",
+                () => DesktopControls.FreeLook, v => DesktopControls.FreeLook = v));
             AddSetting(ModSetting.Toggle("ghost", "Pass through walls",
                 "Move straight through geometry instead of bumping into it",
                 () => _passThroughWalls, v => _passThroughWalls = v));
@@ -106,7 +129,53 @@ namespace CascadeMenu.Mods.Flight
             _body = null;
             _move = Vector3.zero;
             _velocity = Vector3.zero;
+            Unpark();
             DesktopControls.Release();
+        }
+
+        /// <summary>
+        /// From a prefix on GTPlayer.LateUpdate: hold the game's hands up in
+        /// front of the head so they never scrape the floor (which drags you).
+        /// </summary>
+        internal void ParkHands(GTPlayer player)
+        {
+            bool someoneElse = WalkSimMod.DrivingHands || VRSimMod.Driving ||
+                               (HandTouchMod.Instance != null && HandTouchMod.Instance.IsActive);
+            if (!_active || someoneElse || player == null || player.headCollider == null)
+            {
+                Unpark();
+                return;
+            }
+            if (!_parked)
+            {
+                try
+                {
+                    _leftCtrl = player.GetControllerTransform(true);
+                    _rightCtrl = player.GetControllerTransform(false);
+                }
+                catch { _leftCtrl = _rightCtrl = null; }
+                if (_leftCtrl == null || _rightCtrl == null) return;
+                _leftLocal = _leftCtrl.localPosition; _leftLocalRot = _leftCtrl.localRotation;
+                _rightLocal = _rightCtrl.localPosition; _rightLocalRot = _rightCtrl.localRotation;
+                _parked = true;
+            }
+            float s = Mathf.Max(0.05f, player.scale);
+            Vector3 forward, right;
+            DesktopControls.FlatBasis(out forward, out right);
+            Vector3 head = player.headCollider.transform.position;
+            Quaternion rot = Quaternion.LookRotation(forward, Vector3.up);
+            Vector3 basePos = head + (forward * 0.32f - Vector3.up * 0.12f) * s;
+            _leftCtrl.SetPositionAndRotation(basePos - right * (0.24f * s), rot);
+            _rightCtrl.SetPositionAndRotation(basePos + right * (0.24f * s), rot);
+        }
+
+        private void Unpark()
+        {
+            if (!_parked) return;
+            _parked = false;
+            if (_leftCtrl != null) _leftCtrl.SetLocalPositionAndRotation(_leftLocal, _leftLocalRot);
+            if (_rightCtrl != null) _rightCtrl.SetLocalPositionAndRotation(_rightLocal, _rightLocalRot);
+            _leftCtrl = _rightCtrl = null;
         }
 
         public override void Update()
@@ -154,6 +223,26 @@ namespace CascadeMenu.Mods.Flight
                 // Zero velocity with no input = hover in place.
                 body.linearVelocity = _velocity;
             }
+        }
+    }
+}
+
+namespace CascadeMenu.Patches
+{
+    using CascadeMenu.Mods.Flight;
+    using GorillaLocomotion;
+
+    /// <summary>WASD Fly parks the hands right before Gorilla Tag reads them.</summary>
+    [HarmonyPatch(typeof(GTPlayer), "LateUpdate")]
+    internal static class WASDFlyHandsPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(GTPlayer __instance)
+        {
+            WASDFly fly = WASDFly.Instance;
+            if (fly == null) return;
+            try { fly.ParkHands(__instance); }
+            catch { }
         }
     }
 }

@@ -46,6 +46,8 @@ namespace CascadeMenu.Mods.Overlays
             group.blocksRaycasts = false;
             group.interactable = false;
 
+            // Movable / resizable in the HUD Editor.
+            HudHandle.Attach(root, name, null, false);
             return canvas;
         }
     }

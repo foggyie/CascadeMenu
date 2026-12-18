@@ -32,6 +32,40 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> WaveSize;
         public readonly ConfigEntry<bool> WaveBackdrop;
         public readonly ConfigEntry<int> WavePointer;
+        public readonly ConfigEntry<float> FlowSize;
+        public readonly ConfigEntry<int> FlowPointer;
+        public readonly ConfigEntry<int> FlowAccent;
+        public readonly ConfigEntry<int> FlowTheme;
+        public readonly ConfigEntry<string> FlowCustomAccent;
+        public readonly ConfigEntry<int> FlowSurface;
+        public readonly ConfigEntry<float> FlowBrightness;
+        public readonly ConfigEntry<float> FlowOpacity;
+        public readonly ConfigEntry<float> FlowRoundness;
+        public readonly ConfigEntry<float> FlowTextSize;
+        public readonly ConfigEntry<int> FlowDensity;
+        public readonly ConfigEntry<float> FlowSidebarWidth;
+        public readonly ConfigEntry<bool> FlowSidebarRight;
+        public readonly ConfigEntry<bool> FlowShowPills;
+        public readonly ConfigEntry<bool> FlowShowIcons;
+        public readonly ConfigEntry<bool> FlowShowCounts;
+        public readonly ConfigEntry<bool> FlowShowShortcuts;
+        public readonly ConfigEntry<bool> FlowCategoryColors;
+        public readonly ConfigEntry<string> FlowClasses;
+        public readonly ConfigEntry<float> FlowWidth;
+        public readonly ConfigEntry<float> FlowHeight;
+        public readonly ConfigEntry<int> FlowBeamStyle;
+        public readonly ConfigEntry<float> FlowBeamWidth;
+        public readonly ConfigEntry<float> FlowDotSize;
+        public readonly ConfigEntry<bool> FlowPcDot;
+        public readonly ConfigEntry<bool> FlowHandheld;
+        public readonly ConfigEntry<float> FlowHandSize;
+        public readonly ConfigEntry<string> FlowSavedPose;
+        public readonly ConfigEntry<float> SketchSize;
+        public readonly ConfigEntry<int> SketchPointer;
+        public readonly ConfigEntry<string> SketchSavedSpot;
+        public readonly ConfigEntry<float> FatefulSize;
+        public readonly ConfigEntry<int> FatefulPointer;
+        public readonly ConfigEntry<int> FatefulAccent;
         public readonly ConfigEntry<int> ModOrder;
         public readonly ConfigEntry<bool> SetupDone;
         public readonly ConfigEntry<int> ImGuiTabs;
@@ -112,6 +146,7 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> ImGuiRounding;
         public readonly ConfigEntry<int> ImGuiColorMode;
         public readonly ConfigEntry<int> ImGuiFont;
+        public readonly ConfigEntry<bool> ImGuiFontOverSkin;
         public readonly ConfigEntry<string> ImGuiAccent;
         public readonly ConfigEntry<float> ImGuiOpacity;
         public readonly ConfigEntry<float> ImGuiScale;
@@ -192,6 +227,7 @@ namespace CascadeMenu.Menu
 
         // Notification look (every notification: ImGui, the 3D card, the macOS window)
         public readonly ConfigEntry<int> NotifyPlace;
+        public readonly ConfigEntry<int> NotifyHand;
         public readonly ConfigEntry<int> NotifyLook;
         public readonly ConfigEntry<string> NotifyAccent;
         public readonly ConfigEntry<string> NotifyBackground;
@@ -348,14 +384,78 @@ namespace CascadeMenu.Menu
                 "Window",
                 "Menu Style",
                 0,
-                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave",
-                    new AcceptableValueRange<int>(0, 3)));
+                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow, 6 = Sketch, 7 = Click GUI, 8 = Aura, 9 = Orbit",
+                    new AcceptableValueRange<int>(0, 9)));
 
             WaveSize = config.Bind("Wave", "Size", 0.9f,
                 new ConfigDescription("Width of the Wave menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
             WaveBackdrop = config.Bind("Wave", "Backdrop Box", false, "Dark see-through box behind the Wave menu's text");
             WavePointer = config.Bind("Wave", "Pointer Hand", 1,
                 new ConfigDescription("Hand that points and clicks on the Wave menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
+
+            FlowSize = config.Bind("Flow", "Size", 1.0f,
+                new ConfigDescription("Width of the Flow menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 2.0f)));
+            FlowPointer = config.Bind("Flow", "Pointer Hand", 1,
+                new ConfigDescription("Hand that points and clicks on the Flow menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
+            FlowAccent = config.Bind("Flow", "Accent", 0,
+                new ConfigDescription("Flow's accent colour: 0 = Red, 1 = Blue, 2 = Purple, 3 = Green, 4 = Orange, 5 = Custom (see Custom Accent)",
+                    new AcceptableValueRange<int>(0, 5)));
+            FlowTheme = config.Bind("Flow", "Theme", 0,
+                new ConfigDescription("Last theme preset applied: 0 = Crimson, 1 = Midnight, 2 = Glass, 3 = Mono, 4 = Forest, 5 = Sunset",
+                    new AcceptableValueRange<int>(0, 5)));
+            FlowCustomAccent = config.Bind("Flow", "Custom Accent", "#E5484D", "Hex colour used when Accent = 5 (Custom)");
+            FlowSurface = config.Bind("Flow", "Surface", 0,
+                new ConfigDescription("Background and card tint: 0 = Charcoal, 1 = Navy, 2 = Plum, 3 = Pine, 4 = Black",
+                    new AcceptableValueRange<int>(0, 4)));
+            FlowBrightness = config.Bind("Flow", "Brightness", 1.0f,
+                new ConfigDescription("Brightness of the background and cards", new AcceptableValueRange<float>(0.6f, 1.8f)));
+            FlowOpacity = config.Bind("Flow", "Opacity", 1.0f,
+                new ConfigDescription("How solid the panel is (lower = see-through glass)", new AcceptableValueRange<float>(0.35f, 1.0f)));
+            FlowRoundness = config.Bind("Flow", "Roundness", 1.0f,
+                new ConfigDescription("Corner roundness: 0 = square, 1 = default, 2 = extra round", new AcceptableValueRange<float>(0f, 2f)));
+            FlowTextSize = config.Bind("Flow", "Text Size", 1.0f,
+                new ConfigDescription("Text size multiplier", new AcceptableValueRange<float>(0.85f, 1.25f)));
+            FlowDensity = config.Bind("Flow", "Density", 1,
+                new ConfigDescription("Row spacing: 0 = Compact, 1 = Normal, 2 = Roomy", new AcceptableValueRange<int>(0, 2)));
+            FlowSidebarWidth = config.Bind("Flow", "Sidebar Width", 280f,
+                new ConfigDescription("Sidebar width in menu units", new AcceptableValueRange<float>(220f, 360f)));
+            FlowSidebarRight = config.Bind("Flow", "Sidebar On Right", false, "Put the sidebar on the right side");
+            FlowShowPills = config.Bind("Flow", "Show Status Pills", true, "Show the mods-on / fps / room pills in the header");
+            FlowShowIcons = config.Bind("Flow", "Show Icons", true, "Show icons next to sidebar items");
+            FlowShowCounts = config.Bind("Flow", "Show Counts", true, "Show counts next to sidebar items");
+            FlowShowShortcuts = config.Bind("Flow", "Show Shortcuts", true, "Show the Shortcuts card on the Quick page");
+            FlowCategoryColors = config.Bind("Flow", "Category Colours", false, "Give each feature category its own colour (sidebar icons, counts and Quick chips)");
+            FlowClasses = config.Bind("Flow", "Classes", "", "Saved mod classes (loadouts): Name=Mod|Mod;Name=Mod|Mod");
+            FlowWidth = config.Bind("Flow", "Window Width", 1060f,
+                new ConfigDescription("Flow window width in menu units (drag the right edge or corner grip to change)", new AcceptableValueRange<float>(860f, 1700f)));
+            FlowHeight = config.Bind("Flow", "Window Height", 780f,
+                new ConfigDescription("Flow window height in menu units (drag the bottom edge or corner grip to change)", new AcceptableValueRange<float>(600f, 1150f)));
+            FlowBeamStyle = config.Bind("Flow", "Beam Colour", 0,
+                new ConfigDescription("VR pointer beam colour: 0 = White, 1 = Accent", new AcceptableValueRange<int>(0, 1)));
+            FlowBeamWidth = config.Bind("Flow", "Beam Width", 1.0f,
+                new ConfigDescription("VR pointer beam thickness", new AcceptableValueRange<float>(0.5f, 2.0f)));
+            FlowDotSize = config.Bind("Flow", "Dot Size", 1.0f,
+                new ConfigDescription("Size of the pointer dot on the panel", new AcceptableValueRange<float>(0.5f, 2.0f)));
+            FlowHandheld = config.Bind("Flow", "Handheld", false, "VR: use the small handheld size for the Flow menu (grab it with grip to carry it in your hand)");
+            FlowHandSize = config.Bind("Flow", "Handheld Size", 0.36f,
+                new ConfigDescription("VR: width of the handheld Flow menu (meters)", new AcceptableValueRange<float>(0.2f, 0.7f)));
+            FlowSavedPose = config.Bind("Flow", "Saved Spot", "",
+                "VR: where you last left the Flow menu, relative to your head and the way you face (x,y,z,qx,qy,qz,qw). Empty = in front of you. Recenter clears it.");
+            SketchSize = config.Bind("Sketch", "Size", 0.75f,
+                new ConfigDescription("Width of the Sketch menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.6f)));
+            SketchPointer = config.Bind("Sketch", "Pointer Hand", 1,
+                new ConfigDescription("Hand that points at the Sketch menu: 0 = left, 1 = right", new AcceptableValueRange<int>(0, 1)));
+            SketchSavedSpot = config.Bind("Sketch", "Saved Spot", "",
+                "VR: where you last left the Sketch menu, relative to your head (x,y,z,qx,qy,qz,qw). Empty = in front of you.");
+            FlowPcDot = config.Bind("Flow", "Dot Cursor On PC", false, "On PC, replace the mouse cursor with the pointer dot while over the Flow window");
+
+            FatefulSize = config.Bind("Fateful", "Size", 0.9f,
+                new ConfigDescription("Width of the Fateful menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));
+            FatefulPointer = config.Bind("Fateful", "Pointer Hand", 1,
+                new ConfigDescription("Hand that points and clicks on the Fateful menu: 0 = Left, 1 = Right", new AcceptableValueRange<int>(0, 1)));
+            FatefulAccent = config.Bind("Fateful", "Accent", 0,
+                new ConfigDescription("Fateful's accent colour: 0 = Blue, 1 = Indigo, 2 = Purple, 3 = Rose, 4 = Orange, 5 = Yellow, 6 = Green, 7 = Cyan",
+                    new AcceptableValueRange<int>(0, 7)));
 
             ModOrder = config.Bind("Window", "Mod Order", 0,
                 new ConfigDescription("0 = Organized (grouped like the source), 1 = Alphabetical, 2 = Organized groups sorted A-Z",
@@ -484,6 +584,8 @@ namespace CascadeMenu.Menu
             ImGuiFont = config.Bind("Dear ImGui", "Font", 1,
                 new ConfigDescription("0 = Pixel (classic ImGui), 1 = Segoe UI, 2 = Consolas, 3 = Inter, 4 = Bahnschrift, 5 = Tahoma, 6 = Verdana (skins other than Cascade bring their own font)",
                     new AcceptableValueRange<int>(0, 6)));
+            ImGuiFontOverSkin = config.Bind("Dear ImGui", "Font Over Skin", false,
+                "When true, Font is used in every skin; when false a skin (Skeet, Neverlose...) brings its own font.");
             ImGuiAccent = config.Bind("Dear ImGui", "Accent Color", "#7C5CFF",
                 "Custom accent (#RRGGBB) used when Color Mode is 1.");
             ImGuiOpacity = config.Bind("Dear ImGui", "Window Opacity", 0.97f,
@@ -1153,6 +1255,9 @@ namespace CascadeMenu.Menu
             NotifyPlace = config.Bind("Notification Style", "Position", oldPlace, new ConfigDescription(
                 "Where notifications appear: 0 top left, 1 top, 2 top right, 3 left, 4 center, 5 right, 6 bottom left, 7 bottom, 8 bottom right",
                 new AcceptableValueRange<int>(0, 8)));
+            NotifyHand = config.Bind("Notification Style", "On Hand", 0, new ConfigDescription(
+                "VR: show notifications above a hand instead of in front of you. 0 off, 1 pointer hand (the one that doesn't open the menu), 2 left, 3 right",
+                new AcceptableValueRange<int>(0, 3)));
             NotifyLook = config.Bind("Notification Style", "Look", 0, new ConfigDescription(
                 "0 Card, 1 Compact (one line), 2 Minimal (accent bar), 3 Glass", new AcceptableValueRange<int>(0, 3)));
             NotifyAccent = config.Bind("Notification Style", "Accent Color", string.Empty, "Hex like #7C5CFF. Empty = the menu accent");
@@ -1247,6 +1352,9 @@ namespace CascadeMenu.Menu
             GunAccentIndex.Value = 0;
             UiMode.Value = 0;
             MenuStyle.Value = 0;
+            FatefulSize.Value = 0.9f;
+            FatefulPointer.Value = 1;
+            FatefulAccent.Value = 0;
             HandheldAttach.Value = 0;
             HandheldAura.Value = true;
             BigSliders.Value = true;
