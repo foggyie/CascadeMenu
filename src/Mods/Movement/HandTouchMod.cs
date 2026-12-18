@@ -22,6 +22,10 @@ namespace CascadeMenu.Mods.Movement
     ///
     /// When you let go, your arms rest out in front of you (first person, like
     /// a VR player). Works on its own or with Walk Sim.
+    ///
+    /// Xbox controller (Controller Play): hold RB / LB for the right / left
+    /// hand; it reaches where the screen centre points. RT = trigger, LT =
+    /// grip, Y / X = the face buttons, D-pad up / down = reach further / closer.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Movement")]
@@ -97,6 +101,7 @@ namespace CascadeMenu.Mods.Movement
                 Hand hand = side == 0 ? _left : _right;
                 SetTouch(hand, null);
                 hand.Held = false;
+                AimedByPad = false;
                 hand.Weight = 0f;
                 hand.Trigger = hand.Grip = hand.Primary = hand.Secondary = false;
                 ReleaseDrive(hand);
@@ -138,8 +143,20 @@ namespace CascadeMenu.Mods.Movement
             float wheel = !menu && mouse != null ? mouse.scroll.ReadValue().y : 0f;
             Ray ray = AimRay(camera, mouse);
 
-            UpdateHand(_right, eHeld, mouse, wheel, ray, camera, player, s, dt);
-            UpdateHand(_left, qHeld, mouse, wheel, ray, camera, player, s, dt);
+            // Xbox controller: bumpers hold the hands, aimed at the screen centre.
+            Gamepad pad = GamepadInput.Pad;
+            CascadeMenuBehaviour behaviour = CascadeMenuBehaviour.Instance;
+            bool padFree = pad != null && !menu && (behaviour == null || !behaviour.AnyMenuOpen);
+            bool rbHeld = padFree && pad.rightShoulder.isPressed;
+            bool lbHeld = padFree && pad.leftShoulder.isPressed;
+            float reachRate = padFree ? (pad.dpad.up.isPressed ? 0.8f : 0f) - (pad.dpad.down.isPressed ? 0.8f : 0f) : 0f;
+            Ray padRay = new Ray(camera.transform.position, camera.transform.forward);
+
+            UpdateHand(_right, eHeld || rbHeld, mouse, wheel, rbHeld && !eHeld ? padRay : ray, camera, player, s, dt);
+            UpdateHand(_left, qHeld || lbHeld, mouse, wheel, lbHeld && !qHeld ? padRay : ray, camera, player, s, dt);
+            ApplyPad(_right, rbHeld, pad, reachRate, s, dt);
+            ApplyPad(_left, lbHeld, pad, reachRate, s, dt);
+            AimedByPad = rbHeld || lbHeld;
             PublishInput();
         }
 
@@ -207,6 +224,21 @@ namespace CascadeMenu.Mods.Movement
             {
                 hand.Weight = Mathf.MoveTowards(hand.Weight, 0f, dt * 6f);
             }
+        }
+
+        /// <summary>True while a bumper holds a hand out (the overlay shows a crosshair).</summary>
+        internal static bool AimedByPad;
+
+        /// <summary>A pad-held hand: triggers and face buttons, and the D-pad reach.</summary>
+        private void ApplyPad(Hand hand, bool held, Gamepad pad, float reachRate, float s, float dt)
+        {
+            if (!held || pad == null) return;
+            if (Mathf.Abs(reachRate) > 0f)
+                hand.Distance = Mathf.Clamp(hand.Distance + reachRate * s * dt, 0.15f * s, _reach * s);
+            hand.Trigger |= pad.rightTrigger.isPressed;
+            hand.Grip |= pad.leftTrigger.isPressed;
+            hand.Primary |= pad.buttonNorth.isPressed;
+            hand.Secondary |= pad.buttonWest.isPressed;
         }
 
         private static void PublishInput()

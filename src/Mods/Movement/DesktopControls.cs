@@ -17,6 +17,10 @@ namespace CascadeMenu.Mods.Movement
     ///
     /// Input is ignored while you type in the menu, so writing text does not
     /// walk you around.
+    ///
+    /// Xbox controller (while Controller Play is on): left stick moves, click
+    /// it to run, A jumps (and flies up), B flies down, right stick looks.
+    /// While a menu is open the pad drives the menu instead.
     /// </summary>
     internal static class DesktopControls
     {
@@ -25,6 +29,16 @@ namespace CascadeMenu.Mods.Movement
         private static bool _baseTaken;
         private static Quaternion _baseRotation;
         private static Camera _camera;
+        private static Vector2 _padLook;      // smoothed right-stick look (deg/s)
+        private static bool _padSprint;       // L3 latches run until the stick is let go
+
+        /// <summary>
+        /// Natural head motion, in degrees (0 = off): a slow, wandering sway so
+        /// your head (which other players see) is never frozen like a statue.
+        /// Set by Walk Sim. <see cref="MoveBob"/> adds a little more while moving.
+        /// </summary>
+        internal static float HeadSway;
+        internal static float MoveBob;
 
         internal struct MoveInput
         {
@@ -45,6 +59,16 @@ namespace CascadeMenu.Mods.Movement
             }
         }
 
+        /// <summary>The pad belongs to the menu while one is open on PC.</summary>
+        private static bool PadToMenu
+        {
+            get
+            {
+                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                return menu != null && menu.AnyMenuOpen && !CascadeMenuBehaviour.IsVrActive();
+            }
+        }
+
         internal static void Acquire()
         {
             _users++;
@@ -59,6 +83,10 @@ namespace CascadeMenu.Mods.Movement
             _baseTaken = false;
             _camera = null;
             _pitch = 0f;
+            _padLook = Vector2.zero;
+            _padSprint = false;
+            HeadSway = 0f;
+            MoveBob = 0f;
         }
 
         internal static MoveInput ReadMove()
@@ -76,6 +104,20 @@ namespace CascadeMenu.Mods.Movement
             input.Sprint = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             input.Slow = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
             input.JumpPressed = kb.spaceKey.wasPressedThisFrame;
+
+            Gamepad pad = GamepadInput.Pad;
+            if (pad != null && !PadToMenu)
+            {
+                Vector2 stick = GamepadInput.LeftStick;
+                input.Plane += stick;
+                if (pad.leftStickButton.wasPressedThisFrame) _padSprint = true;
+                if (stick.sqrMagnitude < 0.04f) _padSprint = false;
+                input.Sprint |= _padSprint;
+                if (pad.buttonSouth.isPressed) input.Vertical += 1f;
+                if (pad.buttonEast.isPressed) input.Vertical -= 1f;
+                input.JumpPressed |= pad.buttonSouth.wasPressedThisFrame;
+                input.Vertical = Mathf.Clamp(input.Vertical, -1f, 1f);
+            }
             if (input.Plane.sqrMagnitude > 1f) input.Plane.Normalize();
             return input;
         }
@@ -97,6 +139,17 @@ namespace CascadeMenu.Mods.Movement
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw += delta.x * 0.12f * sensitivity;
                 pitch -= delta.y * 0.12f * sensitivity;
+            }
+            // Right stick: turn and look, with a touch of inertia so it eases
+            // in and out like a head instead of snapping.
+            {
+                float dt = Time.unscaledDeltaTime;
+                Vector2 want = GamepadInput.Pad != null && !PadToMenu ? GamepadInput.RightStick : Vector2.zero;
+                want = new Vector2(want.x * 210f, -want.y * 140f) * sensitivity;
+                _padLook = Vector2.Lerp(_padLook, want, 1f - Mathf.Exp(-14f * dt));
+                if (_padLook.sqrMagnitude < 0.01f) _padLook = Vector2.zero;
+                yaw += _padLook.x * dt;
+                pitch += _padLook.y * dt;
             }
             if (kb != null)
             {
@@ -125,7 +178,18 @@ namespace CascadeMenu.Mods.Movement
             }
 
             if (Mathf.Abs(pitch) > 0.0001f) _pitch = Mathf.Clamp(_pitch + pitch, -85f, 85f);
-            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch, 0f, 0f);
+
+            // Natural head motion: slow wandering sway (plus a little more while moving).
+            float swayP = 0f, swayY = 0f, swayR = 0f;
+            if (HeadSway > 0f)
+            {
+                float t = Time.time;
+                float amp = HeadSway + MoveBob;
+                swayP = (Mathf.PerlinNoise(t * 0.23f, 3.1f) - 0.5f) * 2f * amp;
+                swayY = (Mathf.PerlinNoise(7.7f, t * 0.17f) - 0.5f) * 2.6f * amp;
+                swayR = (Mathf.PerlinNoise(t * 0.19f, 11.3f) - 0.5f) * 1.2f * amp;
+            }
+            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch + swayP, swayY, swayR);
         }
 
         /// <summary>Flat forward / right from where you are looking.</summary>

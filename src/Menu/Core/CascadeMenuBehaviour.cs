@@ -925,7 +925,10 @@ namespace CascadeMenu.Menu
             bool buttonPressed = _config != null &&
                 VrInput.Pressed(VrInput.Parse(_config.MenuButton.Value));
 
-            bool flag3 = handPressed || keyPressed || buttonPressed;
+            // Xbox controller (Controller Play): the Back / View button.
+            bool padPressed = CascadeMenu.Mods.Movement.GamepadInput.MenuHeld;
+
+            bool flag3 = handPressed || keyPressed || buttonPressed || padPressed;
             bool anyOpen = _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
                            (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
                            (_flowMenu != null && _flowMenu.IsOpen) || (_sketchMenu != null && _sketchMenu.IsOpen);

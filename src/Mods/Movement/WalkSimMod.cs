@@ -25,6 +25,12 @@ namespace CascadeMenu.Mods.Movement
     /// Climbing: moving forward into a steep surface lifts you up it; when your
     /// head clears the top you are pushed up and over. Small ledges are
     /// stepped up automatically.
+    ///
+    /// Natural motion (on by default): standing still, the hands lift off the
+    /// ground into a relaxed hold in front of you and drift and "breathe" like
+    /// a real player's, with the odd small fidget; every step varies a little
+    /// in timing and placement; and the head sways gently instead of being
+    /// frozen. Controller Play adds an Xbox controller on top of the keys.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Movement")]
@@ -45,6 +51,11 @@ namespace CascadeMenu.Mods.Movement
         private float _palmAngle = 0f;
         private float _handTwist = 0f;
         private bool _tapSounds = true;
+        private bool _natural = true;
+        private float _headSway = 0.8f;
+        private float _idleAfter = 1.4f;
+        private float _stillTime;
+        private readonly System.Random _rng = new System.Random();
 
         // ---- Input / state -----------------------------------------------
         private Vector2 _input;
@@ -77,6 +88,13 @@ namespace CascadeMenu.Mods.Movement
             public Vector3 FromPos, ToPos;
             public Vector3 FromNormal, ToNormal;
             public float StepT, StepDuration;
+
+            // Natural motion: per-step variation and idle fidgets
+            public float Jitter = 1f;
+            public float Lateral;
+            public float NextFidget;
+            public float FidgetT = -1f;
+            public Vector3 FidgetDir;
         }
 
         private readonly Hand _leftHand = new Hand { Left = true };
@@ -126,6 +144,15 @@ namespace CascadeMenu.Mods.Movement
             AddSetting(ModSetting.Toggle("taps", "Hand tap sounds",
                 "A tap sound each time a hand lands, like in VR (only you hear it)",
                 () => _tapSounds, v => _tapSounds = v));
+            AddSetting(ModSetting.Toggle("natural", "Natural motion",
+                "Hands rest and sway when you stand still, steps vary a little, and the head moves gently, like a real player",
+                () => _natural, v => _natural = v));
+            AddSetting(ModSetting.Slider("sway", "Head sway",
+                "How much the head drifts with Natural motion (others see your head move)", 0f, 2f,
+                () => _headSway, v => _headSway = v, v => v <= 0.01f ? "off" : v.ToString("0.0") + "°"));
+            AddSetting(ModSetting.Slider("idle", "Rest hands after",
+                "Seconds standing still before the hands lift into a relaxed hold", 0.5f, 5f,
+                () => _idleAfter, v => _idleAfter = v, v => v.ToString("0.0") + " s"));
             AddSetting(ModSetting.Slider("stride", "Step size",
                 "How far each hand reaches per step", 0.5f, 2f,
                 () => _stepSize, v => _stepSize = v, v => v.ToString("0.0") + "x"));
@@ -149,6 +176,8 @@ namespace CascadeMenu.Mods.Movement
         public override void OnDisable()
         {
             ReleaseHands();
+            DesktopControls.HeadSway = 0f;
+            DesktopControls.MoveBob = 0f;
             DesktopControls.Release();
             _input = Vector2.zero;
             _jumpQueued = false;
@@ -156,6 +185,7 @@ namespace CascadeMenu.Mods.Movement
 
         public override void Update()
         {
+            DesktopControls.HeadSway = _natural ? _headSway : 0f;
             DesktopControls.Look(_lookSensitivity);
             DesktopControls.MoveInput input = DesktopControls.ReadMove();
             _input = input.Plane;
@@ -279,6 +309,12 @@ namespace CascadeMenu.Mods.Movement
 
             body.linearVelocity = new Vector3(horizontal.x, v.y, horizontal.z);
 
+            // Standing still (for the idle hands) and a little extra head motion while moving.
+            float flatSpeed = new Vector2(horizontal.x, horizontal.z).magnitude;
+            bool still = _mode == Mode.Ground && flatSpeed < 0.15f * s && _input.sqrMagnitude < 0.0025f;
+            _stillTime = still ? _stillTime + dt : 0f;
+            DesktopControls.MoveBob = _natural ? Mathf.Clamp01(flatSpeed / (4f * s)) * 0.6f : 0f;
+
             if (_animateHands && !ControllersTracked())
             {
                 AnimateHands(player, head, forward, right, horizontal, s, dt);
@@ -330,8 +366,15 @@ namespace CascadeMenu.Mods.Movement
                 float sign = hand.Left ? -1f : 1f;
                 Vector3 shoulder = head + right * (sign * 0.2f * s) - Vector3.up * (0.15f * s);
 
+                if (_natural && _stillTime > _idleAfter)
+                {
+                    Idle(hand, shoulder, forward, right, sign, s, dt);
+                    continue;
+                }
+
                 Vector3 idealPos, idealNormal;
                 bool hasSurface = FindIdeal(hand, shoulder, forward, right, velocity, s, out idealPos, out idealNormal);
+                idealPos += right * (hand.Lateral * s);
 
                 if (!hasSurface || _mode == Mode.Air)
                 {
@@ -369,6 +412,7 @@ namespace CascadeMenu.Mods.Movement
                     {
                         // The hand lands: the game's own hand-tap sound (only you hear it).
                         if (_tapSounds && _mode != Mode.Air) HandTouchMod.PlayTap(hand.Left, null);
+                        if (_mode != Mode.Air) GamepadInput.Buzz(hand.Left ? 0.16f : 0.05f, hand.Left ? 0.05f : 0.16f, 0.045f);
                         hand.Stepping = false;
                         hand.Planted = true;
                         hand.Pos = hand.ToPos;
@@ -378,7 +422,7 @@ namespace CascadeMenu.Mods.Movement
                 else
                 {
                     // Planted: the hand stays where it is in the world.
-                    float threshold = (_mode == Mode.Climb ? 0.22f : 0.2f + speed * 0.05f) * s * _stepSize;
+                    float threshold = (_mode == Mode.Climb ? 0.22f : 0.2f + speed * 0.05f) * s * _stepSize * hand.Jitter;
                     float drift = Vector3.Distance(hand.Pos, idealPos);
                     float reach = Vector3.Distance(hand.Pos, shoulder);
                     bool tooFar = reach > 0.95f * s || drift > threshold * 2.2f;
@@ -386,12 +430,57 @@ namespace CascadeMenu.Mods.Movement
                     if ((drift > threshold && !otherBusy) || tooFar)
                     {
                         float duration = _mode == Mode.Climb ? 0.26f : Mathf.Lerp(0.3f, 0.16f, Mathf.Clamp01(speed / (6f * s)));
+                        if (_natural) duration *= Rand(0.88f, 1.12f);
                         BeginStep(hand, idealPos, idealNormal, duration);
+                        // The next step lands a little differently, like a person's would.
+                        hand.Jitter = _natural ? Rand(0.85f, 1.15f) : 1f;
+                        hand.Lateral = _natural ? Rand(-0.03f, 0.03f) : 0f;
                     }
                 }
 
                 Apply(hand, _mode == Mode.Climb ? Vector3.up : forward, s);
             }
+        }
+
+        private float Rand(float a, float b) { return a + (float)_rng.NextDouble() * (b - a); }
+
+        /// <summary>
+        /// Standing still: the hand rises into a relaxed hold in front of the
+        /// body (where a VR player's hands hang), drifts slowly, rises and falls
+        /// with breathing, and now and then makes a small quick fidget.
+        /// </summary>
+        private void Idle(Hand hand, Vector3 shoulder, Vector3 forward, Vector3 right, float sign, float s, float dt)
+        {
+            float t = Time.time;
+            float seed = hand.Left ? 0f : 17.3f;
+            Vector3 rest = shoulder + forward * (0.3f * s) + right * (sign * 0.07f * s) - Vector3.up * (0.34f * s);
+            Vector3 drift = right * ((Mathf.PerlinNoise(t * 0.31f, seed) - 0.5f) * 0.07f * s)
+                          + forward * ((Mathf.PerlinNoise(seed + 5f, t * 0.27f) - 0.5f) * 0.07f * s)
+                          + Vector3.up * (Mathf.Sin(t * 1.7f + seed) * 0.012f * s + (Mathf.PerlinNoise(t * 0.22f, seed + 9f) - 0.5f) * 0.04f * s);
+
+            // A fidget every few seconds: a quick small lift / turn of one hand.
+            if (hand.NextFidget <= 0f) hand.NextFidget = t + Rand(3f, 8f);
+            if (hand.FidgetT < 0f && t >= hand.NextFidget)
+            {
+                hand.FidgetT = 0f;
+                hand.FidgetDir = (Vector3.up * Rand(0.4f, 1f) + right * Rand(-0.6f, 0.6f) + forward * Rand(-0.3f, 0.6f)).normalized;
+            }
+            if (hand.FidgetT >= 0f)
+            {
+                hand.FidgetT += dt / 0.75f;
+                drift += hand.FidgetDir * (Mathf.Sin(Mathf.Clamp01(hand.FidgetT) * Mathf.PI) * 0.07f * s);
+                if (hand.FidgetT >= 1f) { hand.FidgetT = -1f; hand.NextFidget = t + Rand(3f, 9f); }
+            }
+
+            Vector3 target = rest + drift;
+            float k = 1f - Mathf.Exp(-4.5f * dt);   // slow, relaxed lift off the ground
+            hand.Pos = hand.Pos == Vector3.zero ? target : Vector3.Lerp(hand.Pos, target, k);
+            // Back of the hand up and turned a little outward, fingers forward.
+            Vector3 normal = (Vector3.up + right * (sign * 0.35f) - forward * 0.15f).normalized;
+            hand.Normal = Vector3.Slerp(hand.Normal.sqrMagnitude > 0.01f ? hand.Normal : Vector3.up, normal, k);
+            hand.Planted = false;
+            hand.Stepping = false;
+            Apply(hand, forward, s);
         }
 
         /// <summary>Where the hand should go next: on the ground ahead of the shoulder, or up the wall.</summary>
