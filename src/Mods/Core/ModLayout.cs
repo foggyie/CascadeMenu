@@ -45,7 +45,7 @@ namespace CascadeMenu.Mods.Core
             Put("Movement", "Hoverboard", null, "HoverboardMod");
             Put("Movement", "Flight", "Fly", "JoystickFly", "WASDFly", "JumpJetMod", "RocketBootsMod");
             Put("Movement", "Flight", "Glide", "GlideMod", "FeatherFallMod");
-            Put("Movement", "PC Controls", null, "WalkSimMod", "HandTouchMod");
+            Put("Movement", "PC Controls", null, "ControllerPlayMod", "VRSimMod", "WalkSimMod", "HandTouchMod", "VRInputRemapMod");
 
             // ---- Visual -----------------------------------------------------
             Put("Visual", "ESP", "Players",
@@ -61,7 +61,8 @@ namespace CascadeMenu.Mods.Core
             Put("Visual", "Effects", null,
                 "StarfieldMod", "TapRipplesMod", "CyberAuraRingsMod", "NeonHandTrailsMod",
                 "VoiceAudioVisualizerMod", "LyricsPlusMod");
-            Put("Visual", "Map Look", null, "HideVimMod", "RemoveGumdropsMod", "CustomBoardMod");
+            Put("Visual", "Map Look", null, "HideVimMod", "RemoveGumdropsMod", "CustomBoardMod", "TextureRandomizerMod");
+            Put("Visual", "Interface", null, "GlassUiMod");
 
             // ---- World (its own main tab) ---------------------------------
             // Each group here is one of the World page's own tabs, so the
@@ -100,7 +101,7 @@ namespace CascadeMenu.Mods.Core
             Put("Player", "Rig", null, "SmoothRigMod", "SnappyRigMod");
             Put("Player", "Room", null, "CreateRoomMod", "JoinRoomByCodeMod", "RoomSizeMod");
             Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod");
-            Put("Player", "Safety", null, "AntiCrashMod", "AntiVoiceCrashMod");
+            Put("Player", "Safety", null, "AntiCrashMod", "AntiVoiceCrashMod", "TagGuardMod");
 
             // ---- Overlays -----------------------------------------------------
             Put("Overlays", "Motion", null,
@@ -116,6 +117,7 @@ namespace CascadeMenu.Mods.Core
                 "BananaMailReadAllMod", "CustomPropsOverlay");
             Put("Overlays", "Performance", null, "TooMuchInfoOverlay", "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
             Put("Overlays", "Input", null, "InputMonitorOverlay", "InputVisualizerMod", "KeybindOverlay", "ActiveModsOverlay");
+            Put("Overlays", "Layout", null, "HudEditorMod");
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
             // ---- Tools --------------------------------------------------------
@@ -123,6 +125,7 @@ namespace CascadeMenu.Mods.Core
             Put("Tools", "Inspect", null,
                 "RulerMod", "LookDistanceMod", "ObjectInfoMod", "ObjectTogglerMod", "RestoreDisabledObjectsMod", "BeaconMod");
             Put("Tools", "Copy", null, "RoomCodeCopyMod", "PlayerListCopyMod", "LocalIdCopyMod", "PositionCopyMod", "RoomPropsCopyMod");
+            Put("Tools", "Debug", null, "ErrorLogMod");
             Put("Tools", "PC & Capture", null,
                 "Screenshot", "CursorFreeMod", "FullscreenToggleMod", "HandFlashlightMod", "HighQualityMicMod");
 

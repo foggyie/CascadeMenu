@@ -1131,7 +1131,7 @@ namespace CascadeMenu.Menu
                     Mod settingsMod = ModRegistry.FindByTypeName(typeName);
                     if (settingsMod != null && settingsMod.HasSettings)
                     {
-                        _pages.Add(ModRegistry.BuildSettingsPage(this, settingsMod));
+                        _pages.Add(SettingsTidy.Apply(this, settingsMod, ModRegistry.BuildSettingsPage(this, settingsMod)));
                         return _pages.Count - 1;
                     }
                 }
@@ -2576,12 +2576,12 @@ namespace CascadeMenu.Menu
         {
             if (mod != null && ImGuiBridge.IsOpen)
             {
-                ImGuiBridge.ShowPage(ModRegistry.BuildSettingsPage(this, mod));
+                ImGuiBridge.ShowPage(SettingsTidy.Apply(this, mod, ModRegistry.BuildSettingsPage(this, mod)));
                 return;
             }
             if (!_open || _window == null || mod == null) return;
 
-            CascadePage page = ModRegistry.BuildSettingsPage(this, mod);
+            CascadePage page = SettingsTidy.Apply(this, mod, ModRegistry.BuildSettingsPage(this, mod));
             if (page == null) return;
 
             string tag = ModRegistry.SettingsTag(mod);
