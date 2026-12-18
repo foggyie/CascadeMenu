@@ -26,7 +26,7 @@ namespace CascadeMenu.Menu.Skins
     /// Both grips resize. Thumbstick up/down turns pages.
     /// PC: mouse; drag the title area to move; wheel turns pages; Escape goes back.
     /// </summary>
-    internal sealed class SketchMenu : MonoBehaviour
+    internal sealed class SketchMenu : MonoBehaviour, IPadNavSource
     {
         /// <summary>This skin's MenuConfig.MenuStyle value.</summary>
         internal const int Style = 6;
@@ -1096,8 +1096,27 @@ namespace CascadeMenu.Menu.Skins
 
         private void OnDestroy()
         {
+            PadNav.Unregister(this);
             if (_canvasRect != null) Destroy(_canvasRect.gameObject);
             if (_laser != null) Destroy(_laser.gameObject);
+        }
+
+        // Controller highlight navigation (PadNav): every clickable box, in screen pixels.
+        private void OnEnable() { PadNav.Register(this); }
+
+        bool IPadNavSource.PadNavOpen { get { return _open && _screen && _built && _vis > 0.5f; } }
+
+        void IPadNavSource.PadNavTargets(List<Rect> screenRects)
+        {
+            if (_panel == null) return;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                Hit h = _hits[i];
+                if (h == null || h.Click == null) continue;
+                Vector2 a = PadNav.ScreenPoint(_panel, _canvas, new Vector2(h.X - W * 0.5f, H * 0.5f - (h.Y + h.Bh)));
+                Vector2 b = PadNav.ScreenPoint(_panel, _canvas, new Vector2(h.X + h.Bw - W * 0.5f, H * 0.5f - h.Y));
+                screenRects.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)));
+            }
         }
     }
 }

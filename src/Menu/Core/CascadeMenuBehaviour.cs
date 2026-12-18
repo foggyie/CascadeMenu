@@ -27,7 +27,7 @@ using CascadeMenu.Mods.Visual;
 using CascadeMenu.ImGuiMenu;
 namespace CascadeMenu.Menu
 {
-    internal sealed class CascadeMenuBehaviour : MonoBehaviour
+    internal sealed class CascadeMenuBehaviour : MonoBehaviour, IPadNavSource
     {
         private const float PressCooldown = 0.15f;
 
@@ -3490,8 +3490,19 @@ namespace CascadeMenu.Menu
             PerformSaveSilent();
         }
 
+        // Controller highlight navigation (PadNav) for the macOS window skin.
+        private void OnEnable() { PadNav.Register(this); }
+
+        bool IPadNavSource.PadNavOpen { get { return _open && _screenMode && _window != null && _window.gameObject.activeInHierarchy; } }
+
+        void IPadNavSource.PadNavTargets(List<Rect> screenRects)
+        {
+            if (_window != null) _window.PadNavTargets(screenRects);
+        }
+
         private void OnDestroy()
         {
+            PadNav.Unregister(this);
             PerformSaveSilent();
             if (_instance == this)
             {

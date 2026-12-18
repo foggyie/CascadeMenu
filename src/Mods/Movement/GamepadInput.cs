@@ -5,9 +5,15 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace CascadeMenu.Mods.Movement
 {
+    /// <summary>Which kind of controller is plugged in (for button names and the on-screen pad).</summary>
+    internal enum PadFamily { Xbox360, XboxOne, PlayStation, Nintendo, Generic }
+
     /// <summary>
-    /// Xbox (360 / One / Series) controller input for desktop play, through
-    /// Unity's Input System (XInput pads show up as <see cref="Gamepad"/>).
+    /// Controller input for desktop play, through Unity's Input System: Xbox
+    /// (360 / One / Series), PlayStation (DualShock 4 / DualSense), Nintendo
+    /// (Switch Pro) and other gamepads all show up as <see cref="Gamepad"/>.
+    /// The kind is detected automatically (<see cref="Family"/>) so buttons
+    /// are named the way they're printed on your controller.
     ///
     /// Only live while Controller Play is on (<see cref="Enabled"/>), so a pad
     /// that's plugged in never moves you unless you asked for it.
@@ -29,6 +35,145 @@ namespace CascadeMenu.Mods.Movement
         }
 
         internal static bool Connected { get { return Pad != null; } }
+
+        // ---- Controller kind -------------------------------------------------
+        private static int _familyDevice = -1;
+        private static PadFamily _family = PadFamily.Xbox360;
+
+        /// <summary>
+        /// Nintendo layout: A (right button) confirms and B (bottom) goes back
+        /// in menus, like on a Switch. Set by Controller Play.
+        /// </summary>
+        internal static bool NintendoConfirmRight = true;
+
+        /// <summary>The detected kind of the current controller (Xbox 360 when none).</summary>
+        internal static PadFamily Family
+        {
+            get
+            {
+                Gamepad pad = Gamepad.current;
+                if (pad == null) return _family;
+                if (pad.deviceId != _familyDevice)
+                {
+                    _familyDevice = pad.deviceId;
+                    _family = Detect(pad);
+                }
+                return _family;
+            }
+        }
+
+        internal static PadFamily Detect(Gamepad pad)
+        {
+            if (pad == null) return PadFamily.Xbox360;
+            string type = pad.GetType().Name.ToLowerInvariant();
+            string all = string.Empty;
+            try
+            {
+                var d = pad.description;
+                all = (d.manufacturer + " " + d.product + " " + d.interfaceName + " " + pad.layout + " " + pad.displayName + " " + pad.name).ToLowerInvariant();
+            }
+            catch { }
+            if (type.Contains("dualshock") || type.Contains("dualsense") || all.Contains("dualshock") || all.Contains("dualsense") ||
+                all.Contains("sony") || all.Contains("playstation") || all.Contains("ps4") || all.Contains("ps5"))
+                return PadFamily.PlayStation;
+            if (type.Contains("switch") || all.Contains("nintendo") || all.Contains("pro controller") || all.Contains("joy-con") || all.Contains("joycon"))
+                return PadFamily.Nintendo;
+            if (type.Contains("xinput") || type.Contains("xbox") || all.Contains("xbox") || all.Contains("xinput"))
+            {
+                if (all.Contains("360")) return PadFamily.Xbox360;
+                if (all.Contains("one") || all.Contains("series") || all.Contains("elite") || all.Contains("wireless controller"))
+                    return PadFamily.XboxOne;
+                return PadFamily.Xbox360;
+            }
+            return PadFamily.Generic;
+        }
+
+        internal static string FamilyName(PadFamily f)
+        {
+            switch (f)
+            {
+                case PadFamily.XboxOne: return "Xbox One / Series";
+                case PadFamily.PlayStation: return "PlayStation";
+                case PadFamily.Nintendo: return "Nintendo";
+                case PadFamily.Generic: return "Gamepad";
+                default: return "Xbox 360";
+            }
+        }
+
+        /// <summary>
+        /// A button's name on the current controller. Ids are the Xbox names:
+        /// A B X Y LB RB LT RT L3 R3 Back Start Guide LS RS.
+        /// (A is always the bottom face button, B the right one, and so on.)
+        /// </summary>
+        internal static string Label(string id) { return Label(id, Family); }
+
+        internal static string Label(string id, PadFamily f)
+        {
+            switch (f)
+            {
+                case PadFamily.PlayStation:
+                    switch (id)
+                    {
+                        case "A": return "Cross";
+                        case "B": return "Circle";
+                        case "X": return "Square";
+                        case "Y": return "Triangle";
+                        case "LB": return "L1";
+                        case "RB": return "R1";
+                        case "LT": return "L2";
+                        case "RT": return "R2";
+                        case "Back": return "Share";
+                        case "Start": return "Options";
+                        case "Guide": return "Home";
+                    }
+                    break;
+                case PadFamily.Nintendo:
+                    switch (id)
+                    {
+                        case "A": return "B";
+                        case "B": return "A";
+                        case "X": return "Y";
+                        case "Y": return "X";
+                        case "LB": return "L";
+                        case "RB": return "R";
+                        case "LT": return "ZL";
+                        case "RT": return "ZR";
+                        case "Back": return "-";
+                        case "Start": return "+";
+                        case "Guide": return "Home";
+                    }
+                    break;
+                case PadFamily.XboxOne:
+                    if (id == "Back") return "View";
+                    if (id == "Start") return "Menu";
+                    break;
+            }
+            return id;
+        }
+
+        /// <summary>The menu "confirm" button (bottom face, or right on Nintendo with that option on).</summary>
+        internal static ButtonControl Confirm(Gamepad pad)
+        {
+            if (pad == null) return null;
+            return Family == PadFamily.Nintendo && NintendoConfirmRight ? pad.buttonEast : pad.buttonSouth;
+        }
+
+        /// <summary>The menu "back" button.</summary>
+        internal static ButtonControl Cancel(Gamepad pad)
+        {
+            if (pad == null) return null;
+            return Family == PadFamily.Nintendo && NintendoConfirmRight ? pad.buttonSouth : pad.buttonEast;
+        }
+
+        /// <summary>Puts the mouse pointer on a screen point (pixels, bottom-left origin).</summary>
+        internal static void WarpTo(Vector2 pos)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+            pos.x = Mathf.Clamp(pos.x, 0f, Screen.width - 1f);
+            pos.y = Mathf.Clamp(pos.y, 0f, Screen.height - 1f);
+            try { mouse.WarpCursorPosition(pos); } catch { }
+        }
 
         /// <summary>The Back / View button (opens and closes the menu).</summary>
         internal static bool MenuHeld

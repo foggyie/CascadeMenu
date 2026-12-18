@@ -28,7 +28,7 @@ namespace CascadeMenu.Menu.Skins
     /// The design language is inspired by menus of this kind; the branding is
     /// Cascade's own, not a copy of any product's name or logo.
     /// </summary>
-    internal sealed class FlowMenu : MonoBehaviour
+    internal sealed class FlowMenu : MonoBehaviour, IPadNavSource
     {
         /// <summary>This skin's MenuConfig.MenuStyle value.</summary>
         internal const int Style = 5;
@@ -2719,8 +2719,41 @@ namespace CascadeMenu.Menu.Skins
 
         private void OnDestroy()
         {
+            PadNav.Unregister(this);
             if (_canvasRect != null) Destroy(_canvasRect.gameObject);
             if (_laser != null) Destroy(_laser.gameObject);
+        }
+
+        private void OnEnable() { PadNav.Register(this); }
+
+        // ---- Controller highlight (console-style menu control) ----------------
+        bool IPadNavSource.PadNavOpen { get { return _open && _screen && _built && _vis > 0.5f; } }
+
+        void IPadNavSource.PadNavTargets(List<Rect> screenRects)
+        {
+            AddPadTargets(_hits, screenRects);
+            AddPadTargets(_sideHits, screenRects);
+        }
+
+        private void AddPadTargets(List<Hit> hits, List<Rect> output)
+        {
+            if (_panel == null) return;
+            for (int i = 0; i < hits.Count; i++)
+            {
+                Hit h = hits[i];
+                if (h == null || (h.Click == null && h.Scrub == null)) continue;
+                float y = h.Y;
+                if (h.Layer == 1) y -= _scroll;
+                else if (h.Layer == 2) y -= _sideScroll;
+                float cx = h.X + h.Bw * 0.5f, cy = y + h.Bh * 0.5f;
+                if (cx < 0f || cx > W || cy < 0f || cy > H) continue;
+                // Clipped by its viewport (content or sidebar), like the click test.
+                if (h.Layer == 1 && (cy < HeaderH || InSide(cx))) continue;
+                if (h.Layer == 2 && (cy < HeaderH || !InSide(cx))) continue;
+                Vector2 a = PadNav.ScreenPoint(_panel, _canvas, new Vector2(h.X - W * 0.5f, H * 0.5f - (y + h.Bh)));
+                Vector2 b = PadNav.ScreenPoint(_panel, _canvas, new Vector2(h.X + h.Bw - W * 0.5f, H * 0.5f - y));
+                output.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)));
+            }
         }
     }
 }

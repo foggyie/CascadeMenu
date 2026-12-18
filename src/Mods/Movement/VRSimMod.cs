@@ -74,11 +74,28 @@ namespace CascadeMenu.Mods.Movement
             "Reach left hand", "Reach right hand", "Jump",
         };
 
+        /// <summary>Dropdown names: every controller family's name for each button.</summary>
         internal static readonly string[] PadNames =
         {
-            "None", "LT", "RT", "LB", "RB", "A", "B", "X", "Y", "L3", "R3",
+            "None", "LT / L2 / ZL", "RT / R2 / ZR", "LB / L1 / L", "RB / R1 / R",
+            "A / Cross (bottom)", "B / Circle (right)", "X / Square (left)", "Y / Triangle (top)",
+            "L3 (left stick click)", "R3 (right stick click)",
+            "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Start / Options / +",
+        };
+
+        // GamepadInput.Label ids for the same slots (D-pad names need no translating).
+        private static readonly string[] PadIds =
+        {
+            null, "LT", "RT", "LB", "RB", "A", "B", "X", "Y", "L3", "R3",
             "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Start",
         };
+
+        /// <summary>A mapped button's name on the plugged-in controller (Cross, ZL, L1, ...).</summary>
+        private string Btn(int control)
+        {
+            int i = Mathf.Clamp(_map[control], 0, PadIds.Length - 1);
+            return i == 0 ? "None" : GamepadInput.Label(PadIds[i]);
+        }
 
         private static readonly int[] DefaultMap = { 1, 2, 7, 8, 13, 11, 6, 14, 3, 4, 5 };
         private readonly int[] _map = (int[])DefaultMap.Clone();
@@ -131,7 +148,7 @@ namespace CascadeMenu.Mods.Movement
 
             AddSetting(ModSetting.Info("how", "How it works",
                 "The pad acts as two VR controllers and the game's own arm physics moves you",
-                () => "LS paddle · L3 run · RS look · hold " + PadNames[_map[CtlJump]] + " to jump"));
+                () => "LS paddle · L3 run · RS look · hold " + Btn(CtlJump) + " to jump"));
             AddSetting(ModSetting.Slider("stand", "Arm length (stand height)",
                 "How far below your head the hands push the ground: longer arms stand you up taller", 0.45f, 1f,
                 () => _stand, v => _stand = v, v => v.ToString("0.00") + " m"));
@@ -195,13 +212,16 @@ namespace CascadeMenu.Mods.Movement
             return new[]
             {
                 "<b>LS</b>  Paddle (arms push the ground)  ·  click to run",
-                "<b>RS</b>  Look  ·  <b>" + PadNames[_map[CtlJump]] + "</b>  Jump (hold = higher)",
-                "<b>" + PadNames[_map[CtlReachL]] + " / " + PadNames[_map[CtlReachR]] + "</b>  Reach left / right hand to the centre",
-                "<b>" + PadNames[_map[CtlGripL]] + " / " + PadNames[_map[CtlGripR]] + "</b>  Grip   <b>" + PadNames[_map[CtlTrigL]] + " / " + PadNames[_map[CtlTrigR]] + "</b>  Trigger",
-                "<b>" + PadNames[_map[CtlPrimL]] + "</b> X  <b>" + PadNames[_map[CtlSecL]] + "</b> Y  <b>" + PadNames[_map[CtlPrimR]] + "</b> A  <b>" + PadNames[_map[CtlSecR]] + "</b> B  (VR buttons)",
-                "<b>BACK</b>  Menu  ·  in menus: LS cursor, A click, B back, RS scroll",
+                "<b>RS</b>  Look  ·  <b>" + Btn(CtlJump) + "</b>  Jump (hold = higher)",
+                "<b>" + Btn(CtlReachL) + " / " + Btn(CtlReachR) + "</b>  Reach left / right hand to the centre",
+                "<b>" + Btn(CtlGripL) + " / " + Btn(CtlGripR) + "</b>  Grip   <b>" + Btn(CtlTrigL) + " / " + Btn(CtlTrigR) + "</b>  Trigger",
+                "<b>" + Btn(CtlPrimL) + "</b> X  <b>" + Btn(CtlSecL) + "</b> Y  <b>" + Btn(CtlPrimR) + "</b> A  <b>" + Btn(CtlSecR) + "</b> B  (VR buttons)",
+                "<b>" + GamepadInput.Label("Back") + "</b>  Menu  ·  in menus: D-pad select, " + GamepadInput.Label(ConfirmId()) + " press, " + GamepadInput.Label(CancelId()) + " back",
             };
         }
+
+        private static string ConfirmId() { return GamepadInput.Family == PadFamily.Nintendo && GamepadInput.NintendoConfirmRight ? "B" : "A"; }
+        private static string CancelId() { return GamepadInput.Family == PadFamily.Nintendo && GamepadInput.NintendoConfirmRight ? "A" : "B"; }
 
         public override void OnEnable()
         {
