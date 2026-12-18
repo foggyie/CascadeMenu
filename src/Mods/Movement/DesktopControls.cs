@@ -40,6 +40,14 @@ namespace CascadeMenu.Mods.Movement
         internal static float HeadSway;
         internal static float MoveBob;
 
+        /// <summary>
+        /// Body lean, in degrees, set by Walk Sim: roll into strafes and
+        /// turns (circle strafing), pitch forward when running and back when
+        /// backpedalling or crouching for a jump. Others see the head tilt.
+        /// </summary>
+        internal static float LeanRoll;
+        internal static float LeanPitch;
+
         internal struct MoveInput
         {
             public Vector2 Plane;     // x = strafe, y = forward, each -1..1
@@ -47,6 +55,7 @@ namespace CascadeMenu.Mods.Movement
             public bool Sprint;
             public bool Slow;
             public bool JumpPressed;
+            public bool JumpHeld;     // Space / A still down (Walk Sim charges a bigger jump)
         }
 
         /// <summary>True when keystrokes belong to a menu text field instead.</summary>
@@ -87,6 +96,8 @@ namespace CascadeMenu.Mods.Movement
             _padSprint = false;
             HeadSway = 0f;
             MoveBob = 0f;
+            LeanRoll = 0f;
+            LeanPitch = 0f;
         }
 
         internal static MoveInput ReadMove()
@@ -104,6 +115,7 @@ namespace CascadeMenu.Mods.Movement
             input.Sprint = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             input.Slow = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
             input.JumpPressed = kb.spaceKey.wasPressedThisFrame;
+            input.JumpHeld = kb.spaceKey.isPressed;
 
             Gamepad pad = GamepadInput.Pad;
             if (pad != null && !PadToMenu)
@@ -116,6 +128,7 @@ namespace CascadeMenu.Mods.Movement
                 if (pad.buttonSouth.isPressed) input.Vertical += 1f;
                 if (pad.buttonEast.isPressed) input.Vertical -= 1f;
                 input.JumpPressed |= pad.buttonSouth.wasPressedThisFrame;
+                input.JumpHeld |= pad.buttonSouth.isPressed;
                 input.Vertical = Mathf.Clamp(input.Vertical, -1f, 1f);
             }
             if (input.Plane.sqrMagnitude > 1f) input.Plane.Normalize();
@@ -189,7 +202,7 @@ namespace CascadeMenu.Mods.Movement
                 swayY = (Mathf.PerlinNoise(7.7f, t * 0.17f) - 0.5f) * 2.6f * amp;
                 swayR = (Mathf.PerlinNoise(t * 0.19f, 11.3f) - 0.5f) * 1.2f * amp;
             }
-            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch + swayP, swayY, swayR);
+            camera.transform.localRotation = _baseRotation * Quaternion.Euler(_pitch + swayP + LeanPitch, swayY, swayR + LeanRoll);
         }
 
         /// <summary>Flat forward / right from where you are looking.</summary>

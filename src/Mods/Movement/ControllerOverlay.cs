@@ -13,7 +13,10 @@ namespace CascadeMenu.Mods.Movement
     /// body, two grips, offset sticks, coloured A / B / X / Y) drawn in the
     /// bottom-left corner. Buttons light up and the sticks move as you use
     /// them, triggers fill as you squeeze, and a legend lists what each input
-    /// does. A small crosshair marks where a bumper-held hand reaches.
+    /// does. A small crosshair marks where a bumper-held hand reaches. The
+    /// top line shows what your gorilla is doing (Walk, Backpedal, Strafe,
+    /// Circle strafe, Jump...) with a needle for the direction, and a ring
+    /// round A fills while you charge a jump.
     /// No console logo: the guide button is a plain silver ring.
     /// </summary>
     internal sealed class ControllerOverlay : MonoBehaviour
@@ -38,6 +41,10 @@ namespace CascadeMenu.Mods.Movement
         private CanvasGroup _group;
         private RectTransform _crosshair;
         private TextMeshProUGUI _status;
+        private TextMeshProUGUI _gait;
+        private RectTransform _needle;
+        private Image _needleImg;
+        private Image _chargeRing;
 
         private sealed class Button
         {
@@ -128,16 +135,47 @@ namespace CascadeMenu.Mods.Movement
             Face("X", f + new Vector2(-22f, 0f), FaceX, p => p.buttonWest.isPressed);
             Face("B", f + new Vector2(22f, 0f), FaceB, p => p.buttonEast.isPressed);
             Face("A", f + new Vector2(0f, 22f), FaceA, p => p.buttonSouth.isPressed);
+            // Jump charge: a ring round A that fills while you hold it.
+            Vector2 a = f + new Vector2(0f, 22f);
+            RectTransform ringA = CascadeUI.TopLeft("ACharge", _root, a.x - 16f, a.y - 16f, 32f, 32f);
+            _chargeRing = CascadeUI.Image(ringA, CascadeSprites.CircleRing(3f), new Color(0.62f, 0.95f, 0.45f, 1f), Image.Type.Filled);
+            _chargeRing.fillMethod = Image.FillMethod.Radial360;
+            _chargeRing.fillOrigin = (int)Image.Origin360.Top;
+            _chargeRing.fillClockwise = true;
+            _chargeRing.fillAmount = 0f;
+            _chargeRing.raycastTarget = false;
 
             // Legend.
             RectTransform panel = CascadeUI.TopLeft("Legend", _root, 344f, 22f, OW - 344f, OH - 22f);
             CascadeUI.Image(panel, CascadeSprites.Rounded(14), Panel);
-            _status = CascadeUI.Label(_root, "Status", "", 19f, new Color(0.62f, 0.90f, 0.52f, 1f), 364f, 32f, OW - 384f, 30f, TextAlignmentOptions.MidlineLeft, true);
+            _status = CascadeUI.Label(_root, "Status", "", 19f, new Color(0.62f, 0.90f, 0.52f, 1f), 364f, 32f, 230f, 30f, TextAlignmentOptions.MidlineLeft, true);
+            _status.textWrappingMode = TextWrappingModes.NoWrap;
+            _status.overflowMode = TextOverflowModes.Ellipsis;
+
+            // What the gorilla is doing, with a needle for the direction it moves.
+            _gait = CascadeUI.Label(_root, "Gait", "", 18f, new Color(0.95f, 0.95f, 0.97f, 1f), 600f, 32f, 168f, 30f, TextAlignmentOptions.MidlineRight, true);
+            _gait.textWrappingMode = TextWrappingModes.NoWrap;
+            _gait.overflowMode = TextOverflowModes.Ellipsis;
+            RectTransform compass = CascadeUI.TopLeft("Compass", _root, OW - 46f, 33f, 28f, 28f);
+            CascadeUI.Image(compass, CascadeSprites.Circle(), Well, Image.Type.Simple);
+            RectTransform compassRing = CascadeUI.TopLeft("CompassR", _root, OW - 46f, 33f, 28f, 28f);
+            CascadeUI.Image(compassRing, CascadeSprites.CircleRing(1.5f), new Color(0.55f, 0.57f, 0.60f, 1f), Image.Type.Simple);
+            _needle = CascadeUI.Rect("Needle", compass);
+            _needle.anchorMin = _needle.anchorMax = new Vector2(0.5f, 0.5f);
+            _needle.pivot = new Vector2(0.5f, 0f);
+            _needle.sizeDelta = new Vector2(4f, 12f);
+            _needle.anchoredPosition = Vector2.zero;
+            _needleImg = CascadeUI.Image(_needle, CascadeSprites.Rounded(2), PartHot);
+            RectTransform hub = CascadeUI.Rect("Hub", compass);
+            hub.anchorMin = hub.anchorMax = hub.pivot = new Vector2(0.5f, 0.5f);
+            hub.sizeDelta = new Vector2(6f, 6f);
+            hub.anchoredPosition = Vector2.zero;
+            CascadeUI.Image(hub, CascadeSprites.Circle(), new Color(0.9f, 0.9f, 0.92f, 1f), Image.Type.Simple);
             string[] lines =
             {
                 "<b>LS</b>  Move  ·  click to run",
                 "<b>RS</b>  Look around",
-                "<b>A</b>  Jump          <b>B</b>  Down (fly)",
+                "<b>A</b>  Jump (hold = higher)   <b>B</b>  Down (fly)",
                 "<b>LB / RB</b>  Hold left / right hand out",
                 "<b>LT / RT</b>  Grip / trigger  ·  <b>D-pad</b> reach",
                 "<b>BACK</b>  Menu  ·  in menus: LS cursor, A click, B back, RS scroll",
@@ -227,6 +265,18 @@ namespace CascadeMenu.Mods.Movement
                 }
                 if (ls.sqrMagnitude > 0.04f || rs.sqrMagnitude > 0.04f) signature += 13;
             }
+            // Movement readout from Walk Sim.
+            string gait = WalkSimMod.Gait ?? "";
+            if (_gait.text != gait) _gait.text = gait;
+            float angle = WalkSimMod.MoveAngle;
+            bool moving = !float.IsNaN(angle);
+            if (_needle.gameObject.activeSelf != moving) _needle.gameObject.SetActive(moving);
+            if (moving) _needle.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            float charge = WalkSimMod.JumpCharge;
+            _chargeRing.fillAmount = charge > 0f ? charge : 0f;
+            _needleImg.color = charge >= 0f ? FaceY : PartHot;
+            if (charge >= 0f) _lastInput = Time.unscaledTime;
+
             PlaceKnob(_leftKnob, _leftKnobImg, _leftCentre, ls, connected && pad.leftStickButton.isPressed);
             PlaceKnob(_rightKnob, _rightKnobImg, _rightCentre, rs, connected && pad.rightStickButton.isPressed);
 

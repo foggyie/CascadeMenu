@@ -12,7 +12,7 @@ namespace CascadeMenu.Mods.Movement
     /// Turns on Walk Sim (planted hand-over-hand walking, climbing, natural
     /// idle hands and head sway) and Hand Touch (reach out and press things),
     /// and adds the pad to both:
-    ///   LS move (click to run) · RS look · A jump · B down (fly)
+    ///   LS move (click to run) · RS look · A jump (hold = higher) · B down (fly)
     ///   LB / RB hold the left / right hand out (aimed at the screen centre)
     ///   LT / RT grip / trigger for a held hand · D-pad reach · Back = menu
     /// While a menu is open on PC the pad drives it: LS moves the cursor,
@@ -52,7 +52,7 @@ namespace CascadeMenu.Mods.Movement
                 },
                 () => Gamepad.current == null));
             AddSetting(ModSetting.Info("how", "Buttons",
-                "LS move (click = run), RS look, A jump, LB/RB hands, LT/RT grip/trigger, Back = menu",
+                "LS move (click = run), RS look, A jump (hold to charge), LB/RB hands, LT/RT grip/trigger, Back = menu",
                 () => "LS move · RS look · A jump · LB/RB hands · Back menu"));
             AddSetting(ModSetting.Dropdown("overlay", "On-screen controller",
                 "Show the controller in the corner: never, while you use it, or always",
