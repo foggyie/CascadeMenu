@@ -580,7 +580,8 @@ namespace CascadeMenu.Menu.Skins
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool bold = false)
         {
             TextMeshProUGUI label = CascadeUI.Label(_root, name, text, size, color, x, y, w, h, align, bold);
-            if (Font() != null) label.font = _font;
+            // Your menu font when you picked one; else the game's rounded font.
+            if (CascadeFonts.MenuIndex == 0 && Font() != null) label.font = _font;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.richText = true;

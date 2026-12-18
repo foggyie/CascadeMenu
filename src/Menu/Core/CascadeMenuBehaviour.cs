@@ -292,6 +292,8 @@ namespace CascadeMenu.Menu
             CascadeMenu.Menu.Skins.PanelSkin.CreateAll(Plugin.Root, this, _config);
             Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveNotify>().Initialize(_config);
             CascadeMenu.Menu.Skins.PageLines.PopOut = PopOut;
+            MenuBrand.Load(_config.MenuName);
+            Plugin.Root.AddComponent<UiSync>();
             _menuState = new MenuState();
             _lastPageTag = _config.LastPageTag.Value;
             _lastPageTitle = _config.LastPageTitle.Value;

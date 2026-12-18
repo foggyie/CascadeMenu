@@ -269,6 +269,7 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<int> ArrayListSize;
         public readonly ConfigEntry<bool> ArrayListCategory;
         public readonly ConfigEntry<int> MenuFont;
+        public readonly ConfigEntry<string> MenuName;
         public readonly ConfigEntry<int> VisualFont;
 
         public readonly ConfigEntry<bool> GunEnabled;
@@ -902,7 +903,8 @@ namespace CascadeMenu.Menu
             ArrayListSide = config.Bind("ArrayList", "Side", 0, new ConfigDescription("0 = list on the right (watermark left), 1 = list on the left (watermark right)", new AcceptableValueRange<int>(0, 1)));
             ArrayListRainbow = config.Bind("ArrayList", "Rainbow", false, "Each row cycles through the rainbow");
             ArrayListSize = config.Bind("ArrayList", "Size", 1, new ConfigDescription("0 Small, 1 Medium, 2 Large", new AcceptableValueRange<int>(0, 2)));
-            MenuFont = config.Bind("Fonts", "Menu Font", 0, new ConfigDescription("Font of the macOS window and Glass Handheld (0 = default Segoe UI)", new AcceptableValueRange<int>(0, 11)));
+            MenuFont = config.Bind("Fonts", "Menu Font", 0, new ConfigDescription("Font of every menu, HUD and notification (0 = default Segoe UI; Dear ImGui has its own)", new AcceptableValueRange<int>(0, 11)));
+            MenuName = config.Bind("Window", "Menu Name", "Cascade", "The name shown in every menu, HUD, watermark and notification instead of Cascade");
             VisualFont = config.Bind("Fonts", "Nametag And ESP Font", 0, new ConfigDescription("Font of nametags and ESP text (0 = default Segoe UI)", new AcceptableValueRange<int>(0, 11)));
             ArrayListCategory = config.Bind("ArrayList", "Show Category", true, "Show each mod's category (Movement, Visual...) after its name");
 

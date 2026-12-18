@@ -1136,6 +1136,10 @@ namespace CascadeMenu.Menu
                     new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit" },
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index))
+                .TextField("Menu name", "The name shown everywhere instead of Cascade: menus, HUDs, watermark, notifications (empty = Cascade)",
+                    "Cascade", 24,
+                    () => MenuBrand.Name,
+                    value => { MenuBrand.Set(value); menu.QueueRebuild(); })
                 .Dropdown("Mod order", "How mods are listed on every tab",
                     new[] { "Organized (grouped)", "Alphabetical (A-Z)", "Organized + A-Z inside groups" },
                     () => config.ModOrder.Value,
@@ -1226,7 +1230,7 @@ namespace CascadeMenu.Menu
             var fonts = settings.Section("Fonts", "Pick fonts installed on your PC (missing ones fall back to the default)");
             if (!styleImGui)
             {
-                fonts.Dropdown("Menu font", "Text in the macOS window and Glass Handheld (Dear ImGui has its own font setting)",
+                fonts.Dropdown("Menu font", "Text in every menu style, HUD, notification and pop-up (Dear ImGui and the Wave pixel menu have their own)",
                     CascadeFonts.Names,
                     () => CascadeFonts.MenuIndex,
                     index =>

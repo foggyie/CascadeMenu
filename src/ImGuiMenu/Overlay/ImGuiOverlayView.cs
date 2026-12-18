@@ -142,7 +142,7 @@ namespace CascadeMenu.ImGuiMenu
 
             if (_config.WatermarkOn.Value)
             {
-                string title = "Cascade";
+                string title = CascadeMenu.Menu.MenuBrand.Name;
                 string rest = "  " + ArrayListData.Watermark();
                 float titleW = ImGui.CalcTextSize(title).X * ratio;
                 float restW = ImGui.CalcTextSize(rest).X * ratio;

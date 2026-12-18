@@ -102,6 +102,8 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>Interface and look</b></summary>
 
 - 10 menu styles (see above), all sharing the same pages.
+- **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Cascade".
+- **Menu font** applies to every menu style, HUD, notification and pop-up (Dear ImGui and Wave keep their own fonts).
 - Themes: dark, light and seasonal presets (Halloween, Christmas, Valentine's and more). You can make custom colours with a colour wheel, or turn on **RGB Rainbow** mode.
 - **Frosted Glass UI:** menu panels and HUD backgrounds show a real blur of the world behind them (needs the shader bundle, which is built in).
 - **Custom backgrounds:** use your own PNG/JPG as the menu wallpaper. Choose Frosted, Clear or Solid.
@@ -213,6 +215,8 @@ On the macOS window, the green light re-centres it and yellow or red closes it.
 | I want to… | Go to |
 | --- | --- |
 | Change the menu's look | Settings → Appearance → **Menu style** |
+| Rename the menu (instead of "Cascade") | Settings → Appearance → **Menu name** |
+| Change the font everywhere | Settings → Fonts → **Menu font** |
 | Move or resize HUDs | Visual → Overlays → **HUD Editor** |
 | Get notifications on my hand in VR | Settings → Notifications → **On hand (VR)** |
 | Make the menu glass | Visual → Interface → **Frosted Glass UI** |

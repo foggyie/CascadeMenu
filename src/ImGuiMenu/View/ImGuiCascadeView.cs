@@ -600,7 +600,7 @@ namespace CascadeMenu.ImGuiMenu
         private string TitleText()
         {
             string title = _config != null ? _config.ImGuiTitle.Value : null;
-            return string.IsNullOrEmpty(title) || title.Trim().Length == 0 ? "Cascade" : title.Trim().Replace("#", string.Empty);
+            return string.IsNullOrEmpty(title) || title.Trim().Length == 0 ? MenuBrand.Name : MenuBrand.Rename(title.Trim().Replace("#", string.Empty));
         }
 
         /// <summary>"NAME | Room: ABCD (us) | 7/10 players | 80 ms | 90 FPS | 3:04:12 PM | v1.3.0".</summary>
@@ -3358,6 +3358,7 @@ namespace CascadeMenu.ImGuiMenu
         private static string Clean(string text)
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
+            text = MenuBrand.Rename(text);
             if (text.IndexOf('<') < 0) return text;
             string clean;
             if (CleanCache.TryGetValue(text, out clean)) return clean;

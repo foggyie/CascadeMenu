@@ -26,6 +26,18 @@ namespace CascadeMenu.UI
         /// <summary>Goes up when the nametag / ESP font changes (texts re-apply it).</summary>
         internal static int Version { get; private set; }
 
+        /// <summary>Goes up when the menu font changes (UiSync re-applies it to every menu text).</summary>
+        internal static int MenuVersion { get; private set; }
+
+        /// <summary>One of the fonts the menu can use (the default, the game's, or one you picked).</summary>
+        internal static bool IsMenuFont(TMP_FontAsset font)
+        {
+            if (font == null) return false;
+            if (font == CascadeUI.DefaultFont || font == CascadeUI.GameFont) return true;
+            foreach (TMP_FontAsset f in Cache.Values) if (f == font) return true;
+            return false;
+        }
+
         internal static int MenuIndex
         {
             get { return _menu; }
@@ -34,6 +46,7 @@ namespace CascadeMenu.UI
                 value = Mathf.Clamp(value, 0, Names.Length - 1);
                 if (value == _menu) return;
                 _menu = value;
+                MenuVersion++;
                 CascadeUI.ResetFont();
             }
         }

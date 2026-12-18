@@ -21,6 +21,8 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "Menu name: call the menu anything you like (Settings > Appearance > Menu name); every menu, HUD, watermark and notification shows it",
+            "Menu font now changes every menu style, HUD, notification and pop-up, not just the macOS window",
             "New menu styles: Click GUI (every tab a column side by side), Aura (gradient pill rows, icon rail, settings card) and Orbit (cards that curve around you in VR, with a dock and clock)",
             "Right-click menu on PC in almost every menu: turn on/off, settings, bind a key, copy name, next/previous value, back, recenter, close",
             "HUD Editor: move and resize any HUD with the mouse or the VR laser; spots are saved",

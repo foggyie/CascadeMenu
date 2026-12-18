@@ -190,6 +190,8 @@ namespace CascadeMenu.Menu.Skins
         internal int Text(string text, int x, int y, int scale, Color32 from, Color32 to)
         {
             if (string.IsNullOrEmpty(text)) return 0;
+            if (CascadeMenu.Menu.MenuBrand.Custom)
+                text = CascadeMenu.Menu.MenuBrand.Rename(text).Replace("CASCADE", CascadeMenu.Menu.MenuBrand.Name.ToUpperInvariant());
             int width = TextWidth(text, scale);
             int shadow = Mathf.Max(1, scale / 2 + 1);
             var dark = new Color32(0, 0, 0, (byte)Mathf.Min(220, from.a));

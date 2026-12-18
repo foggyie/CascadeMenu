@@ -70,6 +70,8 @@ namespace CascadeMenu.Patches
             // Safety / privacy: cap our own outgoing traffic; opt out of usage analytics.
             if (TryPatch(typeof(OutgoingEventLimiter), "outgoing event limiter")) installed++;
             if (TryPatch(typeof(AnalyticsOptOut), "analytics opt-out")) installed++;
+            // Menu name: show your own name instead of "Cascade" on our text.
+            if (TryPatch(typeof(MenuBrandTextPatch), "menu name")) installed++;
 
             Plugin.Log?.LogInfo("Cascade installed " + installed + " Harmony patches.");
         }
