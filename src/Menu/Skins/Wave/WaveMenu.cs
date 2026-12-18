@@ -372,6 +372,14 @@ namespace CascadeMenu.Menu.Skins
             _down = click;
             if (HoverAndClick(onPanel && !_grabbing, pixel, pressed)) Buzz(left, 0.3f);
 
+            // The click may have closed the menu (X button): SetOpen already
+            // hid the laser, so don't draw it again for a menu that is gone.
+            if (!_open)
+            {
+                if (_laser != null) _laser.enabled = false;
+                return;
+            }
+
             if (vr) DrawLaser(origin, onPanel ? hitWorld : origin + direction * (0.6f * PlayerScale), onPanel, click || _grabbing);
             else if (_laser != null) _laser.enabled = false;
         }

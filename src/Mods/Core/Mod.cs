@@ -180,7 +180,29 @@ namespace CascadeMenu.Mods.Core
             {
                 SetActive(false);
             }
+            if (!Enabled && !PauseOnly)
+            {
+                // A mod that switches itself off (Tag All finishing, a check
+                // failing) must also be saved as off, or it comes back on at
+                // the next launch.
+                try { TurnedOff?.Invoke(this); } catch { }
+            }
         }
+
+        /// <summary>Raised whenever a mod is disabled, by the menu or by itself.</summary>
+        internal static event Action<Mod> TurnedOff;
+
+        /// <summary>
+        /// Set while a mod is only paused (modded-room guard), so its saved
+        /// "on at launch" state is left alone.
+        /// </summary>
+        internal static bool PauseOnly;
+
+        /// <summary>
+        /// False for one-shot jobs (Tag All) that must never switch themselves
+        /// back on when the game starts, even if they were on when it closed.
+        /// </summary>
+        public virtual bool RestoreOnLaunch => true;
 
         /// <summary>
         /// Starts or stops the effect of a toggle mod. One-shot mods run

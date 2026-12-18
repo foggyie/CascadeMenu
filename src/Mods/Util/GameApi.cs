@@ -32,6 +32,9 @@ namespace CascadeMenu.Mods.Util
         internal static FieldInfo RigColorField { get; private set; }
         internal static PropertyInfo RigColorProperty { get; private set; }
 
+        internal static Type NetworkSystemConfigType { get; private set; }
+        internal static PropertyInfo GameAppVersionProperty { get; private set; }
+
         internal static Type PhotonNetworkType { get; private set; }
         internal static PropertyInfo PhotonServerAddress { get; private set; }
         internal static MethodInfo PhotonGetPing { get; private set; }
@@ -72,6 +75,7 @@ namespace CascadeMenu.Mods.Util
             Add("game manager instance", GameManagerInstance != null);
             Add("game manager rig lookup", StaticFindRigForPlayer != null);
             Add("rig player color", RigColorField != null || RigColorProperty != null);
+            Add("game AppVersion", GameAppVersionProperty != null);
             Add("Photon network", PhotonNetworkType != null);
             Add("Photon server address", PhotonServerAddress != null);
             Add("Photon ping", PhotonGetPing != null);
@@ -113,6 +117,18 @@ namespace CascadeMenu.Mods.Util
             try
             {
                 Assembly game = typeof(GorillaTagger).Assembly;
+
+                // The live build string, e.g. "finallyprependholidayseason.live1.1.1.153".
+                // PhotonBots sends it to the engine so bots join the same AppVersion
+                // as the running game instead of staying on an old build.
+                NetworkSystemConfigType = game.GetType("NetworkSystemConfig");
+                if (NetworkSystemConfigType != null)
+                {
+                    GameAppVersionProperty = NetworkSystemConfigType.GetProperty(
+                        "AppVersion", BindingFlags.Public | BindingFlags.Static);
+                    if (GameAppVersionProperty != null && GameAppVersionProperty.PropertyType != typeof(string))
+                        GameAppVersionProperty = null;
+                }
 
                 Type managerType = game.GetType("GorillaGameManager");
                 if (managerType != null)
@@ -222,6 +238,25 @@ namespace CascadeMenu.Mods.Util
             catch (Exception exception)
             {
                 Plugin.Log?.LogWarning("Cascade game API lookup failed: " + exception.Message);
+            }
+        }
+
+        /// <summary>The game's live build string ("" when the member moved).</summary>
+        internal static string GameAppVersion
+        {
+            get
+            {
+                Resolve();
+                try
+                {
+                    return GameAppVersionProperty != null
+                        ? GameAppVersionProperty.GetValue(null) as string ?? string.Empty
+                        : string.Empty;
+                }
+                catch
+                {
+                    return string.Empty;
+                }
             }
         }
 

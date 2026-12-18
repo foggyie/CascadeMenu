@@ -163,12 +163,17 @@ namespace CascadeMenu.Mods.Core
 
                     try
                     {
+                        Mod.PauseOnly = true;
                         mod.SetActive(false);
                         mod.SetEnabled(false);
                     }
                     catch (Exception exception)
                     {
                         Plugin.Log?.LogWarning("Modded room guard could not pause \"" + mod.Name + "\": " + exception.Message);
+                    }
+                    finally
+                    {
+                        Mod.PauseOnly = false;
                     }
                     if (!Suspended.Contains(mod)) Suspended.Add(mod);
                     paused++;

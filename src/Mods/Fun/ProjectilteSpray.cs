@@ -11,6 +11,7 @@ namespace CascadeMenu.Mods.Fun
 {
     [PluginToggleable]
     [ModCategory("Fun")]
+    //decteded
     public sealed class ProjectileSpray : Mod
     {
         private const float MinimumInterval = 0.25f;

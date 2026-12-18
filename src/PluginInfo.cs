@@ -21,6 +21,7 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "New menu style: Fateful (faithful recreation of Fateful's dark window with logo header, scrolling icon tabs, category pills, fast momentum scrolling, search field, floating window bar and minimised tile; screen on PC, laser world panel in VR)",
             "New menu style: Dear ImGui (built in). Tabs top/left/bottom, round or sharp, custom colors; screen on PC, laser world panel in VR",
             "Updated for the Nov 2026 game update: Snake Hard mode support, AI avoids the new walls",
             "New: Ghost Radar, Snake Wall Breaker, Banana Mail HUD, Mark Mail Read, Catch Assist",
