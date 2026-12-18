@@ -45,6 +45,7 @@ namespace CascadeMenu.Mods.Movement
         private RectTransform _needle;
         private Image _needleImg;
         private Image _chargeRing;
+        private readonly List<TextMeshProUGUI> _legend = new List<TextMeshProUGUI>();
 
         private sealed class Button
         {
@@ -186,6 +187,7 @@ namespace CascadeMenu.Mods.Movement
                 t.richText = true;
                 t.textWrappingMode = TextWrappingModes.NoWrap;
                 t.overflowMode = TextOverflowModes.Ellipsis;
+                _legend.Add(t);
             }
 
             // Crosshair at the screen centre (bumper-held hands reach there).
@@ -299,6 +301,17 @@ namespace CascadeMenu.Mods.Movement
         }
 
         internal void ShowNow() { _lastInput = Time.unscaledTime; }
+
+        /// <summary>The legend follows the current button layout (VR Simulation's can be changed).</summary>
+        internal void SetLegend(string[] lines)
+        {
+            if (lines == null) return;
+            for (int i = 0; i < _legend.Count; i++)
+            {
+                string text = i < lines.Length ? lines[i] : "";
+                if (_legend[i].text != text) _legend[i].text = text;
+            }
+        }
 
         private static void PlaceKnob(RectTransform knob, Image img, Vector2 centre, Vector2 stick, bool clicked)
         {

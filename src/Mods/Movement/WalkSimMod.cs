@@ -217,6 +217,7 @@ namespace CascadeMenu.Mods.Movement
 
         public override void OnEnable()
         {
+            if (VRSimMod.TurnOff<VRSimMod>()) ModKit.Notify("Walk Sim", "VR Simulation turned off (they both move the hands).");
             DesktopControls.Acquire();
             _mode = Mode.Air;
         }

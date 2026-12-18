@@ -69,7 +69,7 @@ namespace CascadeMenu.Mods.Movement
         }
 
         /// <summary>The pad belongs to the menu while one is open on PC.</summary>
-        private static bool PadToMenu
+        internal static bool PadToMenu
         {
             get
             {
@@ -147,7 +147,7 @@ namespace CascadeMenu.Mods.Movement
             float pitch = 0f;
 
             // While Hand Touch holds a hand (Q / E), right mouse is the grip, not mouse-look.
-            if (mouse != null && mouse.rightButton.isPressed && !HandTouchMod.MouseBusy)
+            if (mouse != null && mouse.rightButton.isPressed && !HandTouchMod.MouseBusy && !VRSimMod.MouseBusy)
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw += delta.x * 0.12f * sensitivity;

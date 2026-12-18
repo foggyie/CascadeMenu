@@ -523,6 +523,8 @@ namespace CascadeMenu.Patches
         [HarmonyPostfix]
         private static void Postfix(ControllerInputPoller __instance)
         {
+            // With a remap on, a second write here would undo its swaps.
+            if (VRInputRemapMod.Changing) return;
             HandTouchInput.Apply(__instance);
         }
     }

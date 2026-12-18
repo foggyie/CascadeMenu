@@ -9,9 +9,12 @@ namespace CascadeMenu.Mods.Movement
     /// Controller Play: play Gorilla Tag on PC with an Xbox (360 / One / Series)
     /// controller, as a gorilla that moves like a VR player.
     ///
-    /// Turns on Walk Sim (planted hand-over-hand walking, climbing, natural
-    /// idle hands and head sway) and Hand Touch (reach out and press things),
-    /// and adds the pad to both:
+    /// "Play as" picks what the pad drives:
+    ///   VR Simulation (default): the pad pretends to be two VR controllers
+    ///   and the game's own arm physics moves you. Buttons are set in VR
+    ///   Simulation's settings.
+    ///   Walk Sim + Hand Touch: Walk Sim moves the body and animates the arms;
+    ///   the pad works like this:
     ///   LS move (click to run) · RS look · A jump (hold = higher) · B down (fly)
     ///   LB / RB hold the left / right hand out (aimed at the screen centre)
     ///   LT / RT grip / trigger for a held hand · D-pad reach · Back = menu
@@ -26,14 +29,24 @@ namespace CascadeMenu.Mods.Movement
     public sealed class ControllerPlayMod : Mod
     {
         private int _overlayMode = 1;
-        private bool _bringMods = true;
+        private int _playAs;   // 0 VR Simulation, 1 Walk Sim + Hand Touch, 2 nothing
         private float _cursorSpeed = 1f;
         private float _deadZone = 0.18f;
         private bool _invertY;
         private bool _rumble = true;
 
         private ControllerOverlay _overlay;
-        private Mod _turnedOnWalk, _turnedOnHands;
+        private Mod _turnedOnWalk, _turnedOnHands, _turnedOnSim;
+
+        private static readonly string[] WalkLegend =
+        {
+            "<b>LS</b>  Move  ·  click to run",
+            "<b>RS</b>  Look around",
+            "<b>A</b>  Jump (hold = higher)   <b>B</b>  Down (fly)",
+            "<b>LB / RB</b>  Hold left / right hand out",
+            "<b>LT / RT</b>  Grip / trigger  ·  <b>D-pad</b> reach",
+            "<b>BACK</b>  Menu  ·  in menus: LS cursor, A click, B back, RS scroll",
+        };
         private bool _wasConnected;
         private bool _mouseDown, _escapeDown;
         private bool _menuWasOpen;
@@ -52,15 +65,16 @@ namespace CascadeMenu.Mods.Movement
                 },
                 () => Gamepad.current == null));
             AddSetting(ModSetting.Info("how", "Buttons",
-                "LS move (click = run), RS look, A jump (hold to charge), LB/RB hands, LT/RT grip/trigger, Back = menu",
-                () => "LS move · RS look · A jump · LB/RB hands · Back menu"));
+                "What each button does depends on Play as: the on-screen controller lists them",
+                () => _playAs == 0 ? "VR Simulation layout (change it in VR Simulation)" : "LS move · RS look · A jump · LB/RB hands · Back menu"));
+            AddSetting(ModSetting.Dropdown("playas", "Play as",
+                "VR Simulation: the pad acts as VR controllers and the game's arm physics moves you. Walk Sim: the body walks and the arms are animated to match",
+                new[] { "VR Simulation", "Walk Sim + Hand Touch", "Just the pad" },
+                () => _playAs, v => { _playAs = Mathf.Clamp(v, 0, 2); if (IsActive) SwitchMods(); }));
             AddSetting(ModSetting.Dropdown("overlay", "On-screen controller",
                 "Show the controller in the corner: never, while you use it, or always",
                 new[] { "Off", "When used", "Always" },
                 () => _overlayMode, v => { _overlayMode = Mathf.Clamp(v, 0, 2); if (_overlay != null) { _overlay.Mode = _overlayMode; _overlay.ShowNow(); } }));
-            AddSetting(ModSetting.Toggle("mods", "Turn on Walk Sim + Hand Touch",
-                "Controller Play switches these on for you (and off again when you turn it off)",
-                () => _bringMods, v => _bringMods = v));
             AddSetting(ModSetting.Toggle("invert", "Invert look up/down",
                 "Push the right stick up to look down",
                 () => _invertY, v => { _invertY = v; GamepadInput.InvertY = v; }));
@@ -74,8 +88,8 @@ namespace CascadeMenu.Mods.Movement
                 "A light buzz when a hand lands on the ground",
                 () => _rumble, v => { _rumble = v; GamepadInput.Rumble = v; if (!v) GamepadInput.StopRumble(); }));
             AddSetting(ModSetting.Info("tip", "Tip",
-                "Look sensitivity, walk speed and the natural-motion options are in Walk Sim's settings",
-                () => "More options in Walk Sim"));
+                "Arm speed, jump power and the button layout are in VR Simulation; walk speed and natural motion in Walk Sim. VR Input Remap swaps and inverts VR controls",
+                () => "More in VR Simulation / Walk Sim / VR Input Remap"));
         }
 
         public override void OnEnable()
@@ -85,11 +99,7 @@ namespace CascadeMenu.Mods.Movement
             GamepadInput.InvertY = _invertY;
             GamepadInput.Rumble = _rumble;
             _wasConnected = Gamepad.current != null;
-            if (_bringMods)
-            {
-                _turnedOnWalk = TurnOn<WalkSimMod>();
-                _turnedOnHands = TurnOn<HandTouchMod>();
-            }
+            SwitchMods();
             if (_overlay == null) _overlay = ControllerOverlay.Create();
             _overlay.Mode = _overlayMode;
             _overlay.gameObject.SetActive(true);
@@ -104,10 +114,31 @@ namespace CascadeMenu.Mods.Movement
             ReleaseVirtualButtons();
             GamepadInput.StopRumble();
             GamepadInput.Enabled = false;
+            TurnOffOurs();
+            if (_overlay != null) _overlay.gameObject.SetActive(false);
+        }
+
+        /// <summary>Turns on what "Play as" asks for, and back off what we turned on before.</summary>
+        private void SwitchMods()
+        {
+            TurnOffOurs();
+            if (_playAs == 0)
+            {
+                _turnedOnSim = TurnOn<VRSimMod>();
+            }
+            else if (_playAs == 1)
+            {
+                _turnedOnWalk = TurnOn<WalkSimMod>();
+                _turnedOnHands = TurnOn<HandTouchMod>();
+            }
+        }
+
+        private void TurnOffOurs()
+        {
             if (_turnedOnWalk != null && _turnedOnWalk.Enabled) ModRegistry.SetEffect(_turnedOnWalk, false);
             if (_turnedOnHands != null && _turnedOnHands.Enabled) ModRegistry.SetEffect(_turnedOnHands, false);
-            _turnedOnWalk = _turnedOnHands = null;
-            if (_overlay != null) _overlay.gameObject.SetActive(false);
+            if (_turnedOnSim != null && _turnedOnSim.Enabled) ModRegistry.SetEffect(_turnedOnSim, false);
+            _turnedOnWalk = _turnedOnHands = _turnedOnSim = null;
         }
 
         /// <summary>Switches a mod on if it's off; returns it only when we did (so we switch it back).</summary>
@@ -137,7 +168,13 @@ namespace CascadeMenu.Mods.Movement
             }
 
             MenuDrive(pad);
-            if (_overlay != null) _overlay.Tick(pad, HandTouchMod.AimedByPad);
+            if (_overlay != null)
+            {
+                VRSimMod sim = VRSimMod.Instance;
+                bool simOn = sim != null && sim.IsActive;
+                _overlay.SetLegend(simOn ? sim.Legend() : WalkLegend);
+                _overlay.Tick(pad, HandTouchMod.AimedByPad || VRSimMod.Aiming);
+            }
         }
 
         /// <summary>
