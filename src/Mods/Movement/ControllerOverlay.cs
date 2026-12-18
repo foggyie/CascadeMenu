@@ -158,6 +158,7 @@ namespace CascadeMenu.Mods.Movement
             float w = bodyW + (_showLegend ? LegendW + 24f : 224f);
             float h = simple ? 132f : 280f;
             _root = CascadeUI.Rect("Root", transform);
+            CascadeMenu.Mods.Overlays.HudHandle.Attach(_root.gameObject, "CascadeControllerOverlay", "Controller", true);
             _root.sizeDelta = new Vector2(w, h);
             _group = _root.gameObject.AddComponent<CanvasGroup>();
             _group.alpha = _alpha * _opacity;
@@ -497,6 +498,7 @@ namespace CascadeMenu.Mods.Movement
             if (Mode <= 0) target = 0f;
             else if (Mode >= 2) target = 1f;
             else target = !connected || Time.unscaledTime - _lastInput < 5f ? 1f : 0f;
+            if (CascadeMenu.Mods.Overlays.HudEditorMod.Editing && Mode > 0) target = 1f;   // show it to move it
             if (CascadeMenuBehaviour.IsVrActive()) target = 0f;   // a headset player doesn't need it
             _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime * (target > _alpha ? 6f : 1.5f));
             _group.alpha = _alpha * _opacity;

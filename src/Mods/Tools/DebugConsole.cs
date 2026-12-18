@@ -40,6 +40,29 @@ namespace CascadeMenu.Mods.Tools
     }
 
     // -----------------------------------------------------------------------
+    // A warning or error, with repeats folded into one line
+    // -----------------------------------------------------------------------
+    internal sealed class DebugProblem
+    {
+        public LogLevel Level;
+        public string Source;
+        public string Message;     // first line
+        public string Full;        // whole text (stack trace too)
+        public string First, Last; // HH:mm:ss
+        public int Count;
+
+        public bool IsError { get { return Level == LogLevel.Error || Level == LogLevel.Fatal; } }
+        public bool FromCascade
+        {
+            get
+            {
+                string src = Source ?? "";
+                return src.IndexOf("Cascade", StringComparison.OrdinalIgnoreCase) >= 0 || src.Contains(PluginInfo.NAME);
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
     // BepInEx log listener – singleton, captures all logs into a ring buffer
     // -----------------------------------------------------------------------
     internal sealed class DebugLogListener : ILogListener
@@ -71,6 +94,16 @@ namespace CascadeMenu.Mods.Tools
             Instance = null;
         }
 
+        // Warnings and errors on their own, so chatty info lines can't push them out.
+        private const int MaxProblems = 250;
+        private readonly List<DebugProblem> _problems = new List<DebugProblem>(MaxProblems);
+        private int _problemVersion, _errors, _warnings;
+
+        /// <summary>Bumped when a warning or error arrives (or repeats).</summary>
+        public int ProblemVersion { get { return _problemVersion; } }
+        public int ErrorCount { get { return _errors; } }
+        public int WarningCount { get { return _warnings; } }
+
         // ILogListener. May be called from any thread, so it never touches Unity.
         public void LogEvent(object sender, LogEventArgs e)
         {
@@ -79,6 +112,65 @@ namespace CascadeMenu.Mods.Tools
             {
                 AddEntry(entry);
                 _version++;
+                if ((e.Level & (LogLevel.Warning | LogLevel.Error | LogLevel.Fatal)) != 0) AddProblem(entry);
+            }
+        }
+
+        private void AddProblem(DebugLogEntry entry)
+        {
+            bool error = (entry.Level & (LogLevel.Error | LogLevel.Fatal)) != 0;
+            if (error) _errors++; else _warnings++;
+            _problemVersion++;
+            string full = entry.Message ?? string.Empty;
+            int nl = full.IndexOf('\n');
+            string first = (nl >= 0 ? full.Substring(0, nl) : full).Trim();
+            // The same line again (spam): count it instead of adding a new one.
+            for (int i = _problems.Count - 1; i >= 0 && i >= _problems.Count - 12; i--)
+            {
+                DebugProblem p = _problems[i];
+                if (p.Message == first && p.Source == entry.Source && p.Level == entry.Level)
+                {
+                    p.Count++;
+                    p.Last = entry.Timestamp;
+                    if (i != _problems.Count - 1) { _problems.RemoveAt(i); _problems.Add(p); }
+                    return;
+                }
+            }
+            if (_problems.Count >= MaxProblems) _problems.RemoveAt(0);
+            _problems.Add(new DebugProblem
+            {
+                Level = entry.Level,
+                Source = entry.Source,
+                Message = first,
+                Full = full,
+                First = entry.Timestamp,
+                Last = entry.Timestamp,
+                Count = 1,
+            });
+        }
+
+        /// <summary>Thread-safe copy of the warnings and errors, oldest first.</summary>
+        public List<DebugProblem> Problems()
+        {
+            lock (_lock)
+            {
+                var copy = new List<DebugProblem>(_problems.Count);
+                for (int i = 0; i < _problems.Count; i++)
+                {
+                    DebugProblem p = _problems[i];
+                    copy.Add(new DebugProblem { Level = p.Level, Source = p.Source, Message = p.Message, Full = p.Full, First = p.First, Last = p.Last, Count = p.Count });
+                }
+                return copy;
+            }
+        }
+
+        public void ClearProblems()
+        {
+            lock (_lock)
+            {
+                _problems.Clear();
+                _errors = _warnings = 0;
+                _problemVersion++;
             }
         }
 
@@ -325,10 +417,11 @@ namespace CascadeMenu.Mods.Tools
                    ((int)(c.b * 255)).ToString("X2");
         }
 
-        private static string Safe(string s)
+        /// <summary>Log text shown as-is: tags in it (like &lt;color&gt;) are not applied.</summary>
+        internal static string Safe(string s)
         {
             if (string.IsNullOrEmpty(s)) return string.Empty;
-            return s.Replace("<", "\u003c").Replace(">", "\u003e");
+            return "<noparse>" + s.Replace("</noparse>", "</ noparse>") + "</noparse>";
         }
     }
 }

@@ -570,6 +570,10 @@ namespace CascadeMenu.Menu
                     NotifyStyle.Places,
                     () => NotifyStyle.Place,
                     index => config.NotifyPlace.Value = Mathf.Clamp(index, 0, 8))
+                .Dropdown("On hand (VR)", "In VR, pop notifications up just above a hand (like a watch) instead of in front of your face",
+                    NotifyStyle.Hands,
+                    () => NotifyStyle.Hand,
+                    index => config.NotifyHand.Value = Mathf.Clamp(index, 0, 3))
                 .Dropdown("Style", "Card, one-line Compact, Minimal with an accent bar, or see-through Glass",
                     NotifyStyle.Looks,
                     () => NotifyStyle.Look,

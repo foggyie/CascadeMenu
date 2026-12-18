@@ -62,7 +62,7 @@ namespace CascadeMenu.Mods.Desktop
             if (menu != null && menu.AnyMenuOpen) return;
             if (DesktopControls.InputBlocked) return;
             // A hand held out by Hand Touch / VR Simulation: left mouse is its trigger.
-            if (HandTouchMod.MouseBusy || VRSimMod.MouseBusy) return;
+            if (HandTouchMod.MouseBusy || VRSimMod.MouseBusy || CascadeMenu.Mods.Overlays.HudEditorMod.Editing) return;
             if (!mouse.leftButton.wasPressedThisFrame) return;
 
             try

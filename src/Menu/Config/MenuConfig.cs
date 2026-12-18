@@ -227,6 +227,7 @@ namespace CascadeMenu.Menu
 
         // Notification look (every notification: ImGui, the 3D card, the macOS window)
         public readonly ConfigEntry<int> NotifyPlace;
+        public readonly ConfigEntry<int> NotifyHand;
         public readonly ConfigEntry<int> NotifyLook;
         public readonly ConfigEntry<string> NotifyAccent;
         public readonly ConfigEntry<string> NotifyBackground;
@@ -1254,6 +1255,9 @@ namespace CascadeMenu.Menu
             NotifyPlace = config.Bind("Notification Style", "Position", oldPlace, new ConfigDescription(
                 "Where notifications appear: 0 top left, 1 top, 2 top right, 3 left, 4 center, 5 right, 6 bottom left, 7 bottom, 8 bottom right",
                 new AcceptableValueRange<int>(0, 8)));
+            NotifyHand = config.Bind("Notification Style", "On Hand", 0, new ConfigDescription(
+                "VR: show notifications above a hand instead of in front of you. 0 off, 1 pointer hand (the one that doesn't open the menu), 2 left, 3 right",
+                new AcceptableValueRange<int>(0, 3)));
             NotifyLook = config.Bind("Notification Style", "Look", 0, new ConfigDescription(
                 "0 Card, 1 Compact (one line), 2 Minimal (accent bar), 3 Glass", new AcceptableValueRange<int>(0, 3)));
             NotifyAccent = config.Bind("Notification Style", "Accent Color", string.Empty, "Hex like #7C5CFF. Empty = the menu accent");

@@ -515,6 +515,7 @@ namespace CascadeMenu.Mods.Overlays
             group.alpha = 1f;
 
             _canvasRect = _canvasRoot.GetComponent<RectTransform>();
+            HudHandle.Attach(_canvasRoot, "CascadeFrostedGlassHud", "Frosted Glass HUD", false);
             _canvasRect.sizeDelta = CanvasSize;
             _canvasRect.anchorMin = _canvasRect.anchorMax = new Vector2(0.5f, 0.5f);
             _canvasRect.pivot = new Vector2(0.5f, 0.5f);

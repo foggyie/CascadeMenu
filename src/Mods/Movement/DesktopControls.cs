@@ -218,6 +218,7 @@ namespace CascadeMenu.Mods.Movement
             bool freeLook = FreeLook && mouse != null && Application.isFocused && !CascadeMenuBehaviour.IsVrActive()
                 && (menu == null || !menu.AnyMenuOpen)
                 && !HandTouchMod.MouseBusy && !VRSimMod.MouseBusy
+                && !CascadeMenu.Mods.Overlays.HudEditorMod.Editing
                 && (kb == null || (!kb.leftAltKey.isPressed && !kb.rightAltKey.isPressed));
             if (freeLook)
             {

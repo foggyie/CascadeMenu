@@ -3490,6 +3490,18 @@ namespace CascadeMenu.Menu
             PerformSaveSilent();
         }
 
+        /// <summary>Closes every menu that is open, whatever the style (e.g. for the HUD Editor).</summary>
+        internal void CloseAllMenus()
+        {
+            if (_open) CloseMenu();
+            if (ImGuiBridge.IsOpen) ImGuiBridge.SetOpen(false);
+            if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
+            if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+            if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+            if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
+            if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+        }
+
         // Controller highlight navigation (PadNav) for the macOS window skin.
         private void OnEnable() { PadNav.Register(this); }
 
