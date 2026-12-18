@@ -772,6 +772,10 @@ namespace CascadeMenu.ImGuiMenu
         /// </summary>
         private int EffectiveFont()
         {
+            // Settings → Fonts → Menu font, when one is picked, changes Dear ImGui too
+            // (100 + its index; the game pixel font maps to ImGui's own pixel font).
+            int menuFont = CascadeFonts.MenuIndex;
+            if (menuFont > 0) return menuFont == CascadeFonts.Names.Length - 1 ? 0 : MenuFontBase + menuFont;
             if (_config == null) return 1;
             // The Font setting wins when you picked one; "Match the skin" lets the skin choose.
             ImGuiSkin skin = ImGuiSkin.For(_config);
@@ -780,8 +784,30 @@ namespace CascadeMenu.ImGuiMenu
         }
 
         /// <summary>Font files (regular, bold, title) for a face; Segoe UI if the face is missing.</summary>
+        private const int MenuFontBase = 100;
+
+        // Windows font files for Settings → Fonts → Menu font (same order as CascadeFonts.Names).
+        private static readonly string[][] MenuFontFiles =
+        {
+            new[] { "segoeui.ttf", "segoeuib.ttf" }, new[] { "arial.ttf", "arialbd.ttf" },
+            new[] { "verdana.ttf", "verdanab.ttf" }, new[] { "tahoma.ttf", "tahomabd.ttf" },
+            new[] { "trebuc.ttf", "trebucbd.ttf" }, new[] { "bahnschrift.ttf", "bahnschrift.ttf" },
+            new[] { "consola.ttf", "consolab.ttf" }, new[] { "cour.ttf", "courbd.ttf" },
+            new[] { "georgia.ttf", "georgiab.ttf" }, new[] { "comic.ttf", "comicbd.ttf" },
+            new[] { "impact.ttf", "impact.ttf" },
+        };
+
         private static void FaceFiles(int face, string dir, out string regular, out string bold, out string title)
         {
+            if (face >= MenuFontBase && face - MenuFontBase < MenuFontFiles.Length)
+            {
+                string[] files = MenuFontFiles[face - MenuFontBase];
+                regular = Path.Combine(dir, files[0]);
+                bold = title = Path.Combine(dir, files[1]);
+                if (!File.Exists(regular)) regular = Path.Combine(dir, "segoeui.ttf");
+                if (!File.Exists(bold)) bold = title = regular;
+                return;
+            }
             switch (face)
             {
                 case 2:

@@ -1228,9 +1228,8 @@ namespace CascadeMenu.Menu
 
             // Fonts: the menu, and nametags + ESP text.
             var fonts = settings.Section("Fonts", "Pick fonts installed on your PC (missing ones fall back to the default)");
-            if (!styleImGui)
             {
-                fonts.Dropdown("Menu font", "Text in every menu style, HUD, notification and pop-up (Dear ImGui and the Wave pixel menu have their own)",
+                fonts.Dropdown("Menu font", "Text in every menu style, HUD, notification and pop-up, Dear ImGui included (Default keeps Dear ImGui's own font)",
                     CascadeFonts.Names,
                     () => CascadeFonts.MenuIndex,
                     index =>

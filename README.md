@@ -2,7 +2,7 @@
 
 A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **10 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **9 simple tabs**.
 
-Everything ships as one file: **`CascadeMenu.dll`** (version **1.3.0**).
+Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last number goes up by itself with every update; the About page shows the exact one).
 
 ---
 
@@ -103,7 +103,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 
 - 10 menu styles (see above), all sharing the same pages.
 - **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Cascade".
-- **Menu font** applies to every menu style, HUD, notification and pop-up (Dear ImGui and Wave keep their own fonts).
+- **Menu font** applies to every menu style, HUD, notification and pop-up, Dear ImGui included (Wave keeps its pixel font).
 - Themes: dark, light and seasonal presets (Halloween, Christmas, Valentine's and more). You can make custom colours with a colour wheel, or turn on **RGB Rainbow** mode.
 - **Frosted Glass UI:** menu panels and HUD backgrounds show a real blur of the world behind them (needs the shader bundle, which is built in).
 - **Custom backgrounds:** use your own PNG/JPG as the menu wallpaper. Choose Frosted, Clear or Solid.
@@ -294,6 +294,8 @@ dotnet build -c Release
 The output is `bin\Release\CascadeMenu.dll`.
 
 When files under `shaders\CascadePost\Assets` change, the build reruns `shaders\build-shaders.ps1` and Unity rebuilds the bundle (chams looks, glass blur, UI glass).
+
+**Version numbers are automatic.** `version.txt` holds `MAJOR.MINOR` (now `1.4`). The build adds the last number: the commits since `version.txt` last changed, plus one while there are uncommitted changes. So it's `1.4.0` right after a bump, then `1.4.1`, `1.4.2` and so on with every commit. For a big release, change `version.txt` (e.g. to `1.5`). The build prints `CascadeMenu version X.Y.Z`.
 </details>
 
 <details>
