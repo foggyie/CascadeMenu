@@ -10,10 +10,13 @@ namespace CascadeMenu.Mods.Visual
     /// colour tint and (optionally) a random texture pulled from the textures
     /// already in the scene, so the world looks remixed without shipping any art.
     ///
-    /// Everything is done through a <see cref="MaterialPropertyBlock"/> per
-    /// renderer, never by editing shared materials, so it touches only your game,
-    /// leaks no material instances and is undone by clearing the block. Re-roll
-    /// picks a fresh random set. Nothing is networked.
+    /// Colours go through a <see cref="MaterialPropertyBlock"/> per renderer.
+    /// Textures swap whole materials between objects (each renderer's own
+    /// materials are remembered and put back when you turn it off). Swapping
+    /// only the texture slot didn't work on most of the map: Gorilla Tag
+    /// combines map meshes onto shared atlas materials, so a lone texture
+    /// swap was ignored. No material is edited or copied, and re-roll picks a
+    /// fresh random set. Nothing is networked.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Visual")]
@@ -38,8 +41,9 @@ namespace CascadeMenu.Mods.Visual
 
         private readonly List<Renderer> _touched = new List<Renderer>();
         private readonly HashSet<int> _seen = new HashSet<int>();
-        private readonly List<Texture> _pool = new List<Texture>();
+        private readonly List<Material> _pool = new List<Material>();
         private readonly HashSet<int> _poolSeen = new HashSet<int>();
+        private readonly Dictionary<Renderer, Material[]> _original = new Dictionary<Renderer, Material[]>();
         private readonly SceneWalker _walker = new SceneWalker();
         private MaterialPropertyBlock _block;
 
@@ -55,7 +59,7 @@ namespace CascadeMenu.Mods.Visual
             isToggle = true;
             AddSetting(ModSetting.Dropdown("mode", "Randomize",
                 "Tint colours, swap textures, or both",
-                new[] { "Colours", "Textures", "Both" },
+                new[] { "Colours", "Textures (swap materials)", "Both" },
                 () => _mode, v => { _mode = v; Reapply(); }));
             AddSetting(ModSetting.Dropdown("where", "Scope",
                 "Only the map, or every model including gorillas (local view only)",
@@ -111,7 +115,7 @@ namespace CascadeMenu.Mods.Visual
                 var renderer = t.GetComponent<Renderer>();
                 if (Eligible(renderer) && _seen.Add(renderer.GetInstanceID()))
                 {
-                    CollectTextures(renderer);
+                    CollectMaterials(renderer);
                     _touched.Add(renderer);
                     Paint(renderer);
                 }
@@ -130,33 +134,34 @@ namespace CascadeMenu.Mods.Visual
             return renderer.sharedMaterial != null;
         }
 
-        private void CollectTextures(Renderer renderer)
+        private void CollectMaterials(Renderer renderer)
         {
             Material[] mats = renderer.sharedMaterials;
             if (mats == null) return;
             for (int i = 0; i < mats.Length; i++)
             {
                 Material m = mats[i];
-                if (m == null) continue;
-                Texture tex = SafeMainTexture(m);
-                if (tex != null && _poolSeen.Add(tex.GetInstanceID())) _pool.Add(tex);
+                if (m == null || !Swappable(m)) continue;
+                if (_poolSeen.Add(m.GetInstanceID())) _pool.Add(m);
             }
         }
 
-        private static Texture SafeMainTexture(Material m)
+        /// <summary>Solid surface materials only (no sky, UI, particles or see-through effects).</summary>
+        private static bool Swappable(Material m)
         {
             try
             {
-                for (int i = 0; i < TexIds.Length; i++)
-                    if (m.HasProperty(TexIds[i]))
-                    {
-                        Texture tex = m.GetTexture(TexIds[i]);
-                        if (tex != null) return tex;
-                    }
-                if (m.HasProperty(TexIds[0])) return m.mainTexture;
+                Shader shader = m.shader;
+                if (shader == null) return false;
+                string n = shader.name.ToLowerInvariant();
+                if (n.Contains("skybox") || n.Contains("ui/") || n.Contains("hidden") || n.Contains("particle") ||
+                    n.Contains("sprite") || n.Contains("text") || n.Contains("water") || n.Contains("glass")) return false;
+                return m.renderQueue < 2500;   // opaque / cutout, not transparent
             }
-            catch { }
-            return null;
+            catch
+            {
+                return false;
+            }
         }
 
         private void Paint(Renderer renderer)
@@ -166,6 +171,7 @@ namespace CascadeMenu.Mods.Visual
 
             renderer.GetPropertyBlock(_block);
 
+            if (_mode == 1) _block.Clear();
             if (_mode == 0 || _mode == 2)
             {
                 Color tint = Color.HSVToRGB((float)rng.NextDouble(), 0.65f, 1f);
@@ -173,14 +179,28 @@ namespace CascadeMenu.Mods.Visual
                 for (int i = 0; i < ColorIds.Length; i++) _block.SetColor(ColorIds[i], c);
             }
 
+            renderer.SetPropertyBlock(_block);
+
             if ((_mode == 1 || _mode == 2) && _pool.Count > 0)
             {
-                Texture tex = _pool[rng.Next(_pool.Count)];
-                if (tex != null)
-                    for (int i = 0; i < TexIds.Length; i++) _block.SetTexture(TexIds[i], tex);
+                Material[] original;
+                if (!_original.TryGetValue(renderer, out original))
+                {
+                    original = renderer.sharedMaterials;
+                    _original[renderer] = original;
+                }
+                var swapped = new Material[original.Length];
+                for (int i = 0; i < swapped.Length; i++)
+                {
+                    Material pick = _pool[rng.Next(_pool.Count)];
+                    swapped[i] = pick != null && original[i] != null && Swappable(original[i]) ? pick : original[i];
+                }
+                try { renderer.sharedMaterials = swapped; } catch { }
             }
-
-            renderer.SetPropertyBlock(_block);
+            else
+            {
+                PutBack(renderer);
+            }
         }
 
         private void Reapply()
@@ -205,6 +225,14 @@ namespace CascadeMenu.Mods.Visual
             _walker.Reset();
         }
 
+        private void PutBack(Renderer renderer)
+        {
+            Material[] original;
+            if (renderer == null || !_original.TryGetValue(renderer, out original)) return;
+            try { renderer.sharedMaterials = original; } catch { }
+            _original.Remove(renderer);
+        }
+
         private void Restore()
         {
             var empty = new MaterialPropertyBlock();
@@ -213,6 +241,12 @@ namespace CascadeMenu.Mods.Visual
                 if (r == null) continue;
                 try { r.SetPropertyBlock(empty); } catch { }
             }
+            foreach (var pair in _original)
+            {
+                if (pair.Key == null) continue;
+                try { pair.Key.sharedMaterials = pair.Value; } catch { }
+            }
+            _original.Clear();
             _touched.Clear();
             _seen.Clear();
             _pool.Clear();
@@ -225,7 +259,7 @@ namespace CascadeMenu.Mods.Visual
         {
             if (!Enabled) return "off";
             string busy = _walker.Busy ? " (scanning)" : string.Empty;
-            return _touched.Count + " renderers, " + _pool.Count + " textures" + busy;
+            return _touched.Count + " objects, " + _pool.Count + " materials" + busy;
         }
     }
 }

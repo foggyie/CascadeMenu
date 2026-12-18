@@ -118,6 +118,8 @@ namespace CascadeMenu.Mods.Movement
         private float _airPoseUntil;
         private int _mask;
         private float _nextMask;
+        private bool _jumpWasHeld;
+        private float _ownTap = -10f;
         private float _seed;
 
         public VRSimMod()
@@ -154,6 +156,12 @@ namespace CascadeMenu.Mods.Movement
             AddSetting(ModSetting.Toggle("climb", "Climb walls",
                 "Push into a wall to climb it hand over hand",
                 () => _climb, v => _climb = v));
+            AddSetting(ModSetting.Toggle("dbljump", "Double-tap jump to fly",
+                "Press jump twice quickly to start flying (WASD Fly); do it again to land. Shared with Walk Sim",
+                () => DesktopControls.DoubleTapFly, v => DesktopControls.DoubleTapFly = v));
+            AddSetting(ModSetting.Toggle("freelook", "Mouse look without right-click",
+                "The mouse always turns your head (cursor hidden; open a menu or hold Alt to get it back)",
+                () => DesktopControls.FreeLook, v => DesktopControls.FreeLook = v));
             AddSetting(ModSetting.Slider("reach", "Reach distance",
                 "How far out a reached hand goes toward the screen centre", 0.3f, 1f,
                 () => _reach, v => _reach = v, v => v.ToString("0.00") + " m"));
@@ -250,6 +258,23 @@ namespace CascadeMenu.Mods.Movement
             bool padFree = GamepadInput.Pad != null && !DesktopControls.PadToMenu;
 
             _jumpHeld = (!typing && kb != null && kb.spaceKey.isPressed) || (padFree && PadHeld(_map[CtlJump]));
+
+            // Double-tap jump: fly. Space and pad A are counted by DesktopControls;
+            // a jump moved to another pad button is counted here.
+            bool doubleTap = move.DoubleTap;
+            bool otherJump = padFree && _map[CtlJump] != 5 && PadHeld(_map[CtlJump]);
+            if (otherJump && !_jumpWasHeld)
+            {
+                float now = Time.unscaledTime;
+                if (now - _ownTap < 0.3f) { doubleTap = true; _ownTap = -10f; }
+                else _ownTap = now;
+            }
+            _jumpWasHeld = otherJump;
+            if (doubleTap && DesktopControls.DoubleTapFly)
+            {
+                _jumpState = 0;
+                DesktopControls.ToggleFly();
+            }
 
             bool keyReachL = !typing && kb != null && kb.qKey.isPressed && !CascadeMenuBehaviour.IsMenuOpen;
             bool keyReachR = !typing && kb != null && kb.eKey.isPressed && !CascadeMenuBehaviour.IsMenuOpen;
@@ -363,11 +388,13 @@ namespace CascadeMenu.Mods.Movement
 
             float m = Mathf.Clamp01(_stick.magnitude);
             bool moving = m > 0.12f;
+            bool flying = DesktopControls.Flying;
+            if (flying) _jumpState = 0;
             if (moving) _dir = _stick / Mathf.Max(0.0001f, _stick.magnitude);
 
             bool climbing = false;
             float wallDist = 0f;
-            if (_climb && moving && _dir.y > 0.5f && _jumpState == 0)
+            if (_climb && moving && !flying && _dir.y > 0.5f && _jumpState == 0)
             {
                 Vector3 chest = head - Vector3.up * (0.15f * s);
                 if (Physics.Raycast(chest, forward, out hit, 0.75f * s, _mask, QueryTriggerInteraction.Ignore) &&
@@ -379,7 +406,7 @@ namespace CascadeMenu.Mods.Movement
             }
 
             // ---- Jump: crouch (hands press, body sinks), then both arms shove ----
-            if (_jumpState == 0 && _jumpHeld && onGround && now >= _airPoseUntil)
+            if (_jumpState == 0 && _jumpHeld && onGround && now >= _airPoseUntil && !flying)
             {
                 _jumpState = 1;
                 _jumpT = 0f;
@@ -413,7 +440,7 @@ namespace CascadeMenu.Mods.Movement
             float rate = Mathf.Lerp(_rate * 0.6f, _rate, m) * boost;
             if (climbing) rate = Mathf.Min(rate, 1.8f);
             if ((moving || climbing) && _jumpState == 0) _phase = Mathf.Repeat(_phase + rate * dt, 1f);
-            bool airborne = !onGround || now < _airPoseUntil;
+            bool airborne = !onGround || now < _airPoseUntil || flying;
 
             Camera cam = player.mainCamera != null ? player.mainCamera : Camera.main;
             Transform view = cam != null ? cam.transform : player.headCollider.transform;
@@ -644,6 +671,7 @@ namespace CascadeMenu.Mods.Movement
             string g;
             if (_jumpState == 1) g = _charge && _jumpCharge > 0f ? "Charging jump " + Mathf.RoundToInt(_jumpCharge * 100f) + "%" : "Crouch";
             else if (_jumpState == 2) g = "Push off";
+            else if (DesktopControls.Flying) g = "Flying";
             else if (climbing) g = "Climbing";
             else if (airborne) g = vy > 0.5f ? "Jump" : (flat.magnitude > 3f ? "Gliding" : "Falling");
             else if (_l.Reaching || _r.Reaching) g = "Reaching";

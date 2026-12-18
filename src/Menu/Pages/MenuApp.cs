@@ -82,10 +82,21 @@ namespace CascadeMenu.Menu
                             config.ImGuiColorMode.Value = 1;
                         }
                     })
-                .Dropdown("Font", "Font of the Cascade skin (other skins bring their own). Segoe UI is smooth and sharp; Pixel is the classic (blocky) Dear ImGui font",
-                    new[] { "Pixel (classic)", "Segoe UI", "Consolas", "Inter", "Bahnschrift", "Tahoma", "Verdana" },
-                    () => config.ImGuiFont.Value,
-                    index => config.ImGuiFont.Value = index)
+                .Dropdown("Font", "The menu's font, in every skin. \"Match the skin\" lets skins like Skeet use their own. Segoe UI is smooth and sharp; Pixel is the classic (blocky) Dear ImGui font",
+                    new[] { "Pixel (classic)", "Segoe UI", "Consolas", "Inter", "Bahnschrift", "Tahoma", "Verdana", "Match the skin" },
+                    () => config.ImGuiFontOverSkin.Value ? Mathf.Clamp(config.ImGuiFont.Value, 0, 6) : 7,
+                    index =>
+                    {
+                        if (index >= 7)
+                        {
+                            config.ImGuiFontOverSkin.Value = false;
+                        }
+                        else
+                        {
+                            config.ImGuiFont.Value = index;
+                            config.ImGuiFontOverSkin.Value = true;
+                        }
+                    })
                 .Slider("Text size", "Size of text and widgets (same as the A- / A+ buttons)",
                     0.7f, 1.8f,
                     () => config.ImGuiScale.Value,

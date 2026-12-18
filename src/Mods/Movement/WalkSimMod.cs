@@ -192,6 +192,12 @@ namespace CascadeMenu.Mods.Movement
             AddSetting(ModSetting.Toggle("charge", "Charge jumps",
                 "Hold Space / A to crouch lower and jump higher (tap for a normal jump)",
                 () => _chargeJumps, v => _chargeJumps = v));
+            AddSetting(ModSetting.Toggle("dbljump", "Double-tap jump to fly",
+                "Press jump twice quickly to start flying (WASD Fly); do it again to land. Shared with VR Simulation",
+                () => DesktopControls.DoubleTapFly, v => DesktopControls.DoubleTapFly = v));
+            AddSetting(ModSetting.Toggle("freelook", "Mouse look without right-click",
+                "The mouse always turns your head (cursor hidden; open a menu or hold Alt to get it back)",
+                () => DesktopControls.FreeLook, v => DesktopControls.FreeLook = v));
             AddSetting(ModSetting.Toggle("dirspeed", "Human speeds",
                 "Backwards and sideways are a little slower than forwards, like a person",
                 () => _dirSpeeds, v => _dirSpeeds = v));
@@ -250,6 +256,12 @@ namespace CascadeMenu.Mods.Movement
             _sprint = input.Sprint;
             if (input.JumpPressed) _jumpQueued = true;
             _jumpHeld = input.JumpHeld;
+            if (input.DoubleTap && DesktopControls.DoubleTapFly)
+            {
+                _jumpQueued = false;
+                CancelWindup();
+                DesktopControls.ToggleFly();
+            }
         }
 
         // -----------------------------------------------------------------
@@ -276,6 +288,30 @@ namespace CascadeMenu.Mods.Movement
 
             Vector3 forward, right;
             DesktopControls.FlatBasis(out forward, out right);
+
+            if (DesktopControls.Flying)
+            {
+                // WASD Fly owns the body: the arms just hang in their air pose.
+                CancelWindup();
+                _jumpQueued = false;
+                _mode = Mode.Air;
+                _prevMode = Mode.Air;
+                _airTime = 0f;
+                _fallSpeed = 0f;
+                _stillTime = 0f;
+                _dip = 0f;
+                Vector3 fv = body.linearVelocity;
+                _vy = fv.y;
+                Vector3 flatFly = new Vector3(fv.x, 0f, fv.z);
+                UpdateLean(forward, right, flatFly, s, dt);
+                if (_animateHands && !ControllersTracked()) AnimateHands(player, head, forward, right, flatFly, s, dt);
+                else if (_captured) ReleaseHands();
+                _slam = false;
+                Gait = "Flying";
+                MoveAngle = flatFly.magnitude > 0.3f * s ? Mathf.Atan2(Vector3.Dot(flatFly, right), Vector3.Dot(flatFly, forward)) * Mathf.Rad2Deg : float.NaN;
+                JumpCharge = -1f;
+                return;
+            }
 
             float stand = _standHeight * s;
             RaycastHit groundHit;

@@ -770,8 +770,9 @@ namespace CascadeMenu.ImGuiMenu
         private int EffectiveFont()
         {
             if (_config == null) return 1;
+            // The Font setting wins when you picked one; "Match the skin" lets the skin choose.
             ImGuiSkin skin = ImGuiSkin.For(_config);
-            if (skin != null) return skin.Font;
+            if (skin != null && !_config.ImGuiFontOverSkin.Value) return skin.Font;
             return Mathf.Clamp(_config.ImGuiFont.Value, 0, 6);
         }
 

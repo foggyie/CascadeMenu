@@ -146,6 +146,7 @@ namespace CascadeMenu.Menu
         public readonly ConfigEntry<float> ImGuiRounding;
         public readonly ConfigEntry<int> ImGuiColorMode;
         public readonly ConfigEntry<int> ImGuiFont;
+        public readonly ConfigEntry<bool> ImGuiFontOverSkin;
         public readonly ConfigEntry<string> ImGuiAccent;
         public readonly ConfigEntry<float> ImGuiOpacity;
         public readonly ConfigEntry<float> ImGuiScale;
@@ -582,6 +583,8 @@ namespace CascadeMenu.Menu
             ImGuiFont = config.Bind("Dear ImGui", "Font", 1,
                 new ConfigDescription("0 = Pixel (classic ImGui), 1 = Segoe UI, 2 = Consolas, 3 = Inter, 4 = Bahnschrift, 5 = Tahoma, 6 = Verdana (skins other than Cascade bring their own font)",
                     new AcceptableValueRange<int>(0, 6)));
+            ImGuiFontOverSkin = config.Bind("Dear ImGui", "Font Over Skin", false,
+                "When true, Font is used in every skin; when false a skin (Skeet, Neverlose...) brings its own font.");
             ImGuiAccent = config.Bind("Dear ImGui", "Accent Color", "#7C5CFF",
                 "Custom accent (#RRGGBB) used when Color Mode is 1.");
             ImGuiOpacity = config.Bind("Dear ImGui", "Window Opacity", 0.97f,

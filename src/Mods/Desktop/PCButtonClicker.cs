@@ -1,36 +1,30 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using CascadeMenu.Menu;
 using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
 using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
 
 namespace CascadeMenu.Mods.Desktop
 {
     /// <summary>
-    /// PC button clicker: a left-mouse click in first or third person presses
-    /// whatever in-game button the cursor is aimed at.
+    /// PC button clicker: left-click an in-game button (on the screen you see,
+    /// first or third person) to press it, as if your hand touched it.
     ///
-    /// The cursor is only unlocked while this mod is on, and the previous
-    /// lock/visibility state is restored on disable. Click detection reads both
-    /// the raw key state and the Input System, and any failure is logged instead
-    /// of throwing (a throw would make the mod host switch it back off).
+    /// Fixed:
+    /// - One click is one press. Before, each click fired the button two or
+    ///   three times (a message, a direct call, and the physics of a test
+    ///   collider), so toggle buttons flipped and flipped back.
+    /// - It presses with your real hand collider, the way the game expects.
+    /// - Clicks only count while the game window is focused (it used to read
+    ///   clicks anywhere on the desktop), never while a Cascade menu is open,
+    ///   and never through a wall.
     /// </summary>
     [ModCategory("Desktop")]
     public class PCButtonClicker : Mod
     {
-        [DllImport("user32.dll")]
-        private static extern short GetAsyncKeyState(int vKey);
-
-        private bool _wasDown;
         private CursorLockMode _savedLock;
         private bool _cursorWasVisible;
 
@@ -38,127 +32,99 @@ namespace CascadeMenu.Mods.Desktop
         {
             Name = "PC Button Clicker";
             isToggle = true;
+            AddSetting(ModSetting.Info("how", "How",
+                "Point the mouse at a button in the game and left-click it",
+                () => "Left-click a button you can see to press it"));
         }
 
         public override void OnEnable()
         {
-            _wasDown = false;
             _savedLock = Cursor.lockState;
             _cursorWasVisible = Cursor.visible;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " enabled.");
+            if (!DesktopControls.FreeLook)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
         }
 
         public override void OnDisable()
         {
             Cursor.lockState = _savedLock;
             Cursor.visible = _cursorWasVisible;
-            _wasDown = false;
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " disabled.");
         }
 
         public override void Update()
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null) return;
-
-            bool isDown = (GetAsyncKeyState(0x01) & 0x8000) != 0 || mouse.leftButton.isPressed;
-            bool clicked = isDown && !_wasDown;
-            _wasDown = isDown;
-            if (!clicked) return;
+            if (mouse == null || !Application.isFocused) return;
+            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            if (menu != null && menu.AnyMenuOpen) return;
+            if (DesktopControls.InputBlocked) return;
+            // A hand held out by Hand Touch / VR Simulation: left mouse is its trigger.
+            if (HandTouchMod.MouseBusy || VRSimMod.MouseBusy) return;
+            if (!mouse.leftButton.wasPressedThisFrame) return;
 
             try
             {
-                HandleClick(mouse);
+                Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+                if (cam == null) cam = Camera.main;
+                if (cam == null) return;
+                Ray ray = Cursor.lockState == CursorLockMode.Locked
+                    ? new Ray(cam.transform.position, cam.transform.forward)
+                    : cam.ScreenPointToRay(mouse.position.ReadValue());
+                Collider target = FindButton(ray, 60f);
+                if (target != null) ButtonPress.PressOnce(target);
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade PC Button Clicker failed: " + exception);
+                Plugin.Log?.LogWarning("Cascade PC Button Clicker: " + exception.Message);
             }
         }
 
-        private void HandleClick(Mouse mouse)
+        private static readonly RaycastHit[] Hits = new RaycastHit[32];
+
+        /// <summary>The nearest pressable thing along the ray, stopping at the first wall.</summary>
+        private static Collider FindButton(Ray ray, float distance)
         {
-            Camera cam = FindCamera();
-            if (cam == null) return;
-
-            Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
-            ray.origin += ray.direction * 0.1f;
-
-            RaycastHit[] hits = Physics.RaycastAll(ray, 1000f, Physics.AllLayers, QueryTriggerInteraction.Collide);
-            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-            for (int i = 0; i < hits.Length; i++)
+            int count = Physics.RaycastNonAlloc(ray, Hits, distance, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            Array.Sort(Hits, 0, count, HitComparer.Instance);
+            VRRig rig = VRRig.LocalRig;
+            Transform tagger = GorillaTagger.Instance != null ? GorillaTagger.Instance.transform : null;
+            GorillaLocomotion.GTPlayer player = GorillaLocomotion.GTPlayer.Instance;
+            for (int i = 0; i < count; i++)
             {
-                RaycastHit hit = hits[i];
-                if (hit.collider == null) continue;
-
-                MonoBehaviour[] scripts = hit.collider.GetComponentsInParent<MonoBehaviour>();
-                bool isButton = false;
-                for (int s = 0; s < scripts.Length; s++)
-                {
-                    MonoBehaviour script = scripts[s];
-                    if (script == null) continue;
-                    string typeName = script.GetType().Name;
-                    if (typeName.Contains("Button") || typeName.Contains("Pressable"))
-                    {
-                        isButton = true;
-                        break;
-                    }
-                }
-
-                if (!isButton) continue;
-
-                Press(hit, scripts);
-                break;
+                Collider c = Hits[i].collider;
+                if (c == null) continue;
+                Transform t = c.transform;
+                if ((rig != null && t.IsChildOf(rig.transform)) || (tagger != null && t.IsChildOf(tagger)) ||
+                    (player != null && t.IsChildOf(player.transform))) continue;
+                if (HandTouchMod.CanTouch(c) || ButtonPress.LooksLikeButton(c)) return c;
+                // A solid wall stops the click; invisible trigger zones don't.
+                if (!c.isTrigger) return null;
             }
+            return null;
         }
 
+        private sealed class HitComparer : IComparer<RaycastHit>
+        {
+            internal static readonly HitComparer Instance = new HitComparer();
+            public int Compare(RaycastHit a, RaycastHit b) { return a.distance.CompareTo(b.distance); }
+        }
+
+        /// <summary>Kept for the Button Clicker Gun: presses the hit collider once.</summary>
         internal static void Press(RaycastHit hit, MonoBehaviour[] scripts)
         {
-            GameObject probe = new GameObject("CascadeClickProbe");
-            probe.transform.position = hit.point;
-
-            Collider col = probe.AddComponent<SphereCollider>();
-            col.isTrigger = true;
-            probe.AddComponent<Rigidbody>().isKinematic = true;
-
-            // Gorilla Tag buttons only act on a collider that carries the hand
-            // indicator. Add it when the type is present (resolved by name so
-            // this keeps compiling if it moves).
-            AddHandIndicator(probe);
-
-            try
-            {
-                hit.collider.SendMessageUpwards("OnTriggerEnter", col, SendMessageOptions.DontRequireReceiver);
-
-                for (int s = 0; s < scripts.Length; s++)
-                {
-                    MonoBehaviour script = scripts[s];
-                    if (script == null) continue;
-
-                    MethodInfo method = script.GetType().GetMethod(
-                        "OnTriggerEnter", BindingFlags.Public | BindingFlags.Instance);
-                    if (method != null) method.Invoke(script, new object[] { col });
-                }
-            }
-            catch (Exception exception)
-            {
-                Plugin.Log?.LogError("Cascade PC Button Clicker press failed: " + exception);
-            }
-            finally
-            {
-                UnityEngine.Object.Destroy(probe, 0.1f);
-            }
+            if (hit.collider != null) ButtonPress.PressOnce(hit.collider);
         }
 
+        /// <summary>Kept for the Button Clicker Gun's fallback probe.</summary>
         internal static void AddHandIndicator(GameObject probe)
         {
             try
             {
-                Type type = FindType("GorillaTriggerColliderHandIndicator");
-                if (type != null && typeof(Component).IsAssignableFrom(type))
+                Type type = AccessToolsType("GorillaTriggerColliderHandIndicator");
+                if (type != null && typeof(Component).IsAssignableFrom(type) && probe.GetComponent(type) == null)
                     probe.AddComponent(type);
             }
             catch (Exception exception)
@@ -167,58 +133,126 @@ namespace CascadeMenu.Mods.Desktop
             }
         }
 
-        private static Type FindType(string name)
+        private static Type AccessToolsType(string name)
         {
-            System.Reflection.Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-            for (int i = 0; i < assemblies.Length; i++)
+            return HarmonyLib.AccessTools.TypeByName(name);
+        }
+    }
+
+    /// <summary>
+    /// One clean press of an in-game button: the right hand's real trigger
+    /// collider "touches" it once and lets go a moment later.
+    /// </summary>
+    internal static class ButtonPress
+    {
+        private const float HoldSeconds = 0.15f;
+        private static Runner _runner;
+        private static readonly Dictionary<Type, MethodInfo[]> Methods = new Dictionary<Type, MethodInfo[]>();
+        private static readonly Type[] ColliderArg = { typeof(Collider) };
+
+        /// <summary>Has a component whose name says button / pressable (for buttons the hand list doesn't know).</summary>
+        internal static bool LooksLikeButton(Collider c)
+        {
+            foreach (MonoBehaviour b in c.GetComponents<MonoBehaviour>())
             {
-                try
-                {
-                    Type[] types = assemblies[i].GetTypes();
-                    for (int t = 0; t < types.Length; t++)
-                    {
-                        if (types[t] != null && types[t].Name == name) return types[t];
-                    }
-                }
-                catch
-                {
-                    // Some assemblies cannot be enumerated; skip them.
-                }
+                if (b == null) continue;
+                string n = b.GetType().Name;
+                if (n.Contains("Button") || n.Contains("Pressable")) return true;
+            }
+            return false;
+        }
+
+        internal static void PressOnce(Collider target)
+        {
+            if (target == null) return;
+            EnsureRunner();
+            _runner.ReleaseNow();
+            if (HandTouchMod.CanTouch(target))
+            {
+                HandTouchMod.TouchOnce(target, false, true);
+                _runner.Schedule(target, true);
+                return;
+            }
+            // Buttons the hand list doesn't know: call their trigger method once.
+            if (Call(target, "OnTriggerEnter")) _runner.Schedule(target, false);
+        }
+
+        private static bool Call(Collider target, string name)
+        {
+            Collider hand = HandCollider();
+            if (hand == null) return false;
+            bool any = false;
+            var args = new object[] { hand };
+            foreach (MonoBehaviour b in target.GetComponents<MonoBehaviour>())
+            {
+                if (b == null || !b.enabled) continue;
+                Type type = b.GetType();
+                if (!type.Name.Contains("Button") && !type.Name.Contains("Pressable")) continue;
+                MethodInfo method = Find(type, name);
+                if (method == null) continue;
+                try { method.Invoke(b, args); any = true; }
+                catch (Exception e) { Plugin.Log?.LogWarning("Button press " + type.Name + ": " + (e.InnerException ?? e).Message); }
+            }
+            return any;
+        }
+
+        private static MethodInfo Find(Type type, string name)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            for (Type t = type; t != null && t != typeof(MonoBehaviour); t = t.BaseType)
+            {
+                MethodInfo m = t.GetMethod(name, flags, null, ColliderArg, null);
+                if (m != null) return m;
             }
             return null;
         }
 
-        /// <summary>
-        /// Prefers a non-stereo camera without a render target. Third-person
-        /// mods usually expose a camera whose name marks it as such; otherwise
-        /// the main camera is used.
-        /// </summary>
-        private static Camera FindCamera()
+        private static Collider HandCollider()
         {
-            Camera[] cameras = Camera.allCameras;
+            GorillaTagger tagger = GorillaTagger.Instance;
+            GameObject go = tagger != null ? tagger.rightHandTriggerCollider : null;
+            return go != null ? go.GetComponent<Collider>() : null;
+        }
 
-            for (int i = 0; i < cameras.Length; i++)
+        private static void EnsureRunner()
+        {
+            if (_runner != null) return;
+            var go = new GameObject("CascadeButtonPress");
+            if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
+            _runner = go.AddComponent<Runner>();
+        }
+
+        /// <summary>Lets go of the pressed button after a short hold.</summary>
+        private sealed class Runner : MonoBehaviour
+        {
+            private Collider _target;
+            private bool _viaHand;
+            private float _at;
+
+            internal void Schedule(Collider target, bool viaHand)
             {
-                Camera c = cameras[i];
-                if (c == null || !c.isActiveAndEnabled) continue;
-                if (c.stereoTargetEye != StereoTargetEyeMask.None) continue;
-                if (c.targetTexture != null) continue;
-
-                string name = c.name.ToLowerInvariant();
-                if (name.Contains("third") || name.Contains("tp") || name.Contains("spectator"))
-                    return c;
+                _target = target;
+                _viaHand = viaHand;
+                _at = Time.unscaledTime + HoldSeconds;
             }
 
-            for (int i = 0; i < cameras.Length; i++)
+            internal void ReleaseNow()
             {
-                Camera c = cameras[i];
-                if (c == null || !c.isActiveAndEnabled) continue;
-                if (c.stereoTargetEye != StereoTargetEyeMask.None) continue;
-                if (c.targetTexture != null) continue;
-                return c;
+                if (_target == null) return;
+                Collider t = _target;
+                _target = null;
+                try
+                {
+                    if (_viaHand) HandTouchMod.TouchOnce(t, false, false);
+                    else Call(t, "OnTriggerExit");
+                }
+                catch { }
             }
 
-            return Camera.main;
+            private void Update()
+            {
+                if (_target != null && Time.unscaledTime >= _at) ReleaseNow();
+            }
         }
     }
 }
