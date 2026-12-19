@@ -77,6 +77,25 @@ namespace CascadeMenu.Mods.Visual.Shaders
         public float Puddles = 0.6f;            // how much of the ground is puddle
         public bool Ripples = true;             // raindrop ripples in the puddles
 
+        // Lighting: relights the (mostly baked) maps from the depth normals.
+        // Its own controls: the Look presets leave it alone (except Epic).
+        public float Diffuse = 0f;              // diffuse sun + sky shading, 0 off .. 1 full
+        public float DiffuseSoftness = 0.3f;    // 0 hard light/shadow edge .. 1 very soft (wrap)
+        public float SkyFill = 0.5f;            // blue light from the sky above, 0..1
+        public float AreaLights = 0f;           // brightness of placed area light panels, 0 off .. 2
+        public bool LampAreaLights = false;     // the map's lamps light surfaces as round area lights
+        public float LampSize = 0.25f;          // radius of a lamp's light (m)
+        public float Subsurface = 0f;           // subsurface scattering, 0 off .. 1
+        public bool SubsurfacePlayersOnly = true;
+        public float SubsurfaceRadius = 0.5f;   // how far light bleeds under the surface, 0..1
+        public float Translucency = 0.5f;       // sun shining through thin parts, 0..1
+        public Color SubsurfaceColor = new Color(1f, 0.38f, 0.26f, 1f);
+
+        internal bool LightingOn
+        {
+            get { return Diffuse > 0.001f || (AreaLights > 0.001f && (Shaders.AreaLights.Count > 0 || LampAreaLights)) || Subsurface > 0.001f; }
+        }
+
         /// <summary>In VR: ray effects at a third of the size, fewer rays and samples.</summary>
         public bool VrPerformance = true;
 
@@ -145,6 +164,20 @@ namespace CascadeMenu.Mods.Visual.Shaders
         private static readonly int IdGlowCol = Shader.PropertyToID("_GlowCol");
         private static readonly int IdGlowInfo = Shader.PropertyToID("_GlowInfo");
         private static readonly int IdWet = Shader.PropertyToID("_Wet");
+        private static readonly int IdLight0 = Shader.PropertyToID("_Light0");
+        private static readonly int IdLight1 = Shader.PropertyToID("_Light1");
+        private static readonly int IdLight2 = Shader.PropertyToID("_Light2");
+        private static readonly int IdAreaPos = Shader.PropertyToID("_AreaPos");
+        private static readonly int IdAreaX = Shader.PropertyToID("_AreaX");
+        private static readonly int IdAreaY = Shader.PropertyToID("_AreaY");
+        private static readonly int IdAreaCol = Shader.PropertyToID("_AreaCol");
+        private static readonly int IdAreaInfo = Shader.PropertyToID("_AreaInfo");
+        private static readonly int IdSss = Shader.PropertyToID("_Sss");
+        private static readonly int IdSssColor = Shader.PropertyToID("_SssColor");
+        private readonly Vector4[] _areaPos = new Vector4[Shaders.AreaLights.Max];
+        private readonly Vector4[] _areaX = new Vector4[Shaders.AreaLights.Max];
+        private readonly Vector4[] _areaY = new Vector4[Shaders.AreaLights.Max];
+        private readonly Vector4[] _areaCol = new Vector4[Shaders.AreaLights.Max];
         private readonly GlowLights _glow = new GlowLights();
 
         /// <summary>How many lamps are glowing right now (for the status line).</summary>
@@ -298,7 +331,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
             WetNow = wet;
             bool needDepth = Look.Fog || Look.RayTracing || Look.SunRays > 0.001f ||
                              Look.PlayerShadows > 0.001f || Look.FocusBlur > 0.001f || Look.Clouds > 0.001f ||
-                             Look.LightGlow > 0.001f || wet > 0.001f;
+                             Look.LightGlow > 0.001f || wet > 0.001f || Look.LightingOn;
             ConfigureInput(needDepth ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
             UniversalResourceData resources = frameData.Get<UniversalResourceData>();
             UniversalCameraData camera = frameData.Get<UniversalCameraData>();
@@ -492,8 +525,16 @@ namespace CascadeMenu.Mods.Visual.Shaders
             float reflectStrength = Mathf.Max(rtReflect ? Mathf.Clamp(look.Reflections, 0f, 1.5f) : 0f, wet);
             _final.SetVector(IdReflectMix, new Vector4(reflectStrength, 0f, 0f, reflected.IsValid() ? 1f : 0f));
 
-            // Light glow: the nearest lamps around the camera.
+            // Light glow: the nearest lamps around the camera (also the round area lights).
             int glowCount = 0;
+            int lampCount = 0;
+            bool lamps = look.LampAreaLights && look.AreaLights > 0.001f && depth.IsValid();
+            if (lamps)
+            {
+                Vector3 lampEye = camera.camera != null ? camera.camera.transform.position : Vector3.zero;
+                lampCount = _glow.Collect(lampEye, perf ? 30f : 45f);
+                if (perf) lampCount = Mathf.Min(lampCount, 6);
+            }
             if (look.LightGlow > 0.001f && depth.IsValid() && CloudNoise.Texture != null)
             {
                 Vector3 glowEye = camera.camera != null ? camera.camera.transform.position : Vector3.zero;
@@ -510,9 +551,12 @@ namespace CascadeMenu.Mods.Visual.Shaders
             if (!bloom.IsValid()) bloom = renderGraph.defaultResources.blackTexture;
             // Player shadows: refreshed every frame from the rigs (only those near the camera).
             Vector3 eye = camera.camera != null ? camera.camera.transform.position : Vector3.zero;
-            int casterCount = depth.IsValid() && look.PlayerShadows > 0.001f ? _casters.Collect(eye) : 0;
+            bool sssPlayers = look.Subsurface > 0.001f && look.SubsurfacePlayersOnly;
+            int casterCount = depth.IsValid() && (look.PlayerShadows > 0.001f || sssPlayers) ? _casters.Collect(eye) : 0;
             _final.SetVectorArray(IdCasters, _casters.Spheres);
-            _final.SetVector(IdCasterInfo, new Vector4(casterCount, Mathf.Clamp01(look.PlayerShadows), Mathf.Clamp01(look.ShadowSoftness), 0f));
+            _final.SetVector(IdCasterInfo, new Vector4(look.PlayerShadows > 0.001f ? casterCount : 0, Mathf.Clamp01(look.PlayerShadows),
+                Mathf.Clamp01(look.ShadowSoftness), sssPlayers ? casterCount : 0));
+            SetLighting(look, depth.IsValid(), lampCount);
             _final.SetVector(IdShadowLight, ShadowLight());
 
             AddExtraPass(renderGraph, "Cascade Post", source, bloom, IdBloomTex, result, _final, PassFinal, depth,
@@ -652,6 +696,43 @@ namespace CascadeMenu.Mods.Visual.Shaders
             float heightWeight = look.FogShape == 1 ? 1f : look.FogShape == 2 ? 0.6f : 0f;
             float sky = look.FogShape == 1 ? 0f : Mathf.Clamp01(look.FogSky);
             m.SetVector(IdFogMode, new Vector4(heightWeight, sky, 0f, 0f));
+        }
+
+        /// <summary>Diffuse sun + sky, area lights and subsurface scattering for the final pass.</summary>
+        private void SetLighting(PostLook look, bool hasDepth, int lampCount)
+        {
+            Material f = _final;
+            bool on = hasDepth && look.LightingOn;
+            if (!on)
+            {
+                f.SetVector(IdLight0, Vector4.zero);
+                f.SetVector(IdAreaInfo, Vector4.zero);
+                f.SetVector(IdSss, Vector4.zero);
+                return;
+            }
+            // The sun (or a soft high light when the map has none).
+            Light sun = _sun != null && _sun.isActiveAndEnabled ? _sun : FindSun();
+            Vector3 l = sun != null ? -sun.transform.forward : new Vector3(0.35f, 0.8f, 0.25f);
+            if (l.y < 0.08f) l.y = 0.08f;   // a sun below the horizon still lights a little from low down
+            l.Normalize();
+            Color sc = sun != null ? sun.color.linear * Mathf.Clamp(sun.intensity, 0.4f, 1.6f) : new Color(1f, 0.95f, 0.88f);
+            Color sky = RenderSettings.ambientSkyColor.linear;
+            if (sky.maxColorComponent < 0.05f) sky = new Color(0.45f, 0.58f, 0.85f);
+            f.SetVector(IdLight0, new Vector4(l.x, l.y, l.z, Mathf.Clamp01(look.Diffuse)));
+            f.SetVector(IdLight1, new Vector4(sc.r, sc.g, sc.b, Mathf.Clamp01(look.DiffuseSoftness) * 0.8f));
+            f.SetVector(IdLight2, new Vector4(sky.r, sky.g, sky.b, Mathf.Clamp01(look.SkyFill)));
+
+            int panels = look.AreaLights > 0.001f ? Shaders.AreaLights.Fill(_areaPos, _areaX, _areaY, _areaCol) : 0;
+            f.SetVectorArray(IdAreaPos, _areaPos);
+            f.SetVectorArray(IdAreaX, _areaX);
+            f.SetVectorArray(IdAreaY, _areaY);
+            f.SetVectorArray(IdAreaCol, _areaCol);
+            f.SetVector(IdAreaInfo, new Vector4(panels, Mathf.Clamp(look.AreaLights, 0f, 2f), lampCount, Mathf.Clamp(look.LampSize, 0.05f, 1.5f)));
+
+            Color ss = look.SubsurfaceColor.linear;
+            f.SetVector(IdSss, new Vector4(Mathf.Clamp01(look.Subsurface), Mathf.Clamp01(look.SubsurfaceRadius),
+                Mathf.Clamp01(look.Translucency), look.SubsurfacePlayersOnly ? 1f : 0f));
+            f.SetVector(IdSssColor, new Vector4(ss.r, ss.g, ss.b, 1f));
         }
 
         /// <summary>

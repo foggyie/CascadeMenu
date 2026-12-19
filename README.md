@@ -159,6 +159,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>World</b></summary>
 
 - **World FX:** time of day, weather, lightning, colour grading, wet streets, puddles, lamp glow, a "Rainy Night" look.
+- **Shaders (ReShade-style) lighting:** **diffuse lighting** (sun and sky shading on every surface, even on baked maps), **area lights** (glowing panels you place, lit with an exact rectangle-light formula, and the map's lamps as soft round lights), **subsurface scattering** (soft, warm-edged gorillas with light glowing through hands and ears, or on everything) and **global illumination** (one-bounce colour bleeding from the ray tracing). Screen-space, only you see it. Epic (RTX) turns them on.
 - Skip cutscenes, Shared Blocks tools (Block Gun as host, back to lobby), item spawners, size zones and Size Lock.
 - **Now Playing:** shows the song playing on your PC and lets you pause or skip it (Windows).
 </details>

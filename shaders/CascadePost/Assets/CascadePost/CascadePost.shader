@@ -22,6 +22,10 @@
 // Light glow (in Final): smoky lit haze around every nearby lamp, integrated
 //                        analytically along each view ray, swirled by 3D noise
 // Rain (Reflect + Final): wet floors darken and turn glossy, puddles mirror and ripple
+// Lighting (in Final): diffuse sun + sky shading from depth normals (relights baked maps),
+//                      rectangular area lights (exact Lambert polygon irradiance), lamps as
+//                      round area lights, subsurface scattering (wrapped, tinted terminator,
+//                      soft skin blur, translucency) on players or everything
 Shader "Hidden/Cascade/Post"
 {
     SubShader
@@ -70,7 +74,7 @@ Shader "Hidden/Cascade/Post"
         // Player shadows: every player's body and hands as spheres (xyz centre, w radius).
         #define CASCADE_MAX_CASTERS 48
         float4 _Casters[CASCADE_MAX_CASTERS];
-        float4 _CasterInfo;       // x count, y strength, z softness
+        float4 _CasterInfo;       // x count (shadows), y strength, z softness, w count (subsurface player mask)
         float4 _ShadowLight;      // xyz direction toward the light the shadows fall from
         float4 _Focus;            // x max blur (pixels), y focus distance (m), z auto focus (1/0)
 
@@ -85,6 +89,19 @@ Shader "Hidden/Cascade/Post"
         float4 _GlowCol[CASCADE_MAX_LIGHTS];   // rgb linear color x brightness
         float4 _GlowInfo;         // x count, y strength, z smoke (0 clear haze .. 1 thick swirls), w time
         float4 _Wet;              // x wetness 0..1, y puddles 0..1, z time, w ripples (1/0)
+
+        // Lighting.
+        float4 _Light0;           // xyz direction toward the sun (world), w diffuse strength (0 = off)
+        float4 _Light1;           // rgb sun color (linear), w wrap (softness of the light/shadow edge)
+        float4 _Light2;           // rgb sky color (linear), w sky fill amount
+        #define CASCADE_MAX_AREA 4
+        float4 _AreaPos[CASCADE_MAX_AREA];     // xyz centre, w two-sided (1/0)
+        float4 _AreaX[CASCADE_MAX_AREA];       // xyz half-width axis (world)
+        float4 _AreaY[CASCADE_MAX_AREA];       // xyz half-height axis (world), w reach (m)
+        float4 _AreaCol[CASCADE_MAX_AREA];     // rgb linear color x brightness
+        float4 _AreaInfo;         // x panel count, y strength, z lamps used as round area lights, w lamp radius (m)
+        float4 _Sss;              // x subsurface strength, y scatter (wrap), z translucency, w players only (1/0)
+        float4 _SssColor;         // rgb scatter color (linear)
 
         TEXTURE2D_X(_TraceTex);
         TEXTURE2D_X(_ReflectTex);
@@ -538,6 +555,44 @@ Shader "Hidden/Cascade/Post"
             return frac((p.x + p.y) * p.x);
         }
 
+        // ---- Lighting helpers -----------------------------------------------
+        // One edge of Lambert's polygon formula: the exact diffuse light from a
+        // flat polygon light is a sum over its edges, so a rectangle costs 4 terms.
+        float EdgeTerm(float3 a, float3 b, float3 n)
+        {
+            float d = clamp(dot(a, b), -0.9999, 0.9999);
+            float3 cr = cross(a, b);
+            float len = length(cr);
+            return len > 1e-6 ? acos(d) * dot(cr / len, n) : 0.0;
+        }
+
+        // Form factor (0..1) from a rectangle (centre c, half axes ax, ay) to a
+        // surface at p facing n. Parts below the surface's horizon are clamped away.
+        float RectLight(float3 p, float3 n, float3 c, float3 ax, float3 ay)
+        {
+            float3 v0 = normalize(c - ax - ay - p);
+            float3 v1 = normalize(c + ax - ay - p);
+            float3 v2 = normalize(c + ax + ay - p);
+            float3 v3 = normalize(c - ax + ay - p);
+            float s = EdgeTerm(v0, v1, n) + EdgeTerm(v1, v2, n) + EdgeTerm(v2, v3, n) + EdgeTerm(v3, v0, n);
+            float side = dot(cross(ax, ay), p - c) >= 0.0 ? 1.0 : -1.0;
+            return max(0.0, -s * side) * 0.15915494;   // 1 / (2 pi)
+        }
+
+        // 1 on (and just around) a player's body and hands, else 0.
+        half PlayerMask(float3 p)
+        {
+            half m = 0.0;
+            int count = min((int)_CasterInfo.w, CASCADE_MAX_CASTERS);
+            [loop] for (int i = 0; i < count; i++)
+            {
+                float4 caster = _Casters[i];
+                float d = length(p - caster.xyz) - caster.w;
+                m = max(m, 1.0 - smoothstep(0.0, caster.w * 0.6 + 0.06, d));
+            }
+            return m;
+        }
+
         half4 FragFinal(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -573,6 +628,109 @@ Shader "Hidden/Cascade/Post"
                 half peak = -1.0 / lerp(8.0, 4.5, saturate(_Lens.x));
                 half3 weight = amp * peak;
                 c = saturate((c + (n + s + e + w) * weight) / (1.0 + 4.0 * weight));
+            }
+
+            // Lighting: relight the surface from its depth normal. Most maps are
+            // baked (flat, unlit-looking materials), so the image itself is the
+            // surface color and the new light scales and adds to it.
+            if (_Light0.w > 0.001 || _AreaInfo.x > 0.5 || _AreaInfo.z > 0.5 || _Sss.x > 0.001)
+            {
+                float lraw = DepthAt(uv);
+                if (!IsSky(lraw) && LinearEyeDepth(lraw, _ZBufferParams) < 150.0)
+                {
+                    float3 p = ComputeWorldSpacePosition(uv, lraw, UNITY_MATRIX_I_VP);
+                    float3 n = NormalAt(uv, p);
+                    float3 V = normalize(GetCameraPositionWS() - p);
+                    float3 L = _Light0.xyz;
+                    half sss = 0.0;
+                    if (_Sss.x > 0.001) sss = _Sss.x * (_Sss.w > 0.5 ? PlayerMask(p) : 1.0);
+
+                    // Subsurface: light spreads a little under the surface, so skin and fur
+                    // look soft. A small depth-aware blur, kept on the same surface.
+                    if (sss > 0.001)
+                    {
+                        float leye = LinearEyeDepth(lraw, _ZBufferParams);
+                        float2 r = t * (1.0 + 3.0 * _Sss.y) * saturate(2.0 / max(leye, 0.5)) * 2.0;
+                        half3 sum = c;
+                        half wsum = 1.0;
+                        [unroll] for (int k = 0; k < 4; k++)
+                        {
+                            float2 o = float2(k == 0 ? 1.0 : k == 1 ? -1.0 : 0.0, k == 2 ? 1.0 : k == 3 ? -1.0 : 0.0) * r;
+                            float e = LinearEyeDepth(DepthAt(uv + o), _ZBufferParams);
+                            half w = exp(-abs(e - leye) * 30.0);
+                            sum += SampleSrc(uv + o) * w;
+                            wsum += w;
+                        }
+                        c = lerp(c, sum / wsum, saturate(sss * 0.6));
+                    }
+                    half3 albedo = saturate(c * 1.5 + 0.04);
+
+                    // Diffuse lighting: sun (wrapped Lambert) + sky from above, normalised
+                    // so a typical surface keeps its brightness while shapes gain shading.
+                    if (_Light0.w > 0.001)
+                    {
+                        float ndl = dot(n, L);
+                        half wrap = _Light1.w;
+                        half lambert = saturate((ndl + wrap) / (1.0 + wrap));
+                        half3 sunDiff = lambert.xxx;
+                        if (sss > 0.001)
+                        {
+                            // Light bleeds past the shadow edge and picks up the scatter color.
+                            half sw = _Sss.y;
+                            half soft = saturate((ndl + sw) / (1.0 + sw));
+                            half3 bleed = soft * lerp(_SssColor.rgb, 1.0, lambert);
+                            sunDiff = lerp(sunDiff, max(sunDiff, bleed), saturate(sss));
+                        }
+                        half3 sky = lerp(_Light2.rgb * 0.45, _Light2.rgb, n.y * 0.5 + 0.5) * _Light2.w;
+                        half3 lit = _Light1.rgb * sunDiff + sky;
+                        half3 typical = _Light1.rgb * 0.5 + _Light2.rgb * 0.8 * _Light2.w;
+                        half norm = max(dot(typical, half3(0.2126, 0.7152, 0.0722)), 0.05);
+                        half3 relit = clamp(lit / norm, 0.15, 2.5);
+                        c = lerp(c, c * relit, saturate(_Light0.w));
+                    }
+
+                    // Translucency: the sun shining through thin parts (ears, hands, leaves).
+                    if (sss > 0.001 && _Sss.z > 0.001)
+                    {
+                        half back = pow(saturate(dot(V, -L)), 3.0);
+                        half away = saturate(0.5 - dot(n, L) * 0.5);
+                        c += _SssColor.rgb * _Light1.rgb * albedo * (back * away * _Sss.z * sss * 0.9);
+                    }
+
+                    // Area lights: placed panels (exact rectangle light) and lamps (round lights).
+                    half3 area = 0.0;
+                    int ac = min((int)_AreaInfo.x, CASCADE_MAX_AREA);
+                    [loop] for (int i = 0; i < ac; i++)
+                    {
+                        float3 ctr = _AreaPos[i].xyz;
+                        float3 toP = p - ctr;
+                        float dist = length(toP);
+                        float reach = _AreaY[i].w;
+                        if (dist > reach) continue;
+                        float3 ax = _AreaX[i].xyz;
+                        float3 ay = _AreaY[i].xyz;
+                        if (_AreaPos[i].w < 0.5 && dot(toP, cross(ax, ay)) <= 0.0) continue;   // behind a one-sided panel
+                        half fade = saturate(1.0 - dist / reach);
+                        area += _AreaCol[i].rgb * (RectLight(p, n, ctr, ax, ay) * fade * fade * 3.0);
+                    }
+                    int lc = min((int)_AreaInfo.z, CASCADE_MAX_LIGHTS);
+                    float lr = max(_AreaInfo.w, 0.02);
+                    [loop] for (int j = 0; j < lc; j++)
+                    {
+                        float3 d = _GlowPos[j].xyz - p;
+                        float reach = _GlowPos[j].w;
+                        float dl2 = dot(d, d);
+                        if (dl2 > reach * reach) continue;
+                        float dl = sqrt(max(dl2, 1e-4));
+                        // Sphere light: solid angle x cosine, softened at the horizon by its size.
+                        float sinA = saturate(lr / dl);
+                        float ndl = dot(n, d / dl);
+                        half e = sinA * sinA * saturate((ndl + sinA) / (1.0 + sinA));
+                        half fade = saturate(1.0 - dl / reach);
+                        area += _GlowCol[j].rgb * (min(e, 1.0) * fade * fade * 2.0);
+                    }
+                    c += albedo * min(area * _AreaInfo.y, 8.0);
+                }
             }
 
             // Bloom.
