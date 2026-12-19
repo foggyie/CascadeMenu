@@ -123,7 +123,7 @@ namespace CascadeMenu.Mods.Core
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
             // ---- Tools --------------------------------------------------------
-            Put("Tools", "Build", null, "Construction", "GunLibMod", "ButtonClickerGunMod");
+            Put("Tools", "Build", null, "Construction", "BundleSpawnerMod", "GunLibMod", "ButtonClickerGunMod");
             Put("Tools", "Inspect", null,
                 "RulerMod", "LookDistanceMod", "ObjectInfoMod", "ObjectTogglerMod", "RestoreDisabledObjectsMod", "BeaconMod");
             Put("Tools", "Copy", null, "RoomCodeCopyMod", "PlayerListCopyMod", "LocalIdCopyMod", "PositionCopyMod", "RoomPropsCopyMod");

@@ -22,6 +22,7 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "Bundle Spawner: spawn models from your own asset bundles at your hand, in front, behind or where you point; real physics, map collisions, climbable, grab and throw",
             "New menu style: Template, the classic hand-held menu (italic title with page number, eight long buttons, side page arrows, - / + value buttons, six colour themes, rainbow)",
             "Wrist Menu: a watch on your wrist that opens when you look at it, with time, room, your starred mods, the scoreboard and music controls",
             "Gorilla Legs: your arms are drawn as legs (based on GorillaLegs by PurpleMoonieee); others running it can see yours if you allow it",

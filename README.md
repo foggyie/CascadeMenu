@@ -170,6 +170,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>Fun</b></summary>
 
 - Trails, laser sight, orbs, party lights, fireflies, snow, rain, confetti, fireworks, Buddy pet, bubbles.
+- **Bundle Spawner:** put your own Unity asset bundles in `BepInEx/config/CascadeMenu/Bundles`, then spawn their models at your right or left hand, in front of you, behind you or where you point (laser). They get real physics (gravity, bounce, weight), hit the map and each other, can be climbed, and can be grabbed with grip and thrown (PC: E to pick up, left click to throw, G to spawn). Only you see them. Bundles must be built with Unity 6000.2.
 - **Construction:** a local building kit with snapping blocks, bricks, planks, beams, textures, welding and a demolition gun.
 - **Snake** on the computer: auto play, auto restart, path view, stats.
 - **Media Player** (YouTube links through yt-dlp), custom menu sounds and hand taps, Snowball Color.
