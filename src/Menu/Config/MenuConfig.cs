@@ -385,8 +385,8 @@ namespace CascadeMenu.Menu
                 "Window",
                 "Menu Style",
                 0,
-                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow, 6 = Sketch, 7 = Click GUI, 8 = Aura, 9 = Orbit, 10 = Template",
-                    new AcceptableValueRange<int>(0, 10)));
+                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow, 6 = Sketch, 7 = Click GUI, 8 = Aura, 9 = Orbit, 10 = Template, 11 = Synapse",
+                    new AcceptableValueRange<int>(0, 11)));
 
             WaveSize = config.Bind("Wave", "Size", 0.9f,
                 new ConfigDescription("Width of the Wave menu in VR (meters)", new AcceptableValueRange<float>(0.4f, 1.8f)));

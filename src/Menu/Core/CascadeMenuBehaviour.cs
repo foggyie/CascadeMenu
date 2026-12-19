@@ -76,6 +76,10 @@ namespace CascadeMenu.Menu
         private CascadeMenu.Menu.Skins.FatefulMenu _fatefulMenu;
         private CascadeMenu.Menu.Skins.FlowMenu _flowMenu;
         private CascadeMenu.Menu.Skins.SketchMenu _sketchMenu;
+        private CascadeMenu.Menu.Skins.SynapseMenu _synapseMenu;
+
+        /// <summary>True while the VR menu button (hand button or extra bind) is held down (Synapse: hold to open).</summary>
+        internal bool MenuHeld { get; private set; }
 
         // The window can be dragged by its titlebar. The offset is kept in
         // canvas units so it survives window rebuilds, and resets on open or
@@ -247,6 +251,7 @@ namespace CascadeMenu.Menu
             _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
             (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
             (_flowMenu != null && _flowMenu.IsOpen) || (_sketchMenu != null && _sketchMenu.IsOpen) ||
+            (_synapseMenu != null && _synapseMenu.IsOpen) ||
             CascadeMenu.Menu.Skins.PanelSkin.AnyOpen;
 
         internal MenuConfig Config => _config;
@@ -263,6 +268,7 @@ namespace CascadeMenu.Menu
                        (_fatefulMenu != null && _fatefulMenu.IsTyping) ||
                        (_flowMenu != null && _flowMenu.IsTyping) ||
                        (_sketchMenu != null && _sketchMenu.IsTyping) ||
+                       (_synapseMenu != null && _synapseMenu.IsTyping) ||
                        (_handheldMenu != null && _handheldMenu.IsTyping) ||
                        CascadeMenu.Menu.Skins.PanelSkin.AnyTyping;
             }
@@ -292,6 +298,8 @@ namespace CascadeMenu.Menu
             _flowMenu.Initialize(this, _config);
             _sketchMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.SketchMenu>();
             _sketchMenu.Initialize(this, _config);
+            _synapseMenu = Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.SynapseMenu>();
+            _synapseMenu.Initialize(this, _config);
             CascadeMenu.Menu.Skins.PanelSkin.CreateAll(Plugin.Root, this, _config);
             Plugin.Root.AddComponent<CascadeMenu.Menu.Skins.WaveNotify>().Initialize(_config);
             CascadeMenu.Menu.Skins.PageLines.PopOut = PopOut;
@@ -879,12 +887,13 @@ namespace CascadeMenu.Menu
         private void EnforceOneMenu()
         {
             if (_config == null || !_config.SetupDone.Value) return; // welcome screen uses the window
-            int style = Mathf.Clamp(_config.MenuStyle.Value, 0, CascadeMenu.Menu.Skins.PanelSkin.LastStyle);
+            int style = Mathf.Clamp(_config.MenuStyle.Value, 0, MenuStyles.Names.Length - 1);
             if (style != 2 && ImGuiBridge.IsOpen && !_imguiPopout) ImGuiBridge.SetOpen(false);
             if (style != 3 && _waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
             if (style != 4 && _fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
             if (style != 5 && _flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
             if (style != 6 && _sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+            if (style != 11 && _synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
             CascadeMenu.Menu.Skins.PanelSkin.CloseOthers(style);
             if (style != 0 && _open && !_welcomeActive) CloseMenu();
             if (style != 1 && _handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
@@ -937,9 +946,11 @@ namespace CascadeMenu.Menu
             bool padPressed = CascadeMenu.Mods.Movement.GamepadInput.MenuHeld;
 
             bool flag3 = handPressed || keyPressed || buttonPressed || padPressed;
+            MenuHeld = handPressed || (_config != null && VrInput.Held(VrInput.Parse(_config.MenuButton.Value)));
             bool anyOpen = _open || ImGuiBridge.IsOpen || (_handheldMenu != null && _handheldMenu.IsOpen) ||
                            (_waveMenu != null && _waveMenu.IsOpen) || (_fatefulMenu != null && _fatefulMenu.IsOpen) ||
                            (_flowMenu != null && _flowMenu.IsOpen) || (_sketchMenu != null && _sketchMenu.IsOpen) ||
+            (_synapseMenu != null && _synapseMenu.IsOpen) ||
             CascadeMenu.Menu.Skins.PanelSkin.AnyOpen;
             if (flag3 && !_previousToggle && anyOpen && _config != null && _config.SetupDone.Value)
             {
@@ -952,6 +963,7 @@ namespace CascadeMenu.Menu
                 if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                 if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                 if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+                if (_synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
                 CascadeMenu.Menu.Skins.PanelSkin.CloseAll();
             }
             else if (flag3 && !_previousToggle)
@@ -1002,6 +1014,18 @@ namespace CascadeMenu.Menu
                     if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
                     _sketchMenu.Toggle();
                 }
+                else if (_config != null && _config.MenuStyle.Value == CascadeMenu.Menu.Skins.SynapseMenu.Style && _synapseMenu != null)
+                {
+                    if (_open) CloseMenu();
+                    if (ImGuiBridge.IsOpen) ImGuiBridge.SetOpen(false);
+                    if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
+                    if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
+                    if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
+                    if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+                    if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
+                    CascadeMenu.Menu.Skins.PanelSkin.CloseAll();
+                    _synapseMenu.Toggle();
+                }
                 else if (_config != null && CascadeMenu.Menu.Skins.PanelSkin.For(_config.MenuStyle.Value) != null)
                 {
                     if (_open) CloseMenu();
@@ -1010,6 +1034,7 @@ namespace CascadeMenu.Menu
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+                    if (_synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
                     if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
                     CascadeMenu.Menu.Skins.PanelSkin.CloseOthers(_config.MenuStyle.Value);
                     CascadeMenu.Menu.Skins.PanelSkin.For(_config.MenuStyle.Value).Toggle();
@@ -1032,6 +1057,7 @@ namespace CascadeMenu.Menu
                     if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
                     if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
                     if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+                    if (_synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
                     CascadeMenu.Menu.Skins.PanelSkin.CloseAll();
                     OpenMenu();
                 }
@@ -1736,13 +1762,14 @@ namespace CascadeMenu.Menu
         {
             _imguiPopout = false;
             if (_config == null) return;
-            style = Mathf.Clamp(style, 0, CascadeMenu.Menu.Skins.PanelSkin.LastStyle);
+            style = Mathf.Clamp(style, 0, MenuStyles.Names.Length - 1);
             _config.MenuStyle.Value = style;
             CascadeMenu.Menu.Skins.PanelSkin.CloseOthers(style);
             if (style != 3 && _waveMenu != null) _waveMenu.SetOpen(false);
             if (style != 4 && _fatefulMenu != null) _fatefulMenu.SetOpen(false);
             if (style != 5 && _flowMenu != null) _flowMenu.SetOpen(false);
             if (style != 6 && _sketchMenu != null) _sketchMenu.SetOpen(false);
+            if (style != 11 && _synapseMenu != null) _synapseMenu.SetOpen(false);
             // Settings only lists rows for the style in use: rebuild it for the new one.
             QueueRebuild();
 
@@ -1752,6 +1779,13 @@ namespace CascadeMenu.Menu
                 CloseMenu();
                 if (_handheldMenu != null) _handheldMenu.SetOpen(false);
                 CascadeMenu.Menu.Skins.PanelSkin.For(style).SetOpen(true);
+            }
+            else if (style == 11)
+            {
+                ImGuiBridge.SetOpen(false);
+                CloseMenu();
+                if (_handheldMenu != null) _handheldMenu.SetOpen(false);
+                if (_synapseMenu != null) _synapseMenu.SetOpen(true);
             }
             else if (style == 6)
             {
@@ -1827,6 +1861,7 @@ namespace CascadeMenu.Menu
             if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
             if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
             if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+            if (_synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
             CascadeMenu.Menu.Skins.PanelSkin.CloseAll();
             if (!_open) OpenMenu();
             if (_window == null) return;
@@ -1872,7 +1907,9 @@ namespace CascadeMenu.Menu
                 .Button("Orbit", "Cards that curve around you in VR with a dock of tabs and a clock underneath", "Use this",
                     () => ChooseStyle(9), false)
                 .Button("Template", "The classic hand-held menu: big italic title with the page number, eight long buttons, side page arrows and colour themes", "Use this",
-                    () => ChooseStyle(10), false);
+                    () => ChooseStyle(10), false)
+                .Button("Synapse", "Hold it in your hand like the classic templates: big rounded rows, stars for favorites, page arrows, touch to press", "Use this",
+                    () => ChooseStyle(11), false);
             return page;
         }
 
@@ -1883,7 +1920,7 @@ namespace CascadeMenu.Menu
             _welcomeActive = false;
             try { _config.File.Save(); } catch { }
 
-            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template" };
+            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template", "Synapse" };
             if (style == 0)
             {
                 _config.MenuStyle.Value = 0;
@@ -3592,6 +3629,7 @@ namespace CascadeMenu.Menu
             if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
             if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
             if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
+            if (_synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
             CascadeMenu.Menu.Skins.PanelSkin.CloseAll();
         }
 

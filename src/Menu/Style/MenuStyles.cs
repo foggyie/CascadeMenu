@@ -9,7 +9,7 @@ namespace CascadeMenu.Menu
         internal static readonly string[] Names =
         {
             "macOS Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow",
-            "Sketch", "Click GUI", "Aura", "Orbit", "Template"
+            "Sketch", "Click GUI", "Aura", "Orbit", "Template", "Synapse"
         };
 
         internal static readonly string[] Blurbs =
@@ -24,7 +24,8 @@ namespace CascadeMenu.Menu
             "Every tab a column side by side",
             "Gradient pill rows and an icon rail",
             "Cards that curve around you",
-            "Classic hand-held menu with page arrows"
+            "Classic hand-held menu with page arrows",
+            "Hold it in your hand, touch to press"
         };
 
         internal static string Name(int style)

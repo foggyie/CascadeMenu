@@ -22,6 +22,7 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "New menu style: Synapse, held like the classic templates. Hold the menu button and it sits on your hand, let go and it drops away; touch buttons with your other finger. Disconnect / Return / search on top, big rounded rows with stars to pin favorites, < > on values, page arrows, six themes, a floating keyboard for search",
             "Shaders: diffuse lighting (sun + sky shading), area lights (place glowing panels; lamps as soft round lights), subsurface scattering (soft gorillas, light through hands and ears) and a Global illumination switch",
             "On-screen keyboard in every style: text boxes (menu name, room code...) open keys right in the menu you use, with Shift, symbols, Done and Cancel; Sketch gets Search; Flow's search keys show on PC too",
             "Steady Aim for shaky hands (Settings → Steady Aim): steadier laser, aim holds still while you pull the trigger, buttons stay lit until you clearly move off them, double press guard, one-switch Shaky hands mode",
