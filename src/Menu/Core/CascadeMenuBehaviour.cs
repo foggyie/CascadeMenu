@@ -261,7 +261,8 @@ namespace CascadeMenu.Menu
             {
                 return (_open && _window != null && _window.IsTyping) || ImGuiBridge.WantsKeyboard ||
                        (_fatefulMenu != null && _fatefulMenu.IsTyping) ||
-                       (_flowMenu != null && _flowMenu.IsTyping);
+                       (_flowMenu != null && _flowMenu.IsTyping) ||
+                       CascadeMenu.Menu.Skins.PanelSkin.AnyTyping;
             }
         }
 
@@ -2770,6 +2771,7 @@ namespace CascadeMenu.Menu
                 items.Add(RightClickMenu.Line());
             }
             items.Add(RightClickMenu.Row("Back", GoBack));
+            items.Add(RightClickMenu.StyleRow(this));
             items.Add(RightClickMenu.Row("Re-center window", RecenterMenu));
             items.Add(RightClickMenu.Row("Close menu", CloseMenu, true));
             RightClickMenu.Show(title, items);

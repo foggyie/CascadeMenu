@@ -153,6 +153,10 @@ namespace CascadeMenu.Mods.Core
                 "LockCursorMod", "ShowCursorMod", "BigMenuMod", "CompactMenuMod", "MenuNearMod",
                 "PCButtonClicker", "WindowsOverlayMod", "WindowUnlockerMod");
 
+            // ---- Guns (their own tab) ------------------------------------------
+            Put("Guns", "Guns", null,
+                "GunLibMod", "TagGunMod", "TeleportGunEnhanced", "ButtonClickerGunMod", "BlockGunMod", "MasterTagTargetGunMod");
+
             // ---- Experimental ---------------------------------------------------
             Put("Experimental", "Fly Brain", null, "FlyBrainMod");
         }

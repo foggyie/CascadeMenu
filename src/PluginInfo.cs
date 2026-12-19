@@ -22,6 +22,10 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "Search and a Menu style list in every style: find any mod from anywhere, switch looks in one click (Ctrl+F or / on PC, on-screen keys in VR)",
+            "New Guns tab: every gun mod and GunLib's settings in one place",
+            "Flow: gear button on mods with settings opens them inside Flow; right-click adds Search and Menu style",
+            "Click GUI, Aura, Orbit and Template: Hold In Hand and Touch To Press options, Disconnect button, search and style buttons in the header",
             "Notifications: one look everywhere. On PC they are drawn on the screen so you always see them; in VR they float in front of you over walls (or sit on your hand)",
             "Bundle Spawner: spawn models from your own asset bundles at your hand, in front, behind or where you point; real physics, map collisions, climbable, grab and throw",
             "New menu style: Template, the classic hand-held menu (italic title with page number, eight long buttons, side page arrows, - / + value buttons, six colour themes, rainbow)",

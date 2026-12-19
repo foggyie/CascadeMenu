@@ -206,6 +206,22 @@ namespace CascadeMenu.Menu
         internal static Item Row(string label, Action run, bool danger = false) { return new Item { Label = label, Run = run, Danger = danger }; }
         internal static Item Line() { return new Item { Separator = true }; }
 
+        /// <summary>"Menu style..." that opens the list of every style (switches on click).</summary>
+        internal static Item StyleRow(CascadeMenuBehaviour menu)
+        {
+            return Row("Menu style...", () =>
+            {
+                var styles = new List<Item>();
+                int current = menu != null && menu.Config != null ? menu.Config.MenuStyle.Value : -1;
+                for (int i = 0; i < MenuStyles.Names.Length; i++)
+                {
+                    int style = i;
+                    styles.Add(Row(MenuStyles.Names[i] + (i == current ? "  (in use)" : ""), () => { if (menu != null && style != current) menu.SetMenuStyle(style); }));
+                }
+                Show("Menu style", styles);
+            });
+        }
+
         /// <summary>
         /// Actions for a mod. <paramref name="toggle"/> runs the row's own click
         /// (null = switch it through the registry); <paramref name="settings"/>

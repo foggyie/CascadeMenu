@@ -1,6 +1,6 @@
 # Cascade Menu
 
-A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **10 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **9 simple tabs**.
+A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **11 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **10 simple tabs**.
 
 Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last number goes up by itself with every update; the About page shows the exact one).
 
@@ -35,7 +35,7 @@ Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last
 | **VR** | **B / Y** (or stick click / A / X, set in Controls) |
 | **Gamepad** | **Back / View** (Create on PlayStation, − on Nintendo), with Controller Play on |
 
-On the first launch a **Welcome** screen asks which menu style you want. You can change it any time in **Settings → Appearance → Menu style**.
+On the first launch a **Welcome** screen asks which menu style you want. You can change it any time in **Settings → Appearance → Menu style**, or from the **Menu style** button / list that every style now has.
 
 Settings save automatically to `BepInEx\config\com.cascadeui.gorillatag.cfg`.
 
@@ -79,7 +79,7 @@ All of these are in **Settings → Dear ImGui**.
 
 ---
 
-## The 9 tabs
+## The 10 tabs
 
 | Tab | What's inside |
 | --- | --- |
@@ -89,7 +89,8 @@ All of these are in **Settings → Dear ImGui**.
 | **Player** | Your gorilla, game modes, size, gadgets, item spawners, cosmetics and shop |
 | **Room** | The player list: platform, FPS, ping, mute, report, teleport and follow |
 | **Fun** | Trails, particles, props, Construction, Snake, Custom Board, music player |
-| **Tools** | Utilities, GunLib, performance, debug (Error Log, console, profiler), Mothership and experiments |
+| **Guns** | Every gun mod in one place, plus GunLib's look and aim settings |
+| **Tools** | Utilities, performance, debug (Error Log, console, profiler), Mothership and experiments |
 | **Enabled** | Every mod that is on right now |
 | **Settings** | Appearance, themes, notifications, controls, background, safety and per-style options |
 
@@ -109,7 +110,10 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Frosted Glass UI:** menu panels and HUD backgrounds show a real blur of the world behind them (needs the shader bundle, which is built in).
 - **Custom backgrounds:** use your own PNG/JPG as the menu wallpaper. Choose Frosted, Clear or Solid.
 - **Colour line**, orb glow behind the window, sub-tab bar styles and big easy-grab sliders.
-- Search and Disconnect in every style; on PC you can just start typing.
+- **Search everything** and **Disconnect** in every style; on PC you can just start typing (or press Ctrl+F or /). In VR the panel styles and Flow show an on-screen keyboard.
+- **Menu style list in every style**, so switching looks is one click from anywhere.
+- **Mod settings buttons:** a small gear on mods that have settings (Flow, search results) opens them right there.
+- **Hold in hand / Touch to press** for Click GUI, Aura, Orbit and Template: the menu rides your off hand and you can poke buttons with a finger.
 - **Right-click menu on PC** in almost every style (macOS, Dear ImGui, Flow, Sketch, Click GUI, Aura, Orbit). In Click GUI, right-click → Settings folds the mod's settings open under it.
 - Every sprite and icon is made at runtime: crisp text, no external UI files.
 - Menus shrink and come closer when your gorilla is small, so they stay in reach.
@@ -219,7 +223,7 @@ On the macOS window, the green light re-centres it and yellow or red closes it.
 
 | I want to… | Go to |
 | --- | --- |
-| Change the menu's look | Settings → Appearance → **Menu style** |
+| Change the menu's look | Settings → Appearance → **Menu style**, or the **Menu style** button in any style |
 | Rename the menu (instead of "Cascade") | Settings → Appearance → **Menu name** |
 | Change the font everywhere | Settings → Fonts → **Menu font** |
 | Move or resize HUDs | Visual → Overlays → **HUD Editor** |
@@ -406,6 +410,7 @@ The easiest way is to extend `PanelSkin` (`src/Menu/Skins/Panel/`). It already h
 
 Then register it in:
 - `PanelSkin.CreateAll` and `StyleNames`
+- `MenuStyles.Names` in `src/Menu/Style/MenuStyles.cs` (feeds every style picker)
 - the `MenuStyle` range in `MenuConfig.cs`
 - the style name lists in `MenuApp.cs` (×2), `ImGuiCascadeView.Chrome.cs` and the welcome chooser in `CascadeMenuBehaviour.cs`
 </details>

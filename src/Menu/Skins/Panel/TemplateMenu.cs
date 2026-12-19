@@ -49,7 +49,7 @@ namespace CascadeMenu.Menu.Skins
         };
 
         private ConfigEntry<int> _themeEntry;
-        private ConfigEntry<bool> _rainbowEntry, _outlineEntry, _verticalEntry, _handEntry, _fpsEntry, _disconnectEntry, _animateEntry;
+        private ConfigEntry<bool> _rainbowEntry, _outlineEntry, _verticalEntry, _fpsEntry, _disconnectEntry, _animateEntry;
 
         // A mod whose settings are shown instead of the list (from its gear piece).
         private Mod _modView;
@@ -67,14 +67,7 @@ namespace CascadeMenu.Menu.Skins
         protected override float ScreenFill { get { return 0.85f; } }
         protected override Color LaserColor { get { return Lighter(Th.OnB, 0.2f); } }
         protected override bool IsDragArea(float x, float y) { return y > BodyY && y < BodyY + 80f && x > BodyX && x < BodyX + BodyW; }
-        protected override Transform RideHand
-        {
-            get
-            {
-                if (_handEntry == null || !_handEntry.Value || GorillaTagger.Instance == null) return null;
-                return PointerLeft ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform;
-            }
-        }
+        protected override bool DefaultHoldInHand { get { return true; } }
 
         private Theme Th { get { return Themes[_themeEntry != null ? Mathf.Clamp(_themeEntry.Value, 0, Themes.Length - 1) : 0]; } }
         private bool Rainbow { get { return _rainbowEntry != null && _rainbowEntry.Value; } }
@@ -89,7 +82,6 @@ namespace CascadeMenu.Menu.Skins
             _animateEntry = f.Bind(SkinName, "Animated Colours", false, "The theme's gradients slowly pulse");
             _outlineEntry = f.Bind(SkinName, "Outline", false, "A dark outline around the menu");
             _verticalEntry = f.Bind(SkinName, "Vertical Gradients", false, "Button gradients run top to bottom instead of left to right");
-            _handEntry = f.Bind(SkinName, "Hold In Hand", true, "In VR the menu sits above your hand (off: it floats where you leave it)");
             _fpsEntry = f.Bind(SkinName, "FPS Counter", true, "Shows FPS under the title");
             _disconnectEntry = f.Bind(SkinName, "Disconnect Button", true, "A Disconnect bar above the menu");
         }
@@ -126,7 +118,6 @@ namespace CascadeMenu.Menu.Skins
             AddToggle(list, "Animated colours", _animateEntry);
             AddToggle(list, "Outline", _outlineEntry);
             AddToggle(list, "Vertical gradients", _verticalEntry);
-            AddToggle(list, "Hold in hand (VR)", _handEntry);
             AddToggle(list, "FPS counter", _fpsEntry);
             AddToggle(list, "Disconnect button", _disconnectEntry);
             list.AddRange(OwnSettings());
@@ -305,11 +296,16 @@ namespace CascadeMenu.Menu.Skins
             Text(BodyX + 10f, BodyY + 10f, BodyW - 20f, 46f, title, 30f, text, TextAlignmentOptions.Center);
             _fpsText = null;
             if (_fpsEntry == null || _fpsEntry.Value)
-                _fpsText = Text(BodyX + 10f, BodyY + 54f, BodyW - 20f, 20f, "<i>FPS: " + Mathf.RoundToInt(_fps) + "</i>", 14f, dim, TextAlignmentOptions.Center);
+                _fpsText = Text(BodyX + 10f, BodyY + 54f, BodyW - 20f, 20f, FpsLine(), 14f, dim, TextAlignmentOptions.Center);
 
-            // Where you are, under the buttons.
-            string where = _modView != null ? _modView.Name : Tab < 0 ? "Main" : Group != null ? TabName(Tab) + "  ›  " + Group : TabName(Tab);
-            Text(BodyX + 16f, BodyY + BodyH - 34f, BodyW - 32f, 24f, "<i>" + where + "</i>", 13f, dim, TextAlignmentOptions.Center);
+            // Search and Menu style, under the buttons.
+            float bw2 = (BodyW - 44f - 8f) * 0.5f, by2 = BodyY + BodyH - 50f;
+            ButtonBg(BodyX + 22f, by2, bw2, 38f, false);
+            TextMeshProUGUI st = Text(BodyX + 22f, by2, bw2, 38f, "<i>Search</i>", 17f, text, TextAlignmentOptions.Center);
+            Hit(BodyX + 22f, by2, bw2, 38f, OpenSearch, null, null, st, hover);
+            ButtonBg(BodyX + 30f + bw2, by2, bw2, 38f, false);
+            TextMeshProUGUI sm = Text(BodyX + 30f + bw2, by2, bw2, 38f, "<i>Menu style</i>", 17f, text, TextAlignmentOptions.Center);
+            Hit(BodyX + 30f + bw2, by2, bw2, 38f, OpenStyles, null, null, sm, hover);
 
             // Rows.
             float rx = BodyX + 22f, rw = BodyW - 44f;
@@ -415,6 +411,16 @@ namespace CascadeMenu.Menu.Skins
             }
         }
 
+        private string Where()
+        {
+            return _modView != null ? _modView.Name : Tab < 0 ? "Main" : Group != null ? TabName(Tab) + " › " + Group : TabName(Tab);
+        }
+
+        private string FpsLine()
+        {
+            return "<i>FPS: " + Mathf.RoundToInt(_fps).ToString(CultureInfo.InvariantCulture) + "  ·  " + Where() + "</i>";
+        }
+
         private void Gear(float x, float y, float w, float h, Mod mod, Color hover)
         {
             ButtonBg(x, y, w, h, false);
@@ -428,7 +434,7 @@ namespace CascadeMenu.Menu.Skins
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
             _fps = Mathf.Lerp(_fps <= 0f ? 1f / dt : _fps, 1f / dt, 0.08f);
             if (_fpsText != null && Time.frameCount % 15 == 0)
-                _fpsText.text = "<i>FPS: " + Mathf.RoundToInt(_fps).ToString(CultureInfo.InvariantCulture) + "</i>";
+                _fpsText.text = FpsLine();
 
             if (!Animated || (_live.Count == 0 && _liveButtons.Count == 0)) return;
             Theme t = Th;

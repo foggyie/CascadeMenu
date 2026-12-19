@@ -181,7 +181,20 @@ namespace CascadeMenu.Menu.Skins
             GlassTarget.Mark(strip, false);
             Sprite(12f, 7f, 26f, 26f, PanelArt.Ring("cg_logo_" + AccentIndex(), 64, 11f, new[] { Lighter(accent, 0.35f), accent, Lighter(accent, 0.35f) }), Color.white);
             Text(46f, 0f, 300f, Top - 6f, "<b>Cascade</b>  <color=#9a9aa6>Click GUI</color>", 18f, text);
-            Text(W - 420f, 0f, 300f, Top - 6f, ModRegistry.EnabledCount + " enabled", 14f, dim, TextAlignmentOptions.MidlineRight);
+            Text(W - 800f, 0f, 160f, Top - 6f, ModRegistry.EnabledCount + " enabled", 14f, dim, TextAlignmentOptions.MidlineRight);
+            if (InRoom)
+            {
+                Image dcBg = Box(W - 620f, 6f, 140f, 28f, new Color(0.9f, 0.25f, 0.3f, 0.25f), 6);
+                Text(W - 620f, 6f, 140f, 28f, "Disconnect", 13f, text, TextAlignmentOptions.Center);
+                Hit(W - 620f, 6f, 140f, 28f, Disconnect, dcBg, new Color(0.9f, 0.25f, 0.3f, 0.55f));
+            }
+            Image searchBg = Box(W - 470f, 6f, 300f, 28f, new Color(1f, 1f, 1f, 0.06f), 6);
+            Icon(W - 462f, 12f, 16f, CascadeIcon.Search, dim);
+            Text(W - 440f, 6f, 260f, 28f, "Search mods and settings...", 13f, dim);
+            Hit(W - 470f, 6f, 300f, 28f, OpenSearch, searchBg, new Color(1f, 1f, 1f, 0.12f));
+            Image styleBg = Box(W - 160f, 6f, 112f, 28f, new Color(accent.r, accent.g, accent.b, 0.25f), 6);
+            Text(W - 160f, 6f, 112f, 28f, "Menu style", 13f, text, TextAlignmentOptions.Center);
+            Hit(W - 160f, 6f, 112f, 28f, OpenStyles, styleBg, new Color(accent.r, accent.g, accent.b, 0.45f));
             Image closeBg = Box(W - 40f, 6f, 28f, 28f, new Color(1f, 1f, 1f, 0.06f), 6);
             Icon(W - 34f, 12f, 16f, CascadeIcon.Close, text);
             Hit(W - 40f, 6f, 28f, 28f, () => SetOpen(false), closeBg, new Color(0.9f, 0.25f, 0.3f, 0.8f));

@@ -615,11 +615,16 @@ namespace CascadeMenu.UI
         /// <summary>Settings → Handheld: options of this menu style itself.</summary>
         private void BuildHandheldSettings()
         {
-                _currentEntries.Add(new PillEntry
+                for (int si = 0; si < MenuStyles.Names.Length; si++)
                 {
-                    Label = "Switch to macOS Window",
-                    OnClick = () => _menu?.SetMenuStyle(0)
-                });
+                    int style = si;
+                    if (style == 1) continue;   // this one
+                    _currentEntries.Add(new PillEntry
+                    {
+                        Label = "Style: " + MenuStyles.Names[si],
+                        OnClick = () => _menu?.SetMenuStyle(style)
+                    });
+                }
                 _currentEntries.Add(new PillEntry
                 {
                     Label = "Swap Menu Hand (L/R)",

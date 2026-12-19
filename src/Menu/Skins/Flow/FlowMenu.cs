@@ -250,6 +250,7 @@ namespace CascadeMenu.Menu.Skins
         private int _tab;
         private int _sub;
         private string _query = string.Empty;
+        private Mod _settingsMod;   // a mod whose settings fill the content (from its gear button)
         private Func<Texture> _image;
         private readonly List<Entry> _entries = new List<Entry>();
         private readonly List<Hit> _hits = new List<Hit>();          // content + header
@@ -968,13 +969,16 @@ namespace CascadeMenu.Menu.Skins
                            e.TagKind == 4 ? LineKind.Action : e.Dec != null || e.Inc != null ? LineKind.Value : LineKind.Info,
                     IsOn = () => e.TagKind == 1
                 };
-                items.AddRange(RightClickMenu.ForLine(_menu, line, null, out title));
+                Mod rcMod = e.TagKind == 1 || e.TagKind == 2 || e.TagKind == 4 ? ModRegistry.Find(e.Label) : null;
+                items.AddRange(RightClickMenu.ForLine(_menu, line, rcMod != null && rcMod.HasSettings ? (Action)(() => OpenModSettings(rcMod)) : null, out title));
             }
             else if (hit != null && hit.Click != null)
             {
                 items.Add(RightClickMenu.Row("Select", hit.Click));
             }
             if (items.Count > 0) items.Add(RightClickMenu.Line());
+            items.Add(RightClickMenu.Row("Search...", () => SelectNav(1)));
+            items.Add(RightClickMenu.StyleRow(_menu));
             items.Add(RightClickMenu.Row("Recenter", Recenter));
             items.Add(RightClickMenu.Row("Close menu", () => SetOpen(false), true));
             for (int i = 0; i < items.Count; i++)
@@ -1336,12 +1340,14 @@ namespace CascadeMenu.Menu.Skins
 
         private void SelectNav(int nav)
         {
+            if (_settingsMod != null) { _settingsMod = null; _dirty = true; ResetScroll(); }
             if (_nav == nav) return;
             _nav = nav; _sub = 0; ResetScroll(); _dirty = true;
         }
 
         private void SelectSub(int sub)
         {
+            if (_settingsMod != null) { _settingsMod = null; _dirty = true; ResetScroll(); }
             if (_sub == sub) return;
             _sub = sub; ResetScroll(); _dirty = true;
         }
@@ -1392,6 +1398,7 @@ namespace CascadeMenu.Menu.Skins
         {
             _entries.Clear();
             _image = null;
+            if (_settingsMod != null) { BuildModSettings(); return; }
             switch (NavKind(_nav))
             {
                 case 0: BuildQuick(); return;
@@ -1516,6 +1523,47 @@ namespace CascadeMenu.Menu.Skins
             }
         }
 
+        /// <summary>A mod's own settings in the content area, with Back on top.</summary>
+        private void BuildModSettings()
+        {
+            Mod mod = _settingsMod;
+            _entries.Add(Head(mod.Name));
+            _entries.Add(new Entry { Label = "‹ Back", TagKind = 4, Click = CloseModSettings });
+            if (mod.isToggle)
+                _entries.Add(new Entry { Label = "Turned on", Tag = mod.Enabled ? "ON" : "OFF", TagKind = mod.Enabled ? 1 : 2, Click = () => ModRegistry.SetEffect(mod, !mod.Enabled) });
+            var lines = new List<PageLine>();
+            try
+            {
+                CascadePage page = ModRegistry.BuildSettingsPage(_menu, mod);
+                if (page != null) PageLines.Build(page, null, lines);
+            }
+            catch (Exception e) { Plugin.Log?.LogWarning("Flow settings: " + e.Message); }
+            bool first = true;
+            foreach (PageLine line in lines)
+            {
+                if (line == null || line.Kind == LineKind.Image) continue;
+                if (first && line.Kind == LineKind.Header) { first = false; continue; }
+                first = false;
+                Entry e = ToEntry(line);
+                _entries.Add(e);
+            }
+        }
+
+        private void OpenModSettings(Mod mod)
+        {
+            if (mod == null) return;
+            _settingsMod = mod;
+            ResetScroll();
+            _dirty = true;
+        }
+
+        private void CloseModSettings()
+        {
+            _settingsMod = null;
+            ResetScroll();
+            _dirty = true;
+        }
+
         private static string TabNameOf(Mod mod)
         {
             int t = SimpleTabs.TabOfCategory(ModRegistry.CategoryOf(mod));
@@ -1611,9 +1659,16 @@ namespace CascadeMenu.Menu.Skins
             _entries.Add(ChoiceEntry("Pointer hand", new[] { "Left", "Right" }, () => c.FlowPointer.Value == 0 ? 0 : 1, v => { c.FlowPointer.Value = v; _hasSmooth = false; }));
             _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Recenter });
 
+            _entries.Add(Head("Menu style"));
+            for (int si = 0; si < MenuStyles.Names.Length; si++)
+            {
+                int style = si;
+                bool current = style == 5;
+                _entries.Add(new Entry { Label = MenuStyles.Names[si], Tag = current ? "IN USE" : MenuStyles.Blurbs[si], TagKind = 4, Click = current ? (Action)null : () => _menu.SetMenuStyle(style) });
+            }
+
             _entries.Add(Head("Menu"));
             _entries.Add(new Entry { Label = "Reset Flow look", TagKind = 4, Click = ResetLook });
-            _entries.Add(new Entry { Label = "Switch to macOS window", TagKind = 4, Click = () => _menu.SetMenuStyle(0) });
             _entries.Add(new Entry { Label = "Save settings", TagKind = 4, Click = () => _menu.SaveAllSettings() });
             _entries.Add(new Entry { Label = "Turn all mods off", TagKind = 4, Click = ModRegistry.DisableAll });
         }
@@ -1885,6 +1940,7 @@ namespace CascadeMenu.Menu.Skins
             var sb = new StringBuilder(256);
             sb.Append(_nav).Append('|').Append(_tab).Append('|').Append(_sub)
               .Append('|').Append(_query).Append('|').Append(ModRegistry.EnabledCount)
+              .Append('|').Append(_settingsMod != null ? _settingsMod.Name : "")
               .Append('|').Append(_config != null ? _config.FlowAccent.Value : 0)
               .Append('|').Append(inRoom).Append('|').Append(inRoom ? net.RoomPlayerCount : 0)
               .Append('|').Append(DateTime.Now.Minute);
@@ -2193,9 +2249,10 @@ namespace CascadeMenu.Menu.Skins
                 string shown = empty ? "Search features..." : _query + "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">|</color>";
                 Lbl(_contentRoot, "FieldT", shown, 17f, empty ? FaintCol : TextCol, x + 46f, y, cw - 62f, 50f, TextAlignmentOptions.Left);
                 y += 64f;
+                if (!_screen) SearchKeys(x, ref y, cw);
                 if (empty)
                 {
-                    Lbl(_contentRoot, "Hint", "Type on your keyboard to search every tab.", 16f, DimCol, x + 4f, y, cw, 30f);
+                    Lbl(_contentRoot, "Hint", _screen ? "Type on your keyboard to search every tab." : "Press the keys above to search every tab.", 16f, DimCol, x + 4f, y, cw, 30f);
                     _contentH = y + 50f;
                     return;
                 }
@@ -2353,11 +2410,13 @@ namespace CascadeMenu.Menu.Skins
             else if (e.TagKind == 1 || e.TagKind == 2)
             {
                 Switch("T" + i, x + w - 64f, y + (h - 28f) / 2f, e.TagKind == 1);
+                GearFor(e, i, x + w - 64f - 44f, y, h);
                 if (e.Click != null) AddHit(x, y, w, h, e.Click, bg, Clear, Hover);
             }
             else
             {
                 bool click = e.Click != null;
+                if (click && e.TagKind == 4) GearFor(e, i, x + w - 30f - 44f, y, h);
                 if (!string.IsNullOrEmpty(e.Tag))
                     Lbl(_contentRoot, "T" + i, e.Tag, 16f, click ? Accent : DimCol, x + w - (click ? 330f : 312f), y, 300f, h, TextAlignmentOptions.Right);
                 if (click)
@@ -2368,6 +2427,15 @@ namespace CascadeMenu.Menu.Skins
                     AddHit(x, y, w, h, e.Click, bg, Clear, Hover);
                 }
             }
+        }
+
+        /// <summary>A gear button on a mod's row that opens its settings (only mods that have some).</summary>
+        private void GearFor(Entry e, int i, float x, float y, float h)
+        {
+            if (_settingsMod != null || e == null || string.IsNullOrEmpty(e.Label)) return;
+            Mod mod = ModRegistry.Find(e.Label);
+            if (mod == null || !mod.HasSettings) return;
+            Mini("Gear" + i, x, y + (h - 30f) / 2f, null, () => OpenModSettings(mod), "gear");
         }
 
         private void BuildSlider(Entry e, int i, float x, float y, float w, float h)
@@ -2439,6 +2507,40 @@ namespace CascadeMenu.Menu.Skins
             float kx = on ? x + tw - kd - 3f : x + 3f;
             RectTransform knob = CascadeUI.TopLeft(name + "K", _contentRoot, kx, y + 3f, kd, kd);
             CascadeUI.Image(knob, CascadeSprites.Circle(), on ? Color.white : Knob, Image.Type.Simple);
+        }
+
+        /// <summary>On-screen keys for searching in VR.</summary>
+        private void SearchKeys(float x, ref float y, float cw)
+        {
+            const float kh = 44f, gap = 6f;
+            float kw = (cw - gap * 9f) / 10f;
+            string[] rows = MenuSearch.KeyRows;
+            for (int r = 0; r < rows.Length; r++)
+            {
+                string row = rows[r];
+                float rowW = row.Length * kw + (row.Length - 1) * gap;
+                float kx = x + (cw - rowW) * 0.5f;
+                for (int k = 0; k < row.Length; k++)
+                {
+                    string key = row[k].ToString();
+                    SearchKey("K" + r + "_" + k, kx, y, kw, kh, key, key, Raised);
+                    kx += kw + gap;
+                }
+                y += kh + gap;
+            }
+            float third = (cw - gap * 2f) / 3f;
+            SearchKey("KSp", x, y, third, kh, "Space", "SPACE", Raised);
+            SearchKey("KDel", x + third + gap, y, third, kh, "Delete", "DEL", Raised);
+            SearchKey("KClr", x + 2f * (third + gap), y, third, kh, "Clear", "CLEAR", AccentSoft);
+            y += kh + 16f;
+        }
+
+        private void SearchKey(string name, float x, float y, float w, float h, string label, string press, Color fill)
+        {
+            RectTransform r = CascadeUI.TopLeft(name, _contentRoot, x, y, w, h);
+            Image img = CascadeUI.Image(r, Rnd(8), fill);
+            Lbl(_contentRoot, name + "T", label, 16f, TextCol, x, y, w, h, TextAlignmentOptions.Center, true);
+            AddHit(x, y, w, h, () => { _query = MenuSearch.Press(_query, press); ResetScroll(); _dirty = true; }, img, fill, RaisedHi);
         }
 
         private void Mini(string name, float x, float y, string glyph, Action click, string icon = null)

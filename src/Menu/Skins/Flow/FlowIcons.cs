@@ -32,6 +32,7 @@ namespace CascadeMenu.Menu.Skins
                 case "settings": return "gear";
                 case "mothership": return "ufo";
                 case "experimental": return "flask";
+                case "guns": return "target";
                 default: return "dot";
             }
         }

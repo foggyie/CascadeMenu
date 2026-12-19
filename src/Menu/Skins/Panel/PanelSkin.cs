@@ -22,7 +22,7 @@ namespace CascadeMenu.Menu.Skins
     /// <see cref="Box"/>, <see cref="Text"/> and <see cref="Hit"/>.
     /// Coordinates are panel units from the top-left corner.
     /// </summary>
-    internal abstract class PanelSkin : MonoBehaviour, IPadNavSource
+    internal abstract partial class PanelSkin : MonoBehaviour, IPadNavSource
     {
         // ---- the skins that use this engine (for the menu's open/close logic) ----
         private static readonly List<PanelSkin> Skins = new List<PanelSkin>();
@@ -81,7 +81,14 @@ namespace CascadeMenu.Menu.Skins
         protected virtual float VrWidth { get { return 1.0f; } }
 
         /// <summary>In VR, a hand the panel rides above (null: it floats where you leave it).</summary>
-        protected virtual Transform RideHand { get { return null; } }
+        protected virtual Transform RideHand
+        {
+            get
+            {
+                if (!HoldInHandOn || GorillaTagger.Instance == null) return null;
+                return PointerLeft ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform;
+            }
+        }
         /// <summary>Static background, built once.</summary>
         protected virtual void BuildChrome(RectTransform panel) { }
         /// <summary>The live view: called when something changed.</summary>
@@ -183,6 +190,7 @@ namespace CascadeMenu.Menu.Skins
                 _pointerEntry = config.File.Bind(SkinName, "Pointer Hand", 1, new ConfigDescription("Hand that points at the menu: 0 = left, 1 = right", new AcceptableValueRange<int>(0, 1)));
                 _spotEntry = config.File.Bind(SkinName, "Saved Spot", "", "Where you left the menu in VR (relative to your head)");
             }
+            BindSharedOptions();
             OnInitialized();
         }
 
@@ -236,7 +244,7 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 Keyboard keyboard = Keyboard.current;
-                if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !RightClickMenu.Busy) Back();
+                if (_open && keyboard != null && !RightClickMenu.Busy && !PopupKeys(keyboard) && keyboard.escapeKey.wasPressedThisFrame) Back();
 
                 float speed = _target > _vis ? 9f : 11f;
                 _vis = Mathf.MoveTowards(_vis, _target, Time.unscaledDeltaTime * speed);
@@ -381,6 +389,7 @@ namespace CascadeMenu.Menu.Skins
             var sb = new StringBuilder(256);
             sb.Append(Tab).Append('|').Append(Group).Append('|').Append(Page).Append('|').Append(ModRegistry.EnabledCount);
             AppendSignature(sb);
+            AppendPopupSignature(sb);
             if (Tab >= 0)
             {
                 foreach (PageLine l in LinesOf(Tab, Group)) sb.Append('|').Append(l.ValueText).Append(l.On ? '1' : '0');
@@ -394,7 +403,7 @@ namespace CascadeMenu.Menu.Skins
             for (int i = Root.childCount - 1; i >= 0; i--) Destroy(Root.GetChild(i).gameObject);
             _hits.Clear();
             _hover = null;
-            try { Draw(); }
+            try { Draw(); DrawPopup(); }
             catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " draw: " + e); }
         }
 
@@ -571,6 +580,7 @@ namespace CascadeMenu.Menu.Skins
             Transform hand = left ? GorillaTagger.Instance.leftHandTransform : GorillaTagger.Instance.rightHandTransform;
             Transform other = left ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform;
             if (hand == null) return;
+            if (!_grabbing && !_resizing && PokeFrame(hand, left)) return;
 
             Vector3 raw = hand.position + hand.forward * (0.04f * PlayerScale);
             float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
@@ -594,7 +604,7 @@ namespace CascadeMenu.Menu.Skins
 
             bool flick = Mathf.Abs(stick.y) > 0.6f;
             if (flick && !_stickHeld && (onPanel || _grabbing))
-                OnScroll(local.x + W * 0.5f, H * 0.5f - local.y, stick.y > 0f ? -1 : 1);
+                RoutedScroll(local.x + W * 0.5f, H * 0.5f - local.y, stick.y > 0f ? -1 : 1);
             _stickHeld = Mathf.Abs(stick.y) > 0.35f && (_stickHeld || flick);
 
             if (grip && otherGrip && other != null && (_resizing || _grabbing || onPanel))
@@ -695,7 +705,7 @@ namespace CascadeMenu.Menu.Skins
             PointerFrame(inside, local, pressed);
 
             float wheel = mouse.scroll.ReadValue().y;
-            if (inside && Mathf.Abs(wheel) > 0.01f) OnScroll(tx, ty, wheel > 0f ? -1 : 1);
+            if (inside && Mathf.Abs(wheel) > 0.01f) RoutedScroll(tx, ty, wheel > 0f ? -1 : 1);
             if (mouse.rightButton.wasPressedThisFrame && inside) OpenRightClick(Find(tx, ty));
         }
 
@@ -718,6 +728,9 @@ namespace CascadeMenu.Menu.Skins
             }
             if (items.Count > 0) items.Add(RightClickMenu.Line());
             items.Add(RightClickMenu.Row("Back", Back));
+            items.Add(RightClickMenu.Row("Search...", OpenSearch));
+            if (InRoom) items.Add(RightClickMenu.Row("Disconnect", Disconnect, true));
+            items.Add(RightClickMenu.Row("Menu style...", OpenStyles));
             items.Add(RightClickMenu.Row("Recenter", Recenter));
             items.Add(RightClickMenu.Row("Close menu", () => SetOpen(false), true));
             // Whatever runs, redraw with fresh values.
@@ -1121,7 +1134,7 @@ namespace CascadeMenu.Menu.Skins
                 Inc = () => PointerLeft = !PointerLeft
             });
             list.Add(new PageLine { Label = "Recenter", Kind = LineKind.Action, Value = () => "In front of you", Click = Recenter });
-            list.Add(new PageLine { Label = "Switch to macOS window", Kind = LineKind.Action, Click = () => Menu.SetMenuStyle(0) });
+            list.InsertRange(0, SharedLines());
             return list;
         }
     }

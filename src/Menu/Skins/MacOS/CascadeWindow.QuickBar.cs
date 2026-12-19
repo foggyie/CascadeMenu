@@ -210,7 +210,7 @@ namespace CascadeMenu.UI
             string profile = ConfigProfiles.Current;
             var options = new[]
             {
-                "Settings", "Appearance", "Players", "Switch to Dear ImGui", "Switch to Glass Handheld",
+                "Settings", "Appearance", "Players", "Menu style...",
                 "Profiles...", "Save profile \"" + profile + "\"", "Close menu"
             };
             OpenDropdown(new CascadeDropdownView
@@ -231,12 +231,25 @@ namespace CascadeMenu.UI
                 case 0: OpenPageTitled("Settings"); break;
                 case 1: if (menu != null) menu.OpenThemesPage(); break;
                 case 2: OpenPageTagged(PlayerActions.PlayersTag, "Players"); break;
-                case 3: if (menu != null) menu.SetMenuStyle(2); break;
-                case 4: if (menu != null) menu.SetMenuStyle(1); break;
-                case 5: _openProfilesNext = true; break;
-                case 6: SaveProfile(ConfigProfiles.Current); break;
-                case 7: CloseRequested?.Invoke(); break;
+                case 3: OpenStyleMenu(); break;
+                case 4: _openProfilesNext = true; break;
+                case 5: SaveProfile(ConfigProfiles.Current); break;
+                case 6: CloseRequested?.Invoke(); break;
             }
+        }
+
+        /// <summary>Every menu style in one list; pick one to switch.</summary>
+        private void OpenStyleMenu()
+        {
+            if (_meCard == null) return;
+            OpenDropdown(new CascadeDropdownView
+            {
+                Root = _meCard,
+                Options = CascadeMenu.Menu.MenuStyles.Names,
+                Get = () => 0,
+                Set = index => _deferredUi = () => { CascadeMenuBehaviour m = CascadeMenuBehaviour.Instance; if (m != null && index != 0) m.SetMenuStyle(index); },
+                Theme = Theme
+            });
         }
 
         private void OpenPageTitled(string title)

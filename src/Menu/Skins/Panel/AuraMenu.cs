@@ -239,17 +239,22 @@ namespace CascadeMenu.Menu.Skins
             Hit(14f, 16f, 56f, 56f, GoHome, logoHit, new Color(1f, 1f, 1f, 0.07f));
 
             int[] counts = EnabledPerTab();
+            // Squeeze the tab buttons when there are many, so none run off the rail.
+            float step = Mathf.Min(54f, (H - 92f - 12f) / Mathf.Max(1, TabCount));
+            float d = Mathf.Min(46f, step - 6f);
+            float off = (46f - d) * 0.5f;
             for (int i = 0; i < TabCount; i++)
             {
-                float y = 92f + i * 54f;
+                float y = 92f + i * step;
                 bool active = i == Tab;
                 int t = i;
                 Image sq;
-                if (active) sq = Sprite(19f, y, 46f, 46f, Square(46, 14), Color.white);
-                else sq = Box(19f, y, 46f, 46f, new Color(1f, 1f, 1f, 0f), 14);
-                Icon(30f, y + 11f, 24f, TabIcon(i), active ? Color.white : new Color(0.56f, 0.52f, 0.52f));
-                if (!active && counts.Length > i && counts[i] > 0) Sprite(57f, y + 4f, 7f, 7f, CascadeSprites.Circle(), Stops[2]);
-                Hit(19f, y, 46f, 46f, () => SelectTab(t), sq, active ? Color.white : new Color(1f, 1f, 1f, 0.08f));
+                if (active) sq = Sprite(19f + off, y, d, d, Square(46, 14), Color.white);
+                else sq = Box(19f + off, y, d, d, new Color(1f, 1f, 1f, 0f), 14);
+                float icon = Mathf.Min(24f, d - 14f);
+                Icon(19f + off + (d - icon) * 0.5f, y + (d - icon) * 0.5f, icon, TabIcon(i), active ? Color.white : new Color(0.56f, 0.52f, 0.52f));
+                if (!active && counts.Length > i && counts[i] > 0) Sprite(19f + off + d - 8f, y + 4f, 7f, 7f, CascadeSprites.Circle(), Stops[2]);
+                Hit(19f + off, y, d, d, () => SelectTab(t), sq, active ? Color.white : new Color(1f, 1f, 1f, 0.08f));
             }
         }
 
@@ -286,8 +291,11 @@ namespace CascadeMenu.Menu.Skins
                 title = TabName(Tab);
                 subtitle = Tab < SimpleTabs.Tabs.Length ? SimpleTabs.Tabs[Tab].Subtitle : "";
             }
-            Text(tx, 20f, MW - (tx - MX) - 140f, 40f, "<b>" + title + "</b>", 30f, Color.white);
+            Text(tx, 20f, MW - (tx - MX) - 250f, 40f, "<b>" + title + "</b>", 30f, Color.white);
             Text(MX + 26f, 60f, MW - 170f, 22f, subtitle, 14f, new Color(1f, 1f, 1f, 0.72f));
+
+            SquareButton(MX + MW - 26f - 44f - 162f, 24f, CascadeIcon.Search, OpenSearch);
+            SquareButton(MX + MW - 26f - 44f - 108f, 24f, CascadeIcon.Palette, OpenStyles);
 
             SquareButton(MX + MW - 26f - 44f - 54f, 24f, CascadeIcon.Close, () => SetOpen(false), true);
             int st = SettingsTab;

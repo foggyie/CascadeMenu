@@ -72,9 +72,15 @@ namespace CascadeMenu.Menu
             new Tab
             {
                 Name = "Tools", Subtitle = "Tools, performance, debug, account and experiments", Icon = CascadeIcon.Wrench,
-                Pages = new[] { "Tools", "Performance", "GunLib", "Utilities", "Profiler", "Debug Console", "Mothership", "Experimental" },
+                Pages = new[] { "Tools", "Performance", "Utilities", "Profiler", "Debug Console", "Mothership", "Experimental" },
                 Categories = new[] { "Tools", "Desktop", "Performance", "Experimental" },
                 Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" }
+            },
+            new Tab
+            {
+                Name = "Guns", Subtitle = "Every gun mod and GunLib's look and aim", Icon = CascadeIcon.Cursor,
+                Pages = new[] { "Guns", "GunLib" },
+                Categories = new[] { "Guns" }
             },
             new Tab
             {

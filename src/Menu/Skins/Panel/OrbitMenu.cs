@@ -211,7 +211,7 @@ namespace CascadeMenu.Menu.Skins
             if (_settingsMod != null) DrawSettings(); else DrawGrid();
             _right = Part("Right", RX, 0f, RW, CardH, new Vector2(0f, 1f), new Vector3(0f, curve, 0f));
             DrawRight();
-            float dockW = TabCount * TabStep + 24f + ClockW;
+            float dockW = (TabCount + 2) * TabStep + 24f + ClockW;
             _dock = Part("Dock", (W - dockW) * 0.5f, DockY, dockW, DockH, new Vector2(0.5f, 1f), new Vector3(curve * 0.7f, 0f, 0f));
             DrawDock(dockW);
         }
@@ -463,6 +463,16 @@ namespace CascadeMenu.Menu.Skins
                 if (!on && counts.Length > i && counts[i] > 0) S(x + 33f, 80f, 6f, 6f, CascadeSprites.Circle(), Accent);
                 HitL(x + 6f, 14f, 60f, 60f, () => SelectTab(t), c, on ? Color.white : new Color(1f, 1f, 1f, 0.12f));
             }
+            // Search and the style list.
+            float ex = 18f + TabCount * TabStep;
+            Image sc = S(ex + 6f, 14f, 60f, 60f, CascadeSprites.Circle(), new Color(1f, 1f, 1f, 0.08f));
+            I(ex + 23f, 31f, 26f, CascadeIcon.Search, TextMain);
+            HitL(ex + 6f, 14f, 60f, 60f, OpenSearch, sc, new Color(1f, 1f, 1f, 0.2f));
+            ex += TabStep;
+            Image st = S(ex + 6f, 14f, 60f, 60f, CascadeSprites.Circle(), new Color(1f, 1f, 1f, 0.08f));
+            I(ex + 23f, 31f, 26f, CascadeIcon.Palette, TextMain);
+            HitL(ex + 6f, 14f, 60f, 60f, OpenStyles, st, new Color(1f, 1f, 1f, 0.2f));
+
             // Divider and clock.
             float cx = dockW - ClockW;
             B(cx, 22f, 1.5f, DockH - 44f, new Color(1f, 1f, 1f, 0.12f), 0);

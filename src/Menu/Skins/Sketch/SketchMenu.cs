@@ -392,8 +392,12 @@ namespace CascadeMenu.Menu.Skins
             });
             _rows.Add(new Row { Kind = RowKind.Action, Label = "Recenter", Value = "In front of you", Click = Recenter });
             _rows.Add(new Row { Kind = RowKind.Header, Label = "Menu style" });
-            _rows.Add(new Row { Kind = RowKind.Action, Label = "Switch to Flow", Click = () => _menu.SetMenuStyle(5) });
-            _rows.Add(new Row { Kind = RowKind.Action, Label = "Switch to macOS window", Click = () => _menu.SetMenuStyle(0) });
+            for (int si = 0; si < MenuStyles.Names.Length; si++)
+            {
+                int style = si;
+                bool current = style == 6;
+                _rows.Add(new Row { Kind = RowKind.Action, Label = MenuStyles.Names[si], Value = current ? "In use" : "Use", Click = current ? (System.Action)null : () => _menu.SetMenuStyle(style) });
+            }
         }
 
         private int PageCount { get { return Mathf.Max(1, (_rows.Count + RowsPerPage - 1) / RowsPerPage); } }
