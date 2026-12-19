@@ -1334,6 +1334,7 @@ namespace CascadeMenu.Menu
                 "Debug",
                 "Sidebar section the Debug Console tab appears in: Main, Fun, Movement, Visual, Cosmetics, Tools, Debug, System.");
 
+                SteadyAim.Bind(config);
             }
             finally
             {

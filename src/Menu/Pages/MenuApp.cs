@@ -994,8 +994,8 @@ namespace CascadeMenu.Menu
                 .Toggle("Main HUD", "The info box in the top-left of your view (Cascade version, name, FPS, active mods)",
                     () => config.HudEnabled.Value,
                     value => config.HudEnabled.Value = value)
-                .Dropdown("Menu style", "Use ONE menu: Cascade Window, Glass Handheld, Dear ImGui, Wave or Fateful. The menu button closes whatever is open",
-                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template" },
+                .Dropdown("Menu style", "Pick which menu you use. Every style has the same tabs, mods and settings",
+                    MenuStyles.Names,
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index));
 
@@ -1021,6 +1021,20 @@ namespace CascadeMenu.Menu
                             ImGuiMenu.ImGuiBridge.Recenter();
                         });
             }
+
+            // Steady Aim: help for shaky hands, used by every menu style's laser.
+            settings.Section("Steady Aim", "Easier clicking for shaky hands: a steadier laser, buttons that stay lit and no double presses")
+                .Toggle("Shaky hands mode", "Turns everything below up to strong in one go (off: back to the light defaults)",
+                    () => SteadyAim.Smooth >= 2 && SteadyAim.Help == 2 && SteadyAim.Guard == 2,
+                    value => SteadyAim.ShakyHandsPreset(value))
+                .Dropdown("Steady pointer", "Smooths hand shake out of the laser. Fast, deliberate moves still follow quickly",
+                    SteadyAim.SmoothNames, () => SteadyAim.Smooth, index => SteadyAim.Smooth = index)
+                .Toggle("Hold aim while clicking", "Pulling the trigger tips the controller: the laser stays still while you pull, so the click lands where you aimed",
+                    () => SteadyAim.HoldAim, value => SteadyAim.HoldAim = value)
+                .Dropdown("Button help", "The lit button stays lit until you clearly move off it, and a click just outside a button still counts",
+                    SteadyAim.HelpNames, () => SteadyAim.Help, index => SteadyAim.Help = index)
+                .Dropdown("Double press guard", "Ignores a second press right after the first, so a shaky trigger or finger doesn't flip a mod twice",
+                    SteadyAim.GuardNames, () => SteadyAim.Guard, index => SteadyAim.Guard = index);
 
             settings.Section("Safety", "Mod permissions and crash protection")
                 .Toggle("Crash Protection",
@@ -1132,8 +1146,8 @@ namespace CascadeMenu.Menu
 
             // 2. Appearance (Style, Scale, Sliders, RGB Rainbow)
             var appearance = settings.Section("Appearance", "Menu layout, UI scale, big sliders, animations and RGB mode")
-                .Dropdown("Menu style", "Cascade Window, Glass Handheld, Dear ImGui, Wave or Fateful (screen on PC, world panel in VR)",
-                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template" },
+                .Dropdown("Menu style", "Pick which menu you use (screen on PC, world panel in VR). Every style has the same tabs and mods",
+                    MenuStyles.Names,
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index))
                 .TextField("Menu name", "The name shown everywhere instead of Cascade: menus, HUDs, watermark, notifications (empty = Cascade)",
@@ -1148,7 +1162,7 @@ namespace CascadeMenu.Menu
                         config.ModOrder.Value = index;
                         menu.QueueRebuild();
                     })
-                .Toggle("Simple tabs", "Every menu (macOS, Dear ImGui, Handheld, Wave, Fateful) shows the same 11 tabs: Movement, Visual, World, Fun, Client, Room, Enabled, Player, Settings, Mothership and Experimental. Everything else becomes a sub-tab inside them",
+                .Toggle("Simple tabs", "Every menu style shows the same 10 tabs: Movement, Visual, World, Player, Room, Fun, Tools, Guns, Enabled and Settings. Everything else becomes a sub-tab inside them",
                     () => config.SimpleTabs.Value,
                     value =>
                     {
@@ -1606,6 +1620,7 @@ namespace CascadeMenu.Menu
             switch (title)
             {
                 case "Quick":
+                case "Steady Aim":
                 case "Safety":
                     return "Quick";
                 case "General":

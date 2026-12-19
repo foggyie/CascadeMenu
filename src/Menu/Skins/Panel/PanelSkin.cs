@@ -142,6 +142,10 @@ namespace CascadeMenu.Menu.Skins
 
         private readonly List<HitBox> _hits = new List<HitBox>();
         private HitBox _hover;
+        private readonly SteadyAim.Aim _aim = new SteadyAim.Aim();
+        private SteadyAim.Sticky _sticky;
+        private float _lastPress = -10f;
+        private static readonly Func<HitBox, Rect> RectOfHit = h => new Rect(h.X, h.Y, h.Bw, h.Bh);
         private string _signature;
         private float _nextCheck, _lastBuild = -100f;
 
@@ -332,6 +336,7 @@ namespace CascadeMenu.Menu.Skins
                 catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " lines: " + e.Message); }
             }
             lines.RemoveAll(l => l == null || l.Kind == LineKind.Image);
+            UseDropdowns(lines);
             _lineCache[key] = lines;
             return lines;
         }
@@ -489,14 +494,21 @@ namespace CascadeMenu.Menu.Skins
         private bool PointerFrame(bool inside, Vector2 local, bool pressed)
         {
             float tx = local.x + W * 0.5f, ty = H * 0.5f - local.y;
-            HitBox found = inside ? Find(tx, ty) : null;
+            HitBox found = null;
+            if (inside)
+            {
+                // Steady Aim's Button help: sticky hover and a little reach past the edges.
+                int index = SteadyAim.Pick(_hits, RectOfHit, new Vector2(tx, ty), true, 24f, ref _sticky);
+                found = index >= 0 ? _hits[index] : null;
+            }
+            else _sticky.Has = false;
             if (!ReferenceEquals(found, _hover))
             {
                 SetHover(_hover, false);
                 _hover = found;
                 SetHover(_hover, true);
             }
-            if (pressed && found != null && found.Click != null)
+            if (pressed && found != null && found.Click != null && SteadyAim.AllowPress(ref _lastPress))
             {
                 MenuEvents.RaiseClicked();
                 try { found.Click(); } catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " click: " + e.Message); }
@@ -583,14 +595,16 @@ namespace CascadeMenu.Menu.Skins
             if (!_grabbing && !_resizing && PokeFrame(hand, left)) return;
 
             Vector3 raw = hand.position + hand.forward * (0.04f * PlayerScale);
-            float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
-            if (!_hasSmooth) { _origin = raw; _direction = hand.forward; _hasSmooth = true; }
-            _origin = Vector3.Lerp(_origin, raw, k);
-            _direction = Vector3.Slerp(_direction, hand.forward, k).normalized;
-
             ControllerInputPoller poller = ControllerInputPoller.instance;
             float trigger = poller != null ? (left ? poller.leftControllerIndexFloat : poller.rightControllerIndexFloat) : 0f;
-            bool click = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger) || trigger > (_down ? 0.35f : 0.6f);
+            bool bound = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger);
+            // Steady Aim: shake filter + the aim holds still while the trigger is pulled.
+            if (!_hasSmooth) _aim.Reset();
+            _aim.Update(raw, hand.forward, bound ? 1f : trigger, 18f, _grabbing || _resizing);
+            _origin = _aim.Origin;
+            _direction = _aim.Direction;
+            _hasSmooth = true;
+            bool click = bound || trigger > (_down ? 0.35f : 0.6f);
             bool grip = VrInput.Held(left ? VrButton.LeftGrip : VrButton.RightGrip) ||
                         (poller != null && (left ? poller.leftControllerGripFloat : poller.rightControllerGripFloat) > 0.5f);
             bool otherGrip = VrInput.Held(left ? VrButton.RightGrip : VrButton.LeftGrip) ||
@@ -1082,6 +1096,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 CascadePage page = ModRegistry.BuildSettingsPage(Menu, mod);
                 if (page != null) PageLines.Build(page, null, lines);
+                UseDropdowns(lines);
             }
             catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " settings: " + e.Message); }
             lines.RemoveAll(l => l == null || l.Kind == LineKind.Image);

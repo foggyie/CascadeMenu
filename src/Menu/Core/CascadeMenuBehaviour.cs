@@ -2976,6 +2976,7 @@ namespace CascadeMenu.Menu
             if (_desktopPointer && RightClickMenu.Busy) flag = false;
             _hitPoint = vector;
             CascadeInteractable cascadeInteractable = flag ? _window.HitTest(vector) : null;
+            cascadeInteractable = SteadyHover(vector, flag, cascadeInteractable);
             if (cascadeInteractable != _hovered)
             {
                 if (_hovered != null && _hovered.IsAlive)
@@ -3181,7 +3182,8 @@ namespace CascadeMenu.Menu
                 {
                     _window.BlurSearch();
                 }
-                if (cascadeInteractable2 != null && cascadeInteractable2.Enabled && Time.unscaledTime - cascadeInteractable2.LastActivated >= 0.15f)
+                if (cascadeInteractable2 != null && cascadeInteractable2.Enabled && Time.unscaledTime - cascadeInteractable2.LastActivated >= 0.15f &&
+                    SteadyAim.AllowPress(ref _steadyLastPress))
                 {
                     cascadeInteractable2.LastActivated = Time.unscaledTime;
                     _pressed = cascadeInteractable2;
@@ -3328,21 +3330,42 @@ namespace CascadeMenu.Menu
             return flag2;
         }
 
+        // Steady Aim (Settings → Steady Aim): shake filter, hold-aim while clicking,
+        // sticky hover and the double press guard.
+        private readonly SteadyAim.Aim _steadyAim = new SteadyAim.Aim();
+        private float _steadyLastPress = -10f;
+
         private void SmoothPointerRay(ref Vector3 origin, ref Vector3 direction)
         {
+            ControllerInputPoller poller = ControllerInputPoller.instance;
+            float trigger = poller != null ? Mathf.Max(poller.rightControllerIndexFloat, poller.rightControllerPrimaryButton ? 1f : 0f) : 0f;
             if (!_pointerSmoothed)
             {
-                _smoothPointerOrigin = origin;
-                _smoothPointerDirection = direction.normalized;
+                _steadyAim.Reset();
                 _pointerSmoothed = true;
-                return;
             }
-            float rate = _draggingSlider != null ? 28f : 16f;
-            float t = 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime);
-            _smoothPointerOrigin = Vector3.Lerp(_smoothPointerOrigin, origin, t);
-            _smoothPointerDirection = Vector3.Slerp(_smoothPointerDirection, direction.normalized, t).normalized;
+            bool dragging = _draggingSlider != null || _windowDragging;
+            _steadyAim.Update(origin, direction, trigger, _draggingSlider != null ? 28f : 16f, dragging);
+            _smoothPointerOrigin = _steadyAim.Origin;
+            _smoothPointerDirection = _steadyAim.Direction;
             origin = _smoothPointerOrigin;
             direction = _smoothPointerDirection;
+        }
+
+        /// <summary>Keeps the lit control lit while the pointer is still near it (Button help).</summary>
+        private CascadeInteractable SteadyHover(Vector3 point, bool onWindow, CascadeInteractable hit)
+        {
+            float share = SteadyAim.HelpShare;
+            if (!onWindow || share <= 0f || _hovered == null || ReferenceEquals(hit, _hovered)) return hit;
+            if (_draggingSlider != null || !_hovered.IsAlive || !_hovered.Enabled || _hovered.Rect == null) return hit;
+            if (hit != null && hit.LayerRank > _hovered.LayerRank) return hit;
+            // A control inside the lit one (a button on a row) always takes over.
+            if (hit != null && hit.Rect != null && _hovered.Contains(hit.Rect.TransformPoint(hit.Rect.rect.center))) return hit;
+            Vector3 local = _hovered.Rect.InverseTransformPoint(point);
+            Rect r = _hovered.Rect.rect;
+            float pad = SteadyAim.Pad(r, share, 18f);
+            bool near = local.x >= r.xMin - pad && local.x <= r.xMax + pad && local.y >= r.yMin - pad && local.y <= r.yMax + pad;
+            return near ? _hovered : hit;
         }
 
         private Vector3 SmoothMenuHit(Plane plane, Vector3 point)

@@ -97,6 +97,10 @@ namespace CascadeMenu.Menu.Skins
         private readonly List<Row> _rows = new List<Row>();
         private readonly List<Hit> _hits = new List<Hit>();
         private Hit _hover;
+        private readonly SteadyAim.Aim _aim = new SteadyAim.Aim();
+        private SteadyAim.Sticky _sticky;
+        private float _lastPress = -10f;
+        private static readonly Func<Hit, Rect> RectOfHit = h => new Rect(h.X, h.Y, h.Bw, h.Bh);
         private string _signature;
         private float _nextCheck, _lastBuild = -100f;
 
@@ -109,6 +113,8 @@ namespace CascadeMenu.Menu.Skins
         private List<CascadePage> _pages;
         private float _pagesAt = -100f;
         private readonly List<PageLine> _lines = new List<PageLine>();
+        private readonly List<PageLine> _shownLines = new List<PageLine>();
+        private readonly PageLines.OpenChoice _openChoice = new PageLines.OpenChoice();
         private string _linesKey;
 
         // input
@@ -303,7 +309,9 @@ namespace CascadeMenu.Menu.Skins
             }
             string key = _tab + "|" + (_groupName ?? "*") + "|" + page.GetHashCode();
             if (key != _linesKey) { _linesKey = key; _lines.Clear(); PageLines.Build(page, _groupName, _lines); }
-            foreach (PageLine line in _lines) { Row r = ToRow(line); if (r != null) _rows.Add(r); }
+            // Choices with 3+ options open as a list right under them (a real dropdown).
+            PageLines.ExpandChoices(_lines, _shownLines, _openChoice);
+            foreach (PageLine line in _shownLines) { Row r = ToRow(line); if (r != null) _rows.Add(r); }
         }
 
         private void BuildHome()
@@ -639,14 +647,21 @@ namespace CascadeMenu.Menu.Skins
         private bool PointerFrame(bool inside, Vector2 local, bool pressed)
         {
             float tx = local.x + W * 0.5f, ty = H * 0.5f - local.y;
-            Hit found = inside ? Find(tx, ty) : null;
+            Hit found = null;
+            if (inside)
+            {
+                // Steady Aim's Button help: sticky hover and a little reach past the edges.
+                int index = SteadyAim.Pick(_hits, RectOfHit, new Vector2(tx, ty), true, 24f, ref _sticky);
+                found = index >= 0 ? _hits[index] : null;
+            }
+            else _sticky.Has = false;
             if (!ReferenceEquals(found, _hover))
             {
                 if (_hover != null && _hover.Img != null) _hover.Img.color = _hover.Base;
                 _hover = found;
                 if (_hover != null && _hover.Img != null) _hover.Img.color = _hover.Over;
             }
-            if (pressed && found != null && found.Click != null)
+            if (pressed && found != null && found.Click != null && SteadyAim.AllowPress(ref _lastPress))
             {
                 MenuEvents.RaiseClicked();
                 try { found.Click(); } catch (Exception e) { Plugin.Log?.LogWarning("Sketch click: " + e.Message); }
@@ -682,14 +697,16 @@ namespace CascadeMenu.Menu.Skins
             if (hand == null) return;
 
             Vector3 raw = hand.position + hand.forward * (0.04f * PlayerScale);
-            float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
-            if (!_hasSmooth) { _origin = raw; _direction = hand.forward; _hasSmooth = true; }
-            _origin = Vector3.Lerp(_origin, raw, k);
-            _direction = Vector3.Slerp(_direction, hand.forward, k).normalized;
-
             ControllerInputPoller poller = ControllerInputPoller.instance;
             float trigger = poller != null ? (left ? poller.leftControllerIndexFloat : poller.rightControllerIndexFloat) : 0f;
-            bool click = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger) || trigger > (_down ? 0.35f : 0.6f);
+            bool bound = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger);
+            // Steady Aim: shake filter + the aim holds still while the trigger is pulled.
+            if (!_hasSmooth) _aim.Reset();
+            _aim.Update(raw, hand.forward, bound ? 1f : trigger, 18f, _grabbing || _resizing);
+            _origin = _aim.Origin;
+            _direction = _aim.Direction;
+            _hasSmooth = true;
+            bool click = bound || trigger > (_down ? 0.35f : 0.6f);
             bool grip = VrInput.Held(left ? VrButton.LeftGrip : VrButton.RightGrip) ||
                         (poller != null && (left ? poller.leftControllerGripFloat : poller.rightControllerGripFloat) > 0.5f);
             bool otherGrip = VrInput.Held(left ? VrButton.RightGrip : VrButton.LeftGrip) ||

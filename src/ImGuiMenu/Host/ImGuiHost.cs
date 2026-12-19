@@ -103,6 +103,10 @@ namespace CascadeMenu.ImGuiMenu
         private Vector3 _grabPosition;
         private Quaternion _grabRotation;
         private bool _wasPressed;
+        // Steady Aim: shake filter and the double press guard.
+        private readonly SteadyAim.Aim _steadyAim = new SteadyAim.Aim();
+        private float _steadyLastPress = -10f;
+        private bool _guardBlock;
         private bool _pressLocked;
 
         // VR scrolling: drag with the trigger (1:1 + fling) and the stick, in panel pixels.
@@ -1020,17 +1024,17 @@ namespace CascadeMenu.ImGuiMenu
                 Vector3 rawOrigin = hand.position + hand.forward * (0.04f * PlayerScale);
                 Vector3 rawDirection = hand.forward;
 
-                // Smoothing takes out hand shake and makes the beam glide. Lower
-                // constant = smoother (a little more follow-through); 25 was raw-ish.
-                float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
+                // Smoothing takes out hand shake and makes the beam glide (Steady Aim's
+                // filter; Off = the old fixed rate). The press already aims where the
+                // beam was just before the pull, so Steady Aim's hold-aim stays off here.
                 if (!_hasSmooth)
                 {
-                    _smoothOrigin = rawOrigin;
-                    _smoothDirection = rawDirection;
+                    _steadyAim.Reset();
                     _hasSmooth = true;
                 }
-                _smoothOrigin = Vector3.Lerp(_smoothOrigin, rawOrigin, k);
-                _smoothDirection = Vector3.Slerp(_smoothDirection, rawDirection, k).normalized;
+                _steadyAim.Update(rawOrigin, rawDirection, 0f, 14f, true);
+                _smoothOrigin = _steadyAim.Origin;
+                _smoothDirection = _steadyAim.Direction;
                 origin = _smoothOrigin;
                 direction = _smoothDirection;
 
@@ -1145,6 +1149,10 @@ namespace CascadeMenu.ImGuiMenu
             }
 
             bool pressed = hit && click && !_grabbing;
+            // Double press guard: a press right after the last one is ignored until let go.
+            if (!click) _guardBlock = false;
+            else if (pressed && !_wasPressed && !_guardBlock && !SteadyAim.AllowPress(ref _steadyLastPress)) _guardBlock = true;
+            if (_guardBlock) pressed = false;
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
             _pendingScroll = 0f;
             float now = Time.unscaledTime;

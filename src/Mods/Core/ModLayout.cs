@@ -96,13 +96,14 @@ namespace CascadeMenu.Mods.Core
             // ---- Player -------------------------------------------------------
             Put("Player", "You", null, "CosmeticSpoofMod", "GhostMod", "InvisibleMod", "NameChangerMod", "StatSpooferMod", "CustomPropertyMod");
             Put("Player", "Teleport", null,
-                "TeleportGunEnhanced", "TeleportToPositionMod", "SavedSpotsMod", "TeleportToNearestMod", "TeleportToRandomMod", "TeleportCycleMod", "FollowPlayerMod");
-            Put("Player", "Tag", null, "TagGunMod");
+                "TeleportToPositionMod", "SavedSpotsMod", "TeleportToNearestMod", "TeleportToRandomMod", "TeleportCycleMod", "FollowPlayerMod");
             Put("Player", "Tag", null, "TagAllMod");
             Put("Player", "Rig", null, "SmoothRigMod", "SnappyRigMod");
             Put("Player", "Room", null, "CreateRoomMod", "JoinRoomByCodeMod", "RoomSizeMod");
             Put("Player", "Voice", null, "MuteHandTapsMod", "TextToSpeechMod", "TextToSpeechStopMod");
-            Put("Player", "Safety", null, "AntiCrashMod", "AntiVoiceCrashMod", "TagGuardMod");
+            // Every safety switch in one place (they used to be split across Player and Game).
+            Put("Player", "Safety", null, "AntiCrashMod", "AntiVoiceCrashMod", "TagGuardMod",
+                "LocalRigGuardMod", "SafeQuitBoxMod", "CatchAssistMod");
 
             // ---- Overlays -----------------------------------------------------
             Put("Overlays", "Motion", null,
@@ -123,7 +124,7 @@ namespace CascadeMenu.Mods.Core
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
             // ---- Tools --------------------------------------------------------
-            Put("Tools", "Build", null, "Construction", "BundleSpawnerMod", "GunLibMod", "ButtonClickerGunMod");
+            Put("Tools", "Build", null, "Construction", "BundleSpawnerMod");
             Put("Tools", "Inspect", null,
                 "RulerMod", "LookDistanceMod", "ObjectInfoMod", "ObjectTogglerMod", "RestoreDisabledObjectsMod", "BeaconMod");
             Put("Tools", "Copy", null, "RoomCodeCopyMod", "PlayerListCopyMod", "LocalIdCopyMod", "PositionCopyMod", "RoomPropsCopyMod");
@@ -135,11 +136,10 @@ namespace CascadeMenu.Mods.Core
             Put("Game", "Size", null,
                 "NativeSizeLockMod", "SizeChangerMaxMod", "SizeChangerMinMod", "ForcePlayerSizeMod", "SizeChangerInfoOverlay",
                 "SizeChangerTeleportMod", "SizeChangerListMod");
-            Put("Game", "Safety", null, "LocalRigGuardMod", "SafeQuitBoxMod", "CatchAssistMod");
             Put("Game", "Gadgets", null, "ItemSpawnerMod", "InstantPlatformGadgetMod", "NetworkTriggersMod");
             Put("Game", "Built-in", null, "FreezeMovementMod", "SwimAnywhereMod", "TagReachMod", "SitOutMod", "SkipCutscenesMod");
-            Put("Game", "Shared Blocks", null, "BlockGunMod", "SharedBlocksReturnMod");
-            Put("Game", "Master", null, "MasterTagTargetGunMod", "MasterHitTargetsMod", "MasterRoomAccessMod", "MasterTagAllMod", "MasterUntagAllMod", "MasterRestartRoundMod", "MasterSwitchModeMod", "MasterTagCooldownMod");
+            Put("Game", "Shared Blocks", null, "SharedBlocksReturnMod");
+            Put("Game", "Master", null, "MasterHitTargetsMod", "MasterRoomAccessMod", "MasterTagAllMod", "MasterUntagAllMod", "MasterRestartRoundMod", "MasterSwitchModeMod", "MasterTagCooldownMod");
 
             // ---- Performance (its own sub-tab of Client) ----------------------
             Put("Performance", "Graphics", null,
@@ -154,8 +154,10 @@ namespace CascadeMenu.Mods.Core
                 "PCButtonClicker", "WindowsOverlayMod", "WindowUnlockerMod");
 
             // ---- Guns (their own tab) ------------------------------------------
-            Put("Guns", "Guns", null,
-                "GunLibMod", "TagGunMod", "TeleportGunEnhanced", "ButtonClickerGunMod", "BlockGunMod", "MasterTagTargetGunMod");
+            // One list per job, so the Guns tab reads organized too.
+            Put("Guns", "Gun Settings", null, "GunLibMod");
+            Put("Guns", "Player Guns", null, "TagGunMod", "TeleportGunEnhanced", "MasterTagTargetGunMod");
+            Put("Guns", "World Guns", null, "ButtonClickerGunMod", "BlockGunMod");
 
             // ---- Experimental ---------------------------------------------------
             Put("Experimental", "Fly Brain", null, "FlyBrainMod");

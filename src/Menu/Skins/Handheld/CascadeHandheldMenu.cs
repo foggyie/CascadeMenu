@@ -84,6 +84,7 @@ namespace CascadeMenu.UI
         private Sprite _auraSprite;
 
         private float _pokeCooldown;
+        private bool _pokeHeld;   // a press happened: lift the finger off before the next one (shaky hands)
         private bool _prevWristTouch;
         private bool _prevMouseDown;
         private float _nextStateRefresh;
@@ -292,12 +293,16 @@ namespace CascadeMenu.UI
                     Vector3 local = _cardRect.InverseTransformPoint(tipPos);
                     // Within ~3.2cm of the glass surface (converted to canvas units)
                     float zThreshold = 0.032f * rigScale / Mathf.Max(0.0001f, _rootObj.transform.lossyScale.z);
-                    if (Mathf.Abs(local.z) <= zThreshold && Time.unscaledTime >= _pokeCooldown)
+                    // Steady Aim: one press per touch. The finger has to come back off
+                    // the glass (a bit past the touch distance) before it can press again.
+                    if (_pokeHeld && Mathf.Abs(local.z) > zThreshold * 1.6f) _pokeHeld = false;
+                    if (!_pokeHeld && Mathf.Abs(local.z) <= zThreshold && Time.unscaledTime >= _pokeCooldown)
                     {
                         Vector2 local2D = new Vector2(local.x, local.y);
                         if (TryHitLocalPoint(local2D))
                         {
-                            _pokeCooldown = Time.unscaledTime + 0.26f;
+                            _pokeHeld = true;
+                            _pokeCooldown = Time.unscaledTime + Mathf.Max(0.26f, SteadyAim.GuardSeconds);
                             try
                             {
                                 GorillaTagger.Instance.StartVibration(!useRight, 0.25f, 0.04f);

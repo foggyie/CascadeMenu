@@ -258,6 +258,8 @@ namespace CascadeMenu.Menu.Skins
         private List<CascadePage> _pages;
         private float _pagesAt = -100f;
         private readonly List<PageLine> _lines = new List<PageLine>();         // the open tab
+        private readonly List<PageLine> _shownLines = new List<PageLine>();    // _lines with the open dropdown's options
+        private readonly PageLines.OpenChoice _openChoice = new PageLines.OpenChoice();
         private readonly List<PageLine> _searchLines = new List<PageLine>();   // search results (kept apart)
         private readonly Dictionary<string, Queue<SliderInfo>> _richSlider = new Dictionary<string, Queue<SliderInfo>>();
         private readonly Dictionary<string, Queue<ChoiceInfo>> _richChoice = new Dictionary<string, Queue<ChoiceInfo>>();
@@ -267,6 +269,9 @@ namespace CascadeMenu.Menu.Skins
         private bool _dirty = true;
         private float _nextCheck;
         private Hit _hover;
+        private readonly SteadyAim.Aim _aim = new SteadyAim.Aim();
+        private SteadyAim.Sticky _sticky, _sideSticky;
+        private float _lastPress = -10f;
         private RawImage _rigImage;
         private Image _rigBg, _rigEdge;
         private RectTransform _rigRect;
@@ -702,14 +707,16 @@ namespace CascadeMenu.Menu.Skins
             if (hand == null) return;
 
             Vector3 raw = hand.position + hand.forward * (0.04f * PlayerScale);
-            float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
-            if (!_hasSmooth) { _origin = raw; _direction = hand.forward; _hasSmooth = true; }
-            _origin = Vector3.Lerp(_origin, raw, k);
-            _direction = Vector3.Slerp(_direction, hand.forward, k).normalized;
-
             ControllerInputPoller poller = ControllerInputPoller.instance;
             float trigger = poller != null ? (left ? poller.leftControllerIndexFloat : poller.rightControllerIndexFloat) : 0f;
-            bool click = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger) || trigger > (_down ? 0.35f : 0.6f);
+            bool bound = VrInput.Held(left ? VrButton.LeftTrigger : VrButton.RightTrigger);
+            // Steady Aim: shake filter + the aim holds still while the trigger is pulled.
+            if (!_hasSmooth) _aim.Reset();
+            _aim.Update(raw, hand.forward, bound ? 1f : trigger, 18f, _grabbing || _resizing || _scrubHit != null);
+            _origin = _aim.Origin;
+            _direction = _aim.Direction;
+            _hasSmooth = true;
+            bool click = bound || trigger > (_down ? 0.35f : 0.6f);
             bool grip = VrInput.Held(left ? VrButton.LeftGrip : VrButton.RightGrip) ||
                         (poller != null && (left ? poller.leftControllerGripFloat : poller.rightControllerGripFloat) > 0.5f);
             bool otherGrip = VrInput.Held(left ? VrButton.RightGrip : VrButton.LeftGrip) ||
@@ -1161,7 +1168,9 @@ namespace CascadeMenu.Menu.Skins
                 }
             }
 
-            Hit found = inside ? Find(_hits, tx, ty) ?? Find(_sideHits, tx, ty) : null;
+            Hit found = null;
+            if (inside) found = Steady(_hits, tx, ty, ref _sticky) ?? Steady(_sideHits, tx, ty, ref _sideSticky);
+            else { _sticky.Has = false; _sideSticky.Has = false; }
             if (!ReferenceEquals(found, _hover))
             {
                 if (_hover != null && _hover.Highlight != null) _hover.Highlight.color = _hover.Base;
@@ -1174,7 +1183,7 @@ namespace CascadeMenu.Menu.Skins
                 Scrub(found, tx);
                 return true;   // haptic on the grab only
             }
-            if (pressed && found != null && found.Click != null)
+            if (pressed && found != null && found.Click != null && SteadyAim.AllowPress(ref _lastPress))
             {
                 MenuEvents.RaiseClicked();
                 try { found.Click(); } catch (Exception e) { Plugin.Log?.LogWarning("Flow click: " + e.Message); }
@@ -1190,6 +1199,37 @@ namespace CascadeMenu.Menu.Skins
             try { hit.Scrub(Mathf.Clamp01(frac)); }
             catch (Exception e) { Plugin.Log?.LogWarning("Flow slider: " + e.Message); }
             _dirty = true;
+        }
+
+        private Func<Hit, Rect> _rectOf;
+
+        /// <summary>A hit's rectangle on the panel right now (after scrolling).</summary>
+        private Rect HitRect(Hit h)
+        {
+            float hy = h.Y;
+            if (h.Layer == 1) hy -= _scroll;
+            else if (h.Layer == 2) hy -= _sideScroll;
+            return new Rect(h.X, hy, h.Bw, h.Bh);
+        }
+
+        /// <summary>False where the hit's viewport clips it away.</summary>
+        private bool Visible(Hit h, float x, float y)
+        {
+            if (h.Layer == 1) return !(y < HeaderH || InSide(x));
+            if (h.Layer == 2) return !(y < HeaderH || !InSide(x));
+            return true;
+        }
+
+        /// <summary>Find with Steady Aim's Button help (sticky hover, a little reach past the edges).</summary>
+        private Hit Steady(List<Hit> hits, float x, float y, ref SteadyAim.Sticky sticky)
+        {
+            if (_rectOf == null) _rectOf = HitRect;
+            int i = SteadyAim.Pick(hits, _rectOf, new Vector2(x, y), false, 20f, ref sticky);
+            if (i < 0) return null;
+            Hit h = hits[i];
+            if (Visible(h, x, y)) return h;
+            sticky.Has = false;
+            return Find(hits, x, y);
         }
 
         private Hit Find(List<Hit> hits, float x, float y)
@@ -1415,7 +1455,10 @@ namespace CascadeMenu.Menu.Skins
             string key = _tab + "|" + (group ?? "*") + "|" + page.GetHashCode();
             if (key != _linesKey) { _linesKey = key; _lines.Clear(); PageLines.Build(page, group, _lines); }
             BuildRich(page, group);
-            foreach (PageLine line in _lines)
+            // 2-6 options draw as a segmented bar; longer choices open as a list
+            // right under the row (a real dropdown) instead of stepping with - / +.
+            PageLines.ExpandChoices(_lines, _shownLines, _openChoice, 7);
+            foreach (PageLine line in _shownLines)
             {
                 if (line.Kind == LineKind.Image) { if (_image == null) { _image = line.Image; } continue; }
                 Entry e = ToEntry(line);

@@ -22,6 +22,9 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "Steady Aim for shaky hands (Settings → Steady Aim): steadier laser, aim holds still while you pull the trigger, buttons stay lit until you clearly move off them, double press guard, one-switch Shaky hands mode",
+            "Real dropdowns: Menu style and other choices open as one big list you tap once instead of stepping with < >",
+            "Tidier tabs: sub-tabs no longer repeat their tab's name (Visual › ESP & Looks / HUDs, Player › You, Fun › Toys, Tools › Build & Inspect, Guns › All Guns / Gun Look & Aim); all safety switches together; Guns split into player and world guns",
             "Search and a Menu style list in every style: find any mod from anywhere, switch looks in one click (Ctrl+F or / on PC, on-screen keys in VR)",
             "New Guns tab: every gun mod and GunLib's settings in one place",
             "Flow: gear button on mods with settings opens them inside Flow; right-click adds Search and Menu style",

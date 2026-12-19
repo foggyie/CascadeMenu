@@ -7,9 +7,9 @@ namespace CascadeMenu.Menu
 {
     /// <summary>
     /// Simple tabs (Settings → Appearance → Simple tabs, on by default): every
-    /// menu style shows the same nine main tabs — Movement, Visual, World,
-    /// Player, Room, Fun, Tools, Enabled, Settings — and the old pages become
-    /// sub-tabs inside them (Mothership and Experimental live under Tools).
+    /// menu style shows the same ten main tabs — Movement, Visual, World,
+    /// Player, Room, Fun, Tools, Guns, Enabled, Settings — and the old pages
+    /// become sub-tabs inside them (Mothership and Experimental live under Tools).
     /// The old pages stay in the list (hidden) so links to them keep working.
     /// </summary>
     internal static class SimpleTabs
@@ -27,6 +27,12 @@ namespace CascadeMenu.Menu
             public bool Keep;
             /// <summary>Pairs of (old page title, sub-tab name): pages that share one sub-tab.</summary>
             public string[] Join;
+            /// <summary>
+            /// Pairs of (old page title, sub-tab name): the sub-tab a page becomes,
+            /// renamed so it never repeats the tab's own name ("Visual › Visual").
+            /// Sections that name their own sub-tab keep it.
+            /// </summary>
+            public string[] Rename;
         }
 
         internal static readonly Tab[] Tabs =
@@ -41,7 +47,8 @@ namespace CascadeMenu.Menu
             {
                 Name = "Visual", Subtitle = "ESP, camera, filters and overlays", Icon = CascadeIcon.Eye,
                 Pages = new[] { "Visual", "Overlays" },
-                Categories = new[] { "Visual", "Overlays" }
+                Categories = new[] { "Visual", "Overlays" },
+                Rename = new[] { "Visual", "ESP & Looks", "Overlays", "HUDs" }
             },
             new Tab
             {
@@ -54,7 +61,8 @@ namespace CascadeMenu.Menu
             {
                 Name = "Player", Subtitle = "You, your game and your cosmetics", Icon = CascadeIcon.Gamepad,
                 Pages = new[] { "Player", "Game", "Cosmetics", "Shop", "New Cosmetics" },
-                Categories = new[] { "Player", "Game" }
+                Categories = new[] { "Player", "Game" },
+                Rename = new[] { "Player", "You" }
             },
             new Tab
             {
@@ -67,20 +75,23 @@ namespace CascadeMenu.Menu
             {
                 Name = "Fun", Subtitle = "Toys, games and props", Icon = CascadeIcon.Sparkle,
                 Pages = new[] { "Fun", "Snake", "PropForge" },
-                Categories = new[] { "Fun", "Snake" }
+                Categories = new[] { "Fun", "Snake" },
+                Rename = new[] { "Fun", "Toys" }
             },
             new Tab
             {
                 Name = "Tools", Subtitle = "Tools, performance, debug, account and experiments", Icon = CascadeIcon.Wrench,
                 Pages = new[] { "Tools", "Performance", "Utilities", "Profiler", "Debug Console", "Mothership", "Experimental" },
                 Categories = new[] { "Tools", "Desktop", "Performance", "Experimental" },
-                Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" }
+                Join = new[] { "Utilities", "Debug", "Profiler", "Debug", "Debug Console", "Debug" },
+                Rename = new[] { "Tools", "Build & Inspect" }
             },
             new Tab
             {
                 Name = "Guns", Subtitle = "Every gun mod and GunLib's look and aim", Icon = CascadeIcon.Cursor,
                 Pages = new[] { "Guns", "GunLib" },
-                Categories = new[] { "Guns" }
+                Categories = new[] { "Guns" },
+                Rename = new[] { "Guns", "All Guns", "GunLib", "Gun Look & Aim" }
             },
             new Tab
             {
@@ -222,7 +233,7 @@ namespace CascadeMenu.Menu
                     // Pages joined into one sub-tab (Join) share it.
                     string joined = JoinedTab(tab, source.Title);
                     if (joined != null) copy.Tab = joined;
-                    else copy.Tab = many && string.IsNullOrEmpty(section.Tab) ? source.Title : section.Tab;
+                    else copy.Tab = many && string.IsNullOrEmpty(section.Tab) ? Pair(tab.Rename, source.Title) ?? source.Title : section.Tab;
                     page.Sections.Add(copy);
                 }
             }
@@ -232,10 +243,16 @@ namespace CascadeMenu.Menu
 
         private static string JoinedTab(Tab tab, string pageTitle)
         {
-            if (tab.Join == null) return null;
-            for (int i = 0; i + 1 < tab.Join.Length; i += 2)
+            return Pair(tab.Join, pageTitle);
+        }
+
+        /// <summary>The value paired with <paramref name="key"/> in a (key, value, key, value...) list, or null.</summary>
+        private static string Pair(string[] pairs, string key)
+        {
+            if (pairs == null) return null;
+            for (int i = 0; i + 1 < pairs.Length; i += 2)
             {
-                if (string.Equals(tab.Join[i], pageTitle, StringComparison.OrdinalIgnoreCase)) return tab.Join[i + 1];
+                if (string.Equals(pairs[i], key, StringComparison.OrdinalIgnoreCase)) return pairs[i + 1];
             }
             return null;
         }

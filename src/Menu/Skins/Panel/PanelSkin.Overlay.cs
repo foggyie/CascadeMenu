@@ -19,13 +19,20 @@ namespace CascadeMenu.Menu.Skins
     /// </summary>
     internal abstract partial class PanelSkin
     {
-        private enum Pop { None, Search, Styles }
+        private enum Pop { None, Search, Choice }
 
         private Pop _pop;
         private string _query = string.Empty;
         private int _resultPage;
         private readonly List<PageLine> _results = new List<PageLine>();
         private string _resultsKey;
+
+        // The open dropdown list (menu style, or any choice setting).
+        private string _choiceTitle;
+        private string[] _choiceOptions, _choiceBlurbs;
+        private Func<int> _choiceGet;
+        private Action<int> _choiceSet;
+        private int _choicePage = -1;
 
         private ConfigEntry<bool> _handEntry, _pokeEntry;
         private bool _pokeDown;
@@ -54,14 +61,44 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>Opens the list of menu styles.</summary>
         protected void OpenStyles()
         {
-            _pop = Pop.Styles;
+            OpenChoice("Menu style", MenuStyles.Names, () => StyleId,
+                i => { if (i != StyleId) Menu.SetMenuStyle(i); }, MenuStyles.Blurbs);
+        }
+
+        /// <summary>
+        /// A real dropdown: every option in one big list, the current one lit.
+        /// Clicking one picks it and closes the list.
+        /// </summary>
+        protected void OpenChoice(string title, string[] options, Func<int> get, Action<int> set, string[] blurbs = null)
+        {
+            if (options == null || options.Length == 0 || set == null) return;
+            _choiceTitle = PageLines.Clean(title);
+            _choiceOptions = options;
+            _choiceBlurbs = blurbs != null && blurbs.Length >= options.Length ? blurbs : null;
+            _choiceGet = get;
+            _choiceSet = set;
+            _choicePage = -1;   // opens on the page with the current option
+            _pop = Pop.Choice;
             Dirty = true;
+        }
+
+        /// <summary>Turns choice lines with 3+ options into dropdowns (a click opens the list).</summary>
+        protected void UseDropdowns(List<PageLine> lines)
+        {
+            if (lines == null) return;
+            foreach (PageLine l in lines)
+            {
+                if (l == null || l.Options == null || l.Options.Length < 3 || l.Choose == null) continue;
+                PageLine line = l;
+                line.Click = () => OpenChoice(line.Label, line.Options, line.Selected, line.Choose);
+            }
         }
 
         /// <summary>Wheel / stick: pages the search results while it's open, else the skin scrolls.</summary>
         private void RoutedScroll(float x, float y, int dir)
         {
             if (_pop == Pop.Search) { _resultPage += dir; Dirty = true; return; }
+            if (_pop == Pop.Choice) { _choicePage = Mathf.Max(0, _choicePage) + dir; Dirty = true; return; }
             if (_pop != Pop.None) return;
             OnScroll(x, y, dir);
         }
@@ -142,7 +179,7 @@ namespace CascadeMenu.Menu.Skins
                 if (MenuSearch.ReadKeyboard(ref _query)) { _resultPage = 0; Dirty = true; }
                 return true;
             }
-            if (_pop == Pop.Styles && keyboard.escapeKey.wasPressedThisFrame) { ClosePop(); return true; }
+            if (_pop == Pop.Choice && keyboard.escapeKey.wasPressedThisFrame) { ClosePop(); return true; }
             bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             if ((ctrl && keyboard.fKey.wasPressedThisFrame) || keyboard.slashKey.wasPressedThisFrame)
             {
@@ -155,6 +192,13 @@ namespace CascadeMenu.Menu.Skins
         private void AppendPopupSignature(StringBuilder sb)
         {
             sb.Append("|P").Append((int)_pop).Append(InRoom ? 'R' : '-');
+            if (_pop == Pop.Choice)
+            {
+                int cur = -1;
+                try { cur = _choiceGet != null ? _choiceGet() : -1; } catch { }
+                sb.Append('|').Append(_choiceTitle).Append('|').Append(_choicePage).Append('|').Append(cur);
+                return;
+            }
             if (_pop != Pop.Search) return;
             sb.Append('|').Append(_query).Append('|').Append(_resultPage);
             foreach (PageLine l in _results) sb.Append('|').Append(l.ValueText).Append(l.On ? '1' : '0');
@@ -179,35 +223,72 @@ namespace CascadeMenu.Menu.Skins
             Hit(cx, cy, cw, ch, null);   // the card itself swallows clicks
 
             const float pad = 14f;
-            string title = _pop == Pop.Search ? "Search" : "Menu style";
+            string title = _pop == Pop.Search ? "Search" : _choiceTitle ?? "Choose";
             Text(cx + pad, cy + 6f, cw - 80f, 40f, "<b>" + title + "</b>", 22f, Color.white);
             Image closeBg = Box(cx + cw - 46f, cy + 8f, 34f, 34f, new Color(1f, 1f, 1f, 0.07f), 8);
             Icon(cx + cw - 38f, cy + 16f, 18f, CascadeIcon.Close, Color.white);
             Hit(cx + cw - 46f, cy + 8f, 34f, 34f, ClosePop, closeBg, new Color(0.9f, 0.25f, 0.3f, 0.85f));
 
             if (_pop == Pop.Search) DrawSearch(cx, cy + 50f, cw, ch - 50f, pad, accent);
-            else DrawStyles(cx, cy + 50f, cw, ch - 50f, pad, accent);
+            else DrawChoice(cx, cy + 50f, cw, ch - 50f, pad, accent);
         }
 
-        private void DrawStyles(float x, float y, float w, float h, float pad, Color accent)
+        private void DrawChoice(float x, float y, float w, float h, float pad, Color accent)
         {
-            string[] names = MenuStyles.Names;
-            int cols = w >= 480f ? 2 : 1;
-            float gap = 8f;
-            float bw = (w - pad * 2f - gap * (cols - 1)) / cols;
-            int rows = Mathf.CeilToInt(names.Length / (float)cols);
-            float bh = Mathf.Clamp((h - pad - gap * rows) / rows, 34f, 58f);
-            for (int i = 0; i < names.Length; i++)
+            string[] names = _choiceOptions ?? new string[0];
+            int n = names.Length;
+            int cur = -1;
+            try { cur = _choiceGet != null ? _choiceGet() : -1; } catch { }
+            bool blurbs = _choiceBlurbs != null;
+            Color dim = new Color(1f, 1f, 1f, 0.55f);
+
+            // Big rows (easy to hit); pages when they don't all fit.
+            const float gap = 6f, pagerH = 48f;
+            float rowH = blurbs ? 58f : 48f;
+            float listH = h - pad;
+            int per = Mathf.Max(1, (int)((listH + gap) / (rowH + gap)));
+            bool paged = n > per;
+            if (paged) per = Mathf.Max(1, (int)((listH - pagerH - 8f + gap) / (rowH + gap)));
+            int pages = Mathf.Max(1, (n + per - 1) / per);
+            if (_choicePage < 0) _choicePage = cur >= 0 ? cur / per : 0;
+            _choicePage = Mathf.Clamp(_choicePage, 0, pages - 1);
+
+            float bx = x + pad, bw = w - pad * 2f;
+            Action<int> set = _choiceSet;
+            for (int j = 0; j < per; j++)
             {
-                int style = i;
-                float bx = x + pad + (i % cols) * (bw + gap);
-                float by = y + (i / cols) * (bh + gap);
-                bool current = i == StyleId;
-                Image bg = Box(bx, by, bw, bh, current ? new Color(accent.r, accent.g, accent.b, 0.35f) : new Color(1f, 1f, 1f, 0.06f), 10);
-                Text(bx + 12f, by + 2f, bw - 24f, bh * 0.55f, "<b>" + names[i] + "</b>" + (current ? "  <color=#9fe8b0>(in use)</color>" : ""), 16f, Color.white, TextAlignmentOptions.BottomLeft);
-                Text(bx + 12f, by + bh * 0.55f, bw - 24f, bh * 0.42f, MenuStyles.Blurbs[i], 12f, new Color(1f, 1f, 1f, 0.55f), TextAlignmentOptions.TopLeft);
-                Hit(bx, by, bw, bh, () => { ClosePop(); if (style != StyleId) Menu.SetMenuStyle(style); }, bg,
-                    current ? new Color(accent.r, accent.g, accent.b, 0.45f) : new Color(1f, 1f, 1f, 0.13f));
+                int i = _choicePage * per + j;
+                if (i >= n) break;
+                float by = y + j * (rowH + gap);
+                bool current = i == cur;
+                Image bg = Box(bx, by, bw, rowH, current ? new Color(accent.r, accent.g, accent.b, 0.35f) : new Color(1f, 1f, 1f, 0.06f), 10);
+                string name = "<b>" + PageLines.Clean(names[i]) + "</b>" + (current ? "  <color=#9fe8b0>(selected)</color>" : "");
+                if (blurbs)
+                {
+                    Text(bx + 14f, by + 2f, bw - 28f, rowH * 0.55f, name, 17f, Color.white, TextAlignmentOptions.BottomLeft);
+                    Text(bx + 14f, by + rowH * 0.55f, bw - 28f, rowH * 0.42f, _choiceBlurbs[i], 12f, dim, TextAlignmentOptions.TopLeft);
+                }
+                else Text(bx + 14f, by, bw - 28f, rowH, name, 17f, Color.white);
+                int pick = i;
+                Hit(bx, by, bw, rowH, () =>
+                    {
+                        ClosePop();
+                        try { set?.Invoke(pick); } catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " choice: " + e.Message); }
+                        _lineCache.Clear();
+                    }, bg,
+                    current ? new Color(accent.r, accent.g, accent.b, 0.45f) : new Color(1f, 1f, 1f, 0.14f));
+            }
+
+            if (paged)
+            {
+                float py = y + h - pad - pagerH;
+                Image prev = Box(bx, py, 140f, pagerH, new Color(1f, 1f, 1f, 0.08f), 10);
+                Text(bx, py, 140f, pagerH, "‹ Prev", 16f, Color.white, TextAlignmentOptions.Center);
+                Hit(bx, py, 140f, pagerH, () => { _choicePage = (_choicePage - 1 + pages) % pages; Dirty = true; }, prev, new Color(1f, 1f, 1f, 0.16f));
+                Text(bx + 150f, py, bw - 300f, pagerH, (_choicePage + 1) + " / " + pages, 15f, dim, TextAlignmentOptions.Center);
+                Image next = Box(bx + bw - 140f, py, 140f, pagerH, new Color(1f, 1f, 1f, 0.08f), 10);
+                Text(bx + bw - 140f, py, 140f, pagerH, "Next ›", 16f, Color.white, TextAlignmentOptions.Center);
+                Hit(bx + bw - 140f, py, 140f, pagerH, () => { _choicePage = (_choicePage + 1) % pages; Dirty = true; }, next, new Color(1f, 1f, 1f, 0.16f));
             }
         }
 
@@ -403,7 +484,8 @@ namespace CascadeMenu.Menu.Skins
             bool inside = Mathf.Abs(l.x) <= W * 0.5f && Mathf.Abs(l.y) <= H * 0.5f;
             float s = PlayerScale;
             if (!inside || depth > 0.1f * s) { _pokeDown = false; return false; }
-            bool touching = depth < 0.025f * s;
+            // Lift a little further than the touch distance before the next press (shaky fingers).
+            bool touching = depth < (_pokeDown ? 0.045f : 0.025f) * s;
             bool pressed = touching && !_pokeDown;
             _pokeDown = touching;
             var local = new Vector2(l.x, l.y);

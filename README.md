@@ -89,7 +89,7 @@ All of these are in **Settings → Dear ImGui**.
 | **Player** | Your gorilla, game modes, size, gadgets, item spawners, cosmetics and shop |
 | **Room** | The player list: platform, FPS, ping, mute, report, teleport and follow |
 | **Fun** | Trails, particles, props, Construction, Snake, Custom Board, music player |
-| **Guns** | Every gun mod in one place, plus GunLib's look and aim settings |
+| **Guns** | Every gun mod in one place (player guns, world guns), plus GunLib's look and aim settings |
 | **Tools** | Utilities, performance, debug (Error Log, console, profiler), Mothership and experiments |
 | **Enabled** | Every mod that is on right now |
 | **Settings** | Appearance, themes, notifications, controls, background, safety and per-style options |
@@ -114,6 +114,8 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Menu style list in every style**, so switching looks is one click from anywhere.
 - **Mod settings buttons:** a small gear on mods that have settings (Flow, search results) opens them right there.
 - **Hold in hand / Touch to press** for Click GUI, Aura, Orbit and Template: the menu rides your off hand and you can poke buttons with a finger.
+- **Steady Aim (for shaky hands)** in every style except Wave and Fateful: a steadier laser that still follows real moves, the aim holds still while you pull the trigger, buttons stay lit until you clearly move off them, clicks just outside a button still count, and a guard against double presses. One switch: Settings → Steady Aim → **Shaky hands mode**.
+- **Real dropdowns:** choices like Menu style open as one big list you tap once (Click GUI, Aura, Orbit, Template, Sketch, and Flow for long lists) instead of stepping through with ‹ ›.
 - **Right-click menu on PC** in almost every style (macOS, Dear ImGui, Flow, Sketch, Click GUI, Aura, Orbit). In Click GUI, right-click → Settings folds the mod's settings open under it.
 - Every sprite and icon is made at runtime: crisp text, no external UI files.
 - Menus shrink and come closer when your gorilla is small, so they stay in reach.
@@ -224,6 +226,7 @@ On the macOS window, the green light re-centres it and yellow or red closes it.
 | I want to… | Go to |
 | --- | --- |
 | Change the menu's look | Settings → Appearance → **Menu style**, or the **Menu style** button in any style |
+| Make buttons easier to hit (shaky hands) | Settings → Steady Aim → **Shaky hands mode** |
 | Rename the menu (instead of "Cascade") | Settings → Appearance → **Menu name** |
 | Change the font everywhere | Settings → Fonts → **Menu font** |
 | Move or resize HUDs | Visual → Overlays → **HUD Editor** |

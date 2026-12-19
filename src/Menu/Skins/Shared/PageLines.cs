@@ -29,6 +29,12 @@ namespace CascadeMenu.Menu.Skins
         public Action Dec;
         public Action Inc;
         public Func<Texture> Image;   // Image lines
+
+        // Choice lines (dropdowns, radio and chip rows): the full option list,
+        // so a menu can show a real dropdown instead of stepping with < >.
+        public string[] Options;
+        public Func<int> Selected;
+        public Action<int> Choose;
         public Action<float> Drag;    // Image lines: drag to turn
 
         // Text lines (only when PageLines.InlineText is on): the menu types
@@ -434,8 +440,63 @@ namespace CascadeMenu.Menu.Skins
                 Value = () => Clean(options[index()]),
                 Dec = () => pick(index() - 1),
                 Inc = () => pick(index() + 1),
-                Click = () => pick(index() + 1)
+                Click = () => pick(index() + 1),
+                Options = options,
+                Selected = index,
+                Choose = i => pick(i)
             });
+        }
+
+        /// <summary>Which dropdown a line menu has open (by its label), or null.</summary>
+        internal sealed class OpenChoice
+        {
+            public string Label;
+        }
+
+        /// <summary>
+        /// Real dropdowns for menus that draw lines: a choice with at least
+        /// <paramref name="minOptions"/> options opens when clicked and lists
+        /// every option right under it; clicking one picks it and closes the
+        /// list. The menu must rebuild its lines after a click.
+        /// </summary>
+        internal static void ExpandChoices(List<PageLine> source, List<PageLine> into, OpenChoice state, int minOptions = 3)
+        {
+            into.Clear();
+            foreach (PageLine line in source)
+            {
+                if (line == null) continue;
+                if (line.Options == null || line.Options.Length < minOptions || line.Choose == null || state == null)
+                {
+                    into.Add(line);
+                    continue;
+                }
+                string key = line.Label;
+                PageLine src = line;
+                bool open = state.Label == key;
+                into.Add(new PageLine
+                {
+                    Label = line.Label, Kind = LineKind.Value, Value = line.Value, Dec = line.Dec, Inc = line.Inc,
+                    Options = line.Options, Selected = line.Selected, Choose = line.Choose,
+                    Click = () => state.Label = state.Label == key ? null : key
+                });
+                if (!open) continue;
+                for (int k = 0; k < src.Options.Length; k++)
+                {
+                    int idx = k;
+                    into.Add(new PageLine
+                    {
+                        Label = "      " + Clean(src.Options[k]), Kind = LineKind.Action,
+                        Value = () => IsSelected(src, idx) ? "SELECTED" : "PICK",
+                        Click = () => { state.Label = null; try { src.Choose(idx); } catch { } }
+                    });
+                }
+            }
+        }
+
+        private static bool IsSelected(PageLine line, int index)
+        {
+            try { return line.Selected != null && line.Selected() == index; }
+            catch { return false; }
         }
 
         /// <summary>Strips rich-text tags and trims.</summary>
