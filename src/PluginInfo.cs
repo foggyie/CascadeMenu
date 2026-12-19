@@ -35,6 +35,7 @@ namespace CascadeMenu
             "Tidier menu: 9 main tabs (Tools now holds Mothership and Experimental), new mods grouped, long settings pages fold under More settings",
             "Controller support: auto-detects Xbox, PlayStation and Nintendo pads, console-style highlight in menus, HUD options, double-tap jump to fly",
             "VR simulation, VR input remap, WASD that moves where you look, and Hand Touch in first person",
+            "Mute Hand Taps works again with the game's newer tap sounds: mute or turn down everyone's, other players' or only your own taps",
             "Fixes: chams no longer spam _MouthMap errors (the face is left alone); button clicker, window unlocker, fonts, texture randomizer and WASD drag fixed"
         };
 
