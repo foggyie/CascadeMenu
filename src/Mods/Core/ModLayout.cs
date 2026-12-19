@@ -87,6 +87,7 @@ namespace CascadeMenu.Mods.Core
                 "SnowfallMod", "RainfallMod", "ConfettiMod", "FireworksMod", "FirefliesMod", "PartyLightsMod", "BubbleBlowerMod");
             Put("Fun", "Around You", null,
                 "ChinaHatMod", "OrbitingOrbsMod", "HaloOrbitMod", "GroundRingMod", "BeaconLightMod", "LaserSightMod", "BuddyPetMod");
+            Put("Fun", "Body", null, "GorillaLegsMod");
             Put("Fun", "Games", null, "SpeedrunGhostMod", "BouncyGorillaMod");
             Put("Fun", "Projectiles", null, "ProjectileSpray", "ChangeProjectileType", "SnowballColorMod");
             Put("Fun", "Media & Mirror", null, "MediaPlayerMod", "SpotifyMod", "MirrorHdMod");
@@ -117,6 +118,7 @@ namespace CascadeMenu.Mods.Core
                 "BananaMailReadAllMod", "CustomPropsOverlay");
             Put("Overlays", "Performance", null, "TooMuchInfoOverlay", "FpsGraph", "FrameTimeOverlay", "MemoryOverlay", "TimeScaleOverlay", "BuildStampOverlay");
             Put("Overlays", "Input", null, "InputMonitorOverlay", "InputVisualizerMod", "KeybindOverlay", "ActiveModsOverlay");
+            Put("Overlays", "Wrist & Pop-ups", null, "WristMenuMod", "GameAlertsMod");
             Put("Overlays", "Layout", null, "HudEditorMod");
             Put("Overlays", "Screen", null, "Crosshair", "ScreenTint", "FrostedGlassHudMod", "ExampleCustomHudMod");
 
@@ -141,7 +143,7 @@ namespace CascadeMenu.Mods.Core
 
             // ---- Performance (its own sub-tab of Client) ----------------------
             Put("Performance", "Graphics", null,
-                "PotatoGraphicsMod", "ShadowOffMod", "ShadowDistanceLowMod", "LodBiasLowMod", "TextureQualityLowMod",
+                "PerformancePresetMod", "PotatoGraphicsMod", "ShadowOffMod", "ShadowDistanceLowMod", "LodBiasLowMod", "TextureQualityLowMod",
                 "AntiAliasingOffMod", "PixelLightLowMod");
             Put("Performance", "Players", null, "NoMoreCosmetics", "PlayerCullingMod");
             Put("Performance", "Frame Rate", null, "FpsCap60Mod", "FpsCap72Mod", "FpsCap90Mod", "UnlimitedFps");

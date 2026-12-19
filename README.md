@@ -57,6 +57,7 @@ Every style shows the same tabs, mods and settings. Only the look changes.
 | 7 | **Click GUI** | Every tab is its own column side by side, like a block-game client. Groups fold open and shut, and each column scrolls. |
 | 8 | **Aura** | A dark menu with a soft gradient: an icon rail, big pill rows that fill with colour when on, and each mod's settings in a card beside it. |
 | 9 | **Orbit** | Cards that curve around you in VR, with a dock of tabs and a clock underneath. |
+| 10 | **Template** | The classic hand-held menu: italic title with the page number, eight long buttons, tall side page arrows, - / + value buttons, six colour themes and rainbow. |
 
 All styles work in both places:
 - **PC:** a window on your screen that you use with the mouse.
@@ -101,7 +102,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <details open>
 <summary><b>Interface and look</b></summary>
 
-- 10 menu styles (see above), all sharing the same pages.
+- 11 menu styles (see above), all sharing the same pages.
 - **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Cascade".
 - **Menu font** applies to every menu style, HUD, notification and pop-up, Dear ImGui included (Wave keeps its pixel font).
 - Themes: dark, light and seasonal presets (Halloween, Christmas, Valentine's and more). You can make custom colours with a colour wheel, or turn on **RGB Rainbow** mode.
@@ -122,6 +123,8 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Name Tags** and **Player HUD** cards above players, with Classic, VRChat, Fortnite, Minimal and Glass presets.
 - **Talking Players** strip, Nearby Players with arrows, Pulse Radar, crosshair, screen tint.
 - **Notifications** can pop up on screen or **on your pointer hand** in VR.
+- **Wrist Menu:** a watch on your wrist that opens when you look at it: time and date, room, your starred mods (tap to switch), the scoreboard with special badges, and music controls. On PC it sits in the bottom-left corner.
+- **Quest & Server Pop-ups:** a notification when you finish a quest or the game posts an announcement.
 </details>
 
 <details>
@@ -170,6 +173,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Construction:** a local building kit with snapping blocks, bricks, planks, beams, textures, welding and a demolition gun.
 - **Snake** on the computer: auto play, auto restart, path view, stats.
 - **Media Player** (YouTube links through yt-dlp), custom menu sounds and hand taps, Snowball Color.
+- **Gorilla Legs:** your arms are drawn as legs (only the look; your hands and hit boxes stay put). Your hands go back to normal at the computer and wardrobe.
 </details>
 
 <details>
@@ -178,7 +182,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Error Log:** the latest errors and warnings, with filters, "Copy for bug report", Clear, and an optional pop-up for new errors.
 - Debug console, profiler (per-feature frame cost), GunLib target gun.
 - Ruler, object info, beacon, clipboard helpers, screenshot, flashlight.
-- **Window Unlocker** (windowed, borderless, fullscreen, sizes, always on top), performance switches and FPS caps.
+- **Window Unlocker** (windowed, borderless, fullscreen, sizes, always on top), performance switches, FPS caps and **Performance Preset** (Lite / Normal / Aggressive).
 - Fly Brain Plays (experimental, private rooms only): a fruit fly brain model moves your gorilla. See `tools\flybrain\README.md`.
 </details>
 
@@ -238,6 +242,7 @@ A few things do use the game's networking:
 - **Room scanner** really joins lobbies (others see you join and leave).
 - **Block Gun** and **Spawn Resource** only work as host or with game authority.
 - **Tag All** tags through the game's own tag report.
+- **Gorilla Legs** with "Let others see mine" on sets a small player property, so players running GorillaLegs draw your legs too. Off by default.
 
 ---
 
@@ -336,7 +341,7 @@ CascadeMenu/
       Pages/            Page builders, the 9 simple tabs, settings tidy-up, themes
       Skins/            One folder per menu style:
         MacOS/ Handheld/ Wave/ Fateful/ Flow/ Sketch/
-        Panel/          Shared engine + Click GUI, Aura, Orbit
+        Panel/          Shared engine + Click GUI, Aura, Orbit, Template
         Shared/         Page lines, search, ESP preview
       Style/            Backgrounds, notification style
     ImGuiMenu/          Dear ImGui host, renderer, views, skins
@@ -415,7 +420,10 @@ Then register it in:
 ## Credits
 
 - **foggyie**: maintainer of Cascade Menu.
-- **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
+- **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit, Template), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
 - **OpenCode**: help with the theme system, mod lifecycle, settings panels and docs.
 - **ii's Stupid Menu** (GPL-3.0): some defensive methods (such as anti-crash) were adapted from it. Credit is kept in the source files.
+- **GorillaLegs** by PurpleMoonieee (GPL-3.0): the method behind Gorilla Legs. Credit is kept in the source file.
+- **StupidTemplate** by ZlothY29IQ (Apache-2.0, from iiTemplate): the layout and themes the Template style is modelled on.
+- **SpUtilities** by Spanky (MIT): the idea for the Wrist Menu and the quest/announcement pop-ups.
 - **FlyWire / Shiu et al. 2024**: the fruit fly connectome model used by Fly Brain Plays.

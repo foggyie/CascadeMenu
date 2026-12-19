@@ -1867,7 +1867,9 @@ namespace CascadeMenu.Menu
                 .Button("Aura", "Dark menu with a soft gradient: icon rail, big pill rows that light up, settings card beside it", "Use this",
                     () => ChooseStyle(8), false)
                 .Button("Orbit", "Cards that curve around you in VR with a dock of tabs and a clock underneath", "Use this",
-                    () => ChooseStyle(9), false);
+                    () => ChooseStyle(9), false)
+                .Button("Template", "The classic hand-held menu: big italic title with the page number, eight long buttons, side page arrows and colour themes", "Use this",
+                    () => ChooseStyle(10), false);
             return page;
         }
 
@@ -1878,7 +1880,7 @@ namespace CascadeMenu.Menu
             _welcomeActive = false;
             try { _config.File.Save(); } catch { }
 
-            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit" };
+            string[] names = { "macOS Cascade Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template" };
             if (style == 0)
             {
                 _config.MenuStyle.Value = 0;

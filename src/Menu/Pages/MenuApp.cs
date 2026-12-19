@@ -995,7 +995,7 @@ namespace CascadeMenu.Menu
                     () => config.HudEnabled.Value,
                     value => config.HudEnabled.Value = value)
                 .Dropdown("Menu style", "Use ONE menu: Cascade Window, Glass Handheld, Dear ImGui, Wave or Fateful. The menu button closes whatever is open",
-                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit" },
+                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template" },
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index));
 
@@ -1133,7 +1133,7 @@ namespace CascadeMenu.Menu
             // 2. Appearance (Style, Scale, Sliders, RGB Rainbow)
             var appearance = settings.Section("Appearance", "Menu layout, UI scale, big sliders, animations and RGB mode")
                 .Dropdown("Menu style", "Cascade Window, Glass Handheld, Dear ImGui, Wave or Fateful (screen on PC, world panel in VR)",
-                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit" },
+                    new[] { "Cascade Window (macOS)", "Glass Handheld (Wrist & Dot)", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template" },
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index))
                 .TextField("Menu name", "The name shown everywhere instead of Cascade: menus, HUDs, watermark, notifications (empty = Cascade)",

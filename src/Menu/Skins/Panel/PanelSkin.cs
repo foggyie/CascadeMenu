@@ -33,6 +33,7 @@ namespace CascadeMenu.Menu.Skins
             Add(host.AddComponent<ClickGuiMenu>(), menu, config);
             Add(host.AddComponent<AuraMenu>(), menu, config);
             Add(host.AddComponent<OrbitMenu>(), menu, config);
+            Add(host.AddComponent<TemplateMenu>(), menu, config);
         }
 
         private static void Add(PanelSkin skin, CascadeMenuBehaviour menu, MenuConfig config)
@@ -65,9 +66,9 @@ namespace CascadeMenu.Menu.Skins
                 if (Skins[i] != null && Skins[i].StyleId != style && Skins[i].IsOpen) Skins[i].SetOpen(false);
         }
 
-        internal static readonly string[] StyleNames = { "Click GUI", "Aura", "Orbit" };
+        internal static readonly string[] StyleNames = { "Click GUI", "Aura", "Orbit", "Template" };
         internal const int FirstStyle = 7;
-        internal const int LastStyle = 9;
+        internal const int LastStyle = 10;
 
         // -----------------------------------------------------------------
         // What a skin provides
@@ -78,6 +79,9 @@ namespace CascadeMenu.Menu.Skins
         protected abstract Vector2 PanelSize { get; }
         /// <summary>Width in metres in VR at size 1.</summary>
         protected virtual float VrWidth { get { return 1.0f; } }
+
+        /// <summary>In VR, a hand the panel rides above (null: it floats where you leave it).</summary>
+        protected virtual Transform RideHand { get { return null; } }
         /// <summary>Static background, built once.</summary>
         protected virtual void BuildChrome(RectTransform panel) { }
         /// <summary>The live view: called when something changed.</summary>
@@ -955,6 +959,8 @@ namespace CascadeMenu.Menu.Skins
         {
             Resize();
             if (_grabbing || _resizing) return;
+            Transform ride = RideHand;
+            if (ride != null) { HoldInHand(ride); StorePose(); return; }
             Transform a = Anchor;
             if (a == null || _canvasRect == null) return;
             if (!_placed) { PlaceOrRestore(); return; }

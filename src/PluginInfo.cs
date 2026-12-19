@@ -22,6 +22,11 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "New menu style: Template, the classic hand-held menu (italic title with page number, eight long buttons, side page arrows, - / + value buttons, six colour themes, rainbow)",
+            "Wrist Menu: a watch on your wrist that opens when you look at it, with time, room, your starred mods, the scoreboard and music controls",
+            "Gorilla Legs: your arms are drawn as legs (based on GorillaLegs by PurpleMoonieee); others running it can see yours if you allow it",
+            "Performance Preset: Lite, Normal or Aggressive FPS boost in one switch, put back exactly when turned off",
+            "Quest & Server Pop-ups: a notification when you finish a quest or the game posts an announcement",
             "Menu name: call the menu anything you like (Settings > Appearance > Menu name); every menu, HUD, watermark and notification shows it",
             "Menu font now changes every menu style, HUD, notification and pop-up, Dear ImGui included",
             "Version numbers update by themselves: 1.4.0, then 1.4.1, 1.4.2 ... with every update",

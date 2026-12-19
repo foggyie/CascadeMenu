@@ -23,6 +23,8 @@ namespace CascadeMenu.Mods.Fun
         internal static SpotifyMod Instance;
         internal static string NowPlaying = "Nothing playing";
         internal static bool IsPlaying;
+        internal static string Title { get { return Instance != null ? Instance._title : string.Empty; } }
+        internal static string Artist { get { return Instance != null ? Instance._artist : string.Empty; } }
 
         private Process _helper;
         private float _nextRead;
@@ -119,7 +121,7 @@ namespace CascadeMenu.Mods.Fun
             catch { }
         }
 
-        private void Send(string command)
+        internal void Send(string command)
         {
             if (!Enabled) { ModKit.Notify("Now Playing", "Turn on Spotify / Now Playing first"); return; }
             try { File.WriteAllText(Path.Combine(Folder, "cmd_" + command + ".txt"), "1"); }
