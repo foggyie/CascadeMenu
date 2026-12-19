@@ -332,7 +332,7 @@ namespace CascadeMenu.Menu.Skins
             CascadePage page = TabPage(tab);
             if (page != null)
             {
-                try { PageLines.Build(page, group, lines); }
+                try { PageLines.BuildEditable(page, group, lines); }
                 catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " lines: " + e.Message); }
             }
             lines.RemoveAll(l => l == null || l.Kind == LineKind.Image);
@@ -1095,7 +1095,7 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 CascadePage page = ModRegistry.BuildSettingsPage(Menu, mod);
-                if (page != null) PageLines.Build(page, null, lines);
+                if (page != null) PageLines.BuildEditable(page, null, lines);
                 UseDropdowns(lines);
             }
             catch (Exception e) { Plugin.Log?.LogWarning(SkinName + " settings: " + e.Message); }

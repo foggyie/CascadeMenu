@@ -22,6 +22,7 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "On-screen keyboard in every style: text boxes (menu name, room code...) open keys right in the menu you use, with Shift, symbols, Done and Cancel; Sketch gets Search; Flow's search keys show on PC too",
             "Steady Aim for shaky hands (Settings → Steady Aim): steadier laser, aim holds still while you pull the trigger, buttons stay lit until you clearly move off them, double press guard, one-switch Shaky hands mode",
             "Real dropdowns: Menu style and other choices open as one big list you tap once instead of stepping with < >",
             "Tidier tabs: sub-tabs no longer repeat their tab's name (Visual › ESP & Looks / HUDs, Player › You, Fun › Toys, Tools › Build & Inspect, Guns › All Guns / Gun Look & Aim); all safety switches together; Guns split into player and world guns",

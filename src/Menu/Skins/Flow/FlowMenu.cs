@@ -251,6 +251,7 @@ namespace CascadeMenu.Menu.Skins
         private int _sub;
         private string _query = string.Empty;
         private Mod _settingsMod;   // a mod whose settings fill the content (from its gear button)
+        private TextEdit _edit;     // a text box being typed into (fills the content with the keyboard)
         private Func<Texture> _image;
         private readonly List<Entry> _entries = new List<Entry>();
         private readonly List<Hit> _hits = new List<Hit>();          // content + header
@@ -405,7 +406,8 @@ namespace CascadeMenu.Menu.Skins
                 Keyboard keyboard = Keyboard.current;
                 if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !RightClickMenu.Busy)
                 {
-                    if (NavKind(_nav) == 1 && !string.IsNullOrEmpty(_query)) { _query = string.Empty; ResetScroll(); _dirty = true; }
+                    if (_edit != null) CloseText(false);
+                    else if (NavKind(_nav) == 1 && !string.IsNullOrEmpty(_query)) { _query = string.Empty; ResetScroll(); _dirty = true; }
                     else SetOpen(false);
                 }
 
@@ -430,7 +432,12 @@ namespace CascadeMenu.Menu.Skins
                     if (screen) ScreenInput();
                     else VrInput_();
 
-                    if (NavKind(_nav) == 1) { if (MenuSearch.ReadKeyboard(ref _query)) { ResetScroll(); _dirty = true; } }
+                    if (_edit != null)
+                    {
+                        if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) CloseText(true);
+                        else if (_edit.ReadPc()) _dirty = true;
+                    }
+                    else if (NavKind(_nav) == 1) { if (MenuSearch.ReadKeyboard(ref _query)) { ResetScroll(); _dirty = true; } }
                     else MenuSearch.Discard();
                 }
                 else if (!screen)
@@ -448,7 +455,7 @@ namespace CascadeMenu.Menu.Skins
         }
 
         /// <summary>True while the search box takes keys, so mod keybinds stay quiet.</summary>
-        internal bool IsTyping => _open && NavKind(_nav) == 1;
+        internal bool IsTyping => _open && (NavKind(_nav) == 1 || _edit != null);
 
         private void ApplyVisual()
         {
@@ -1380,6 +1387,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void SelectNav(int nav)
         {
+            _edit = null;
             if (_settingsMod != null) { _settingsMod = null; _dirty = true; ResetScroll(); }
             if (_nav == nav) return;
             _nav = nav; _sub = 0; ResetScroll(); _dirty = true;
@@ -1387,6 +1395,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void SelectSub(int sub)
         {
+            _edit = null;
             if (_settingsMod != null) { _settingsMod = null; _dirty = true; ResetScroll(); }
             if (_sub == sub) return;
             _sub = sub; ResetScroll(); _dirty = true;
@@ -1453,7 +1462,7 @@ namespace CascadeMenu.Menu.Skins
             CascadePage page = CurrentPage();
             if (page == null) { _entries.Add(new Entry { Label = "Open in macOS menu", TagKind = 4, Click = () => _menu.SetMenuStyle(0) }); return; }
             string key = _tab + "|" + (group ?? "*") + "|" + page.GetHashCode();
-            if (key != _linesKey) { _linesKey = key; _lines.Clear(); PageLines.Build(page, group, _lines); }
+            if (key != _linesKey) { _linesKey = key; _lines.Clear(); PageLines.BuildEditable(page, group, _lines); }
             BuildRich(page, group);
             // 2-6 options draw as a segmented bar; longer choices open as a list
             // right under the row (a real dropdown) instead of stepping with - / +.
@@ -1512,9 +1521,19 @@ namespace CascadeMenu.Menu.Skins
             else if (e.Slider == null && _richSlider.TryGetValue(e.Label, out Queue<SliderInfo> sq) && sq.Count > 0) e.Slider = sq.Dequeue();
         }
 
-        private static Entry ToEntry(PageLine line)
+        private Entry ToEntry(PageLine line)
         {
             var e = new Entry { Label = line.Label, Click = line.Click, Dec = line.Dec, Inc = line.Inc };
+            if (line.TextSet != null)
+            {
+                // A text box: a click opens Flow's keyboard to type into it.
+                PageLine text = line;
+                e.Click = () => OpenText(text);
+                e.Tag = line.ValueText;
+                if (string.IsNullOrEmpty(e.Tag)) e.Tag = "TYPE";
+                e.TagKind = 4;
+                return e;
+            }
             switch (line.Kind)
             {
                 case LineKind.Header: e.Header = true; e.Click = null; break;
@@ -1578,7 +1597,7 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 CascadePage page = ModRegistry.BuildSettingsPage(_menu, mod);
-                if (page != null) PageLines.Build(page, null, lines);
+                if (page != null) PageLines.BuildEditable(page, null, lines);
             }
             catch (Exception e) { Plugin.Log?.LogWarning("Flow settings: " + e.Message); }
             bool first = true;
@@ -1590,6 +1609,22 @@ namespace CascadeMenu.Menu.Skins
                 Entry e = ToEntry(line);
                 _entries.Add(e);
             }
+        }
+
+        private void OpenText(PageLine line)
+        {
+            TextEdit edit = TextEdit.From(line);
+            if (edit == null) return;
+            _edit = edit;
+            _dirty = true;
+        }
+
+        private void CloseText(bool save)
+        {
+            if (save && _edit != null) _edit.Apply();
+            _edit = null;
+            _linesKey = null;   // re-read the page so the new text shows
+            _dirty = true;
         }
 
         private void OpenModSettings(Mod mod)
@@ -1984,6 +2019,7 @@ namespace CascadeMenu.Menu.Skins
             sb.Append(_nav).Append('|').Append(_tab).Append('|').Append(_sub)
               .Append('|').Append(_query).Append('|').Append(ModRegistry.EnabledCount)
               .Append('|').Append(_settingsMod != null ? _settingsMod.Name : "")
+              .Append('|').Append(_edit != null ? _edit.Title + "=" + _edit.Text + (_edit.Shift ? "^" : "") : "")
               .Append('|').Append(_config != null ? _config.FlowAccent.Value : 0)
               .Append('|').Append(inRoom).Append('|').Append(inRoom ? net.RoomPlayerCount : 0)
               .Append('|').Append(DateTime.Now.Minute);
@@ -2279,6 +2315,8 @@ namespace CascadeMenu.Menu.Skins
             float cw = W - SideW - Pad * 2f;
             int kind = NavKind(_nav);
 
+            if (_edit != null) { BuildTextEditor(x, y, cw); return; }
+
             Lbl(_contentRoot, "Title", NavName(_nav), 30f, TextCol, x, y, cw, 42f, TextAlignmentOptions.Left, true);
             y += 58f;
 
@@ -2292,10 +2330,10 @@ namespace CascadeMenu.Menu.Skins
                 string shown = empty ? "Search features..." : _query + "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">|</color>";
                 Lbl(_contentRoot, "FieldT", shown, 17f, empty ? FaintCol : TextCol, x + 46f, y, cw - 62f, 50f, TextAlignmentOptions.Left);
                 y += 64f;
-                if (!_screen) SearchKeys(x, ref y, cw);
+                SearchKeys(x, ref y, cw);
                 if (empty)
                 {
-                    Lbl(_contentRoot, "Hint", _screen ? "Type on your keyboard to search every tab." : "Press the keys above to search every tab.", 16f, DimCol, x + 4f, y, cw, 30f);
+                    Lbl(_contentRoot, "Hint", _screen ? "Type on your keyboard (or press the keys above) to search every tab." : "Press the keys above to search every tab.", 16f, DimCol, x + 4f, y, cw, 30f);
                     _contentH = y + 50f;
                     return;
                 }
@@ -2552,12 +2590,48 @@ namespace CascadeMenu.Menu.Skins
             CascadeUI.Image(knob, CascadeSprites.Circle(), on ? Color.white : Knob, Image.Type.Simple);
         }
 
-        /// <summary>On-screen keys for searching in VR.</summary>
+        /// <summary>A text box being typed into: its name, the text, the keys, Cancel and Done.</summary>
+        private void BuildTextEditor(float x, float y, float cw)
+        {
+            TextEdit edit = _edit;
+            Lbl(_contentRoot, "Title", edit.Title, 30f, TextCol, x, y, cw, 42f, TextAlignmentOptions.Left, true);
+            y += 58f;
+            RectTransform field = CascadeUI.TopLeft("Field", _contentRoot, x, y, cw, 56f);
+            CascadeUI.Image(field, Rnd(10), Card);
+            CascadeUI.Outline(CascadeUI.TopLeft("FieldO", _contentRoot, x, y, cw, 56f), Accent, Mathf.Max(1, Mathf.RoundToInt(10f * _round)), 2);
+            Lbl(_contentRoot, "FieldT", edit.Shown(ColorUtility.ToHtmlStringRGB(Accent)), 19f, edit.Empty ? FaintCol : TextCol, x + 16f, y, cw - 32f, 56f, TextAlignmentOptions.Left);
+            y += 64f;
+            Lbl(_contentRoot, "Count", (edit.Text ?? string.Empty).Length + " / " + edit.Max +
+                (_screen ? "   ·   type on your keyboard, Enter = Done, Esc = Cancel" : "   ·   press the keys below"), 14f, DimCol, x + 4f, y, cw, 24f);
+            y += 36f;
+            KeyGrid(x, ref y, cw, TextEdit.Rows, edit, key => { if (_edit != null) { _edit.Press(key); _dirty = true; } });
+
+            float half = (cw - 12f) / 2f;
+            const float bh = 56f;
+            RectTransform cancel = CascadeUI.TopLeft("Cancel", _contentRoot, x, y, half, bh);
+            Image ci = CascadeUI.Image(cancel, Rnd(10), Raised);
+            Lbl(_contentRoot, "CancelT", "Cancel", 18f, TextCol, x, y, half, bh, TextAlignmentOptions.Center, true);
+            AddHit(x, y, half, bh, () => CloseText(false), ci, Raised, RaisedHi);
+            RectTransform done = CascadeUI.TopLeft("Done", _contentRoot, x + half + 12f, y, half, bh);
+            Image di = CascadeUI.Image(done, Rnd(10), Accent);
+            Lbl(_contentRoot, "DoneT", "Done", 18f, Color.white, x + half + 12f, y, half, bh, TextAlignmentOptions.Center, true);
+            AddHit(x + half + 12f, y, half, bh, () => CloseText(true), di, Accent, AccentSoft);
+            _contentH = y + bh + 30f;
+        }
+
+        /// <summary>On-screen keys for searching (VR and PC).</summary>
         private void SearchKeys(float x, ref float y, float cw)
         {
-            const float kh = 44f, gap = 6f;
-            float kw = (cw - gap * 9f) / 10f;
-            string[] rows = MenuSearch.KeyRows;
+            KeyGrid(x, ref y, cw, MenuSearch.KeyRows, null, key => { _query = MenuSearch.Press(_query, key); ResetScroll(); _dirty = true; });
+        }
+
+        /// <summary>An on-screen keyboard: the rows, then (Shift,) Space, Delete, Clear.</summary>
+        private void KeyGrid(float x, ref float y, float cw, string[] rows, TextEdit edit, Action<string> press)
+        {
+            const float kh = 46f, gap = 6f;
+            int most = 1;
+            foreach (string row in rows) most = Mathf.Max(most, row.Length);
+            float kw = (cw - gap * (most - 1)) / most;
             for (int r = 0; r < rows.Length; r++)
             {
                 string row = rows[r];
@@ -2566,24 +2640,35 @@ namespace CascadeMenu.Menu.Skins
                 for (int k = 0; k < row.Length; k++)
                 {
                     string key = row[k].ToString();
-                    SearchKey("K" + r + "_" + k, kx, y, kw, kh, key, key, Raised);
+                    KeyButton("K" + r + "_" + k, kx, y, kw, kh, edit != null ? edit.Label(row[k]) : key, key, Raised, press);
                     kx += kw + gap;
                 }
                 y += kh + gap;
             }
-            float third = (cw - gap * 2f) / 3f;
-            SearchKey("KSp", x, y, third, kh, "Space", "SPACE", Raised);
-            SearchKey("KDel", x + third + gap, y, third, kh, "Delete", "DEL", Raised);
-            SearchKey("KClr", x + 2f * (third + gap), y, third, kh, "Clear", "CLEAR", AccentSoft);
+            if (edit != null)
+            {
+                float quarter = (cw - gap * 3f) / 4f;
+                KeyButton("KSh", x, y, quarter, kh, "Shift", "SHIFT", edit.Shift ? Accent : Raised, press);
+                KeyButton("KSp", x + quarter + gap, y, quarter, kh, "Space", "SPACE", Raised, press);
+                KeyButton("KDel", x + 2f * (quarter + gap), y, quarter, kh, "Delete", "DEL", Raised, press);
+                KeyButton("KClr", x + 3f * (quarter + gap), y, quarter, kh, "Clear", "CLEAR", AccentSoft, press);
+            }
+            else
+            {
+                float third = (cw - gap * 2f) / 3f;
+                KeyButton("KSp", x, y, third, kh, "Space", "SPACE", Raised, press);
+                KeyButton("KDel", x + third + gap, y, third, kh, "Delete", "DEL", Raised, press);
+                KeyButton("KClr", x + 2f * (third + gap), y, third, kh, "Clear", "CLEAR", AccentSoft, press);
+            }
             y += kh + 16f;
         }
 
-        private void SearchKey(string name, float x, float y, float w, float h, string label, string press, Color fill)
+        private void KeyButton(string name, float x, float y, float w, float h, string label, string key, Color fill, Action<string> press)
         {
             RectTransform r = CascadeUI.TopLeft(name, _contentRoot, x, y, w, h);
             Image img = CascadeUI.Image(r, Rnd(8), fill);
-            Lbl(_contentRoot, name + "T", label, 16f, TextCol, x, y, w, h, TextAlignmentOptions.Center, true);
-            AddHit(x, y, w, h, () => { _query = MenuSearch.Press(_query, press); ResetScroll(); _dirty = true; }, img, fill, RaisedHi);
+            Lbl(_contentRoot, name + "T", label, 17f, TextCol, x, y, w, h, TextAlignmentOptions.Center, true);
+            AddHit(x, y, w, h, () => press(key), img, fill, RaisedHi);
         }
 
         private void Mini(string name, float x, float y, string glyph, Action click, string icon = null)

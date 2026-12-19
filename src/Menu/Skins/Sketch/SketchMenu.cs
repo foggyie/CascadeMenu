@@ -142,6 +142,16 @@ namespace CascadeMenu.Menu.Skins
 
         internal bool IsOpen { get { return _open; } }
 
+        /// <summary>True while the keyboard is up (mod keybinds stay quiet).</summary>
+        internal bool IsTyping { get { return _open && _edit != null; } }
+
+        // Search and typing: the board swaps its rows for a text box and keys.
+        private TextEdit _edit;
+        private bool _searching;
+        private string _query = string.Empty;
+        private string _resultsFor;
+        private readonly List<PageLine> _results = new List<PageLine>();
+
         internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
         {
             _menu = menu;
@@ -186,6 +196,11 @@ namespace CascadeMenu.Menu.Skins
             {
                 Keyboard keyboard = Keyboard.current;
                 if (_open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !RightClickMenu.Busy) Back();
+                if (_open && _edit != null && keyboard != null)
+                {
+                    if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) FinishKeys(true);
+                    else if (_edit.ReadPc()) _dirty = true;
+                }
 
                 float speed = _target > _vis ? 9f : 11f;
                 _vis = Mathf.MoveTowards(_vis, _target, Time.unscaledDeltaTime * speed);
@@ -269,6 +284,8 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>One level up: sub-tab → its tab's list → home → closed.</summary>
         private void Back()
         {
+            if (_edit != null) { FinishKeys(false); return; }
+            if (_searching) { _searching = false; _page = 0; _dirty = true; return; }
             if (_tab < 0) { SetOpen(false); return; }
             if (_groupName != null && Groups().Count > 0) _groupName = null;
             else _tab = -1;
@@ -278,6 +295,8 @@ namespace CascadeMenu.Menu.Skins
 
         private string Title()
         {
+            if (_edit != null) return _edit.Title;
+            if (_searching) return "Search";
             if (_tab < 0) return "Cascade Menu";
             if (_groupName != null) return PageLines.Clean(_groupName);
             return SimpleTabs.Tabs[_tab].Name;
@@ -286,6 +305,7 @@ namespace CascadeMenu.Menu.Skins
         private void BuildRows()
         {
             _rows.Clear();
+            if (_searching) { BuildSearchRows(); return; }
             if (_tab < 0) { BuildHome(); return; }
             List<string> groups = Groups();
             if (_groupName != null && !groups.Contains(_groupName)) _groupName = null;
@@ -308,14 +328,77 @@ namespace CascadeMenu.Menu.Skins
                 return;
             }
             string key = _tab + "|" + (_groupName ?? "*") + "|" + page.GetHashCode();
-            if (key != _linesKey) { _linesKey = key; _lines.Clear(); PageLines.Build(page, _groupName, _lines); }
+            if (key != _linesKey)
+            {
+                _linesKey = key;
+                _lines.Clear();
+                PageLines.BuildEditable(page, _groupName, _lines);
+                // Text boxes open the keyboard.
+                foreach (PageLine l in _lines)
+                {
+                    if (l == null || l.TextSet == null) continue;
+                    PageLine text = l;
+                    text.Click = () => OpenText(text);
+                }
+            }
             // Choices with 3+ options open as a list right under them (a real dropdown).
             PageLines.ExpandChoices(_lines, _shownLines, _openChoice);
             foreach (PageLine line in _shownLines) { Row r = ToRow(line); if (r != null) _rows.Add(r); }
         }
 
+        private void BuildSearchRows()
+        {
+            _rows.Add(new Row { Kind = RowKind.Action, Label = "Type to search", Value = _query, Click = OpenSearchKeys });
+            string q = (_query ?? string.Empty).Trim();
+            if (q.Length == 0)
+            {
+                _rows.Add(new Row { Kind = RowKind.Info, Label = "Finds every mod and setting" });
+                return;
+            }
+            if (q != _resultsFor)
+            {
+                _resultsFor = q;
+                _results.Clear();
+                try { MenuSearch.Find(Pages(), q, _results); }
+                catch (Exception e) { Plugin.Log?.LogWarning("Sketch search: " + e.Message); }
+            }
+            if (_results.Count == 0) { _rows.Add(new Row { Kind = RowKind.Info, Label = "No matches" }); return; }
+            foreach (PageLine line in _results) { Row r = ToRow(line); if (r != null) _rows.Add(r); }
+        }
+
+        private void StartSearch()
+        {
+            _searching = true;
+            _page = 0;
+            OpenSearchKeys();
+        }
+
+        private void OpenSearchKeys()
+        {
+            _edit = new TextEdit("Search", _query, 32, "Type to search every tab", q => { _query = q; _page = 0; }, true);
+            _dirty = true;
+        }
+
+        private void OpenText(PageLine line)
+        {
+            TextEdit edit = TextEdit.From(line);
+            if (edit == null) return;
+            _edit = edit;
+            _dirty = true;
+        }
+
+        /// <summary>Done (saves) or Cancel / Back (keeps the old text).</summary>
+        private void FinishKeys(bool save)
+        {
+            if (save && _edit != null && !_edit.Live) _edit.Apply();
+            _edit = null;
+            _linesKey = null;   // re-read the page so the new text shows
+            _dirty = true;
+        }
+
         private void BuildHome()
         {
+            _rows.Add(new Row { Kind = RowKind.Open, Label = "Search everything", Value = "", Click = StartSearch });
             int[] counts = EnabledPerTab();
             for (int i = 0; i < SimpleTabs.Tabs.Length; i++)
             {
@@ -432,6 +515,8 @@ namespace CascadeMenu.Menu.Skins
 
             var sb = new StringBuilder(256);
             sb.Append(_tab).Append('|').Append(_groupName).Append('|').Append(_page).Append('|').Append(ModRegistry.EnabledCount)
+              .Append('|').Append(_searching).Append('|').Append(_query)
+              .Append('|').Append(_edit != null ? _edit.Title + "=" + _edit.Text + (_edit.Shift ? "^" : "") : "")
               .Append('|').Append(RoomText());
             foreach (Row r in _rows) sb.Append('|').Append(r.Label).Append(r.Value).Append(r.On ? '1' : '0');
             string sig = sb.ToString();
@@ -453,7 +538,7 @@ namespace CascadeMenu.Menu.Skins
             float cx = W - Right - circle;
             CircleBtn("Close", "close", cx, TitleY + (TitleH - circle) * 0.5f, circle, () => SetOpen(false));
             float titleW = cx - Left - 16f;
-            if (_tab >= 0)
+            if (_tab >= 0 || _searching || _edit != null)
             {
                 cx -= circle + 14f;
                 CircleBtn("BackC", "back", cx, TitleY + (TitleH - circle) * 0.5f, circle, Back);
@@ -463,6 +548,8 @@ namespace CascadeMenu.Menu.Skins
             title.fontSizeMin = 34f; title.enableAutoSizing = true; title.fontSizeMax = 60f;
             RectTransform line = CascadeUI.TopLeft("Underline", _root, Left - 4f, LineY, W - Left - Right + 8f, 16f);
             CascadeUI.Image(line, SketchArt.Underline(), Color.white, Image.Type.Simple);
+
+            if (_edit != null) { BuildKeyboard(); return; }
 
             // Rows of this page.
             int start = _page * RowsPerPage;
@@ -486,7 +573,61 @@ namespace CascadeMenu.Menu.Skins
 
             // The big white button (bottom right): Back, or Close on the home page.
             float bw = 320f;
-            BigButton("Main", _tab < 0 ? "Close Menu" : "Back", W - Right - bw, BottomY, bw, BottomH, _tab < 0 ? (Action)(() => SetOpen(false)) : Back);
+            bool home = _tab < 0 && !_searching;
+            BigButton("Main", home ? "Close Menu" : "Back", W - Right - bw, BottomY, bw, BottomH, home ? (Action)(() => SetOpen(false)) : Back);
+        }
+
+        /// <summary>The keyboard board: the text box, the keys, then Cancel and Done.</summary>
+        private void BuildKeyboard()
+        {
+            TextEdit edit = _edit;
+            float x = Left, w = W - Left - Right, y = RowsY;
+            RectTransform box = CascadeUI.TopLeft("Field", _root, x, y, w, 70f);
+            CascadeUI.Image(box, CascadeSprites.Rounded(6), Sel);
+            CascadeUI.Outline(CascadeUI.TopLeft("FieldE", _root, x, y, w, 70f), PairLine, 6, 2);
+            Lbl("FieldT", edit.Shown("FFFFFF"), 30f, edit.Empty ? SoftText : TextCol, x + 18f, y, w - 36f, 70f, TextAlignmentOptions.MidlineLeft);
+            y += 84f;
+
+            const float gap = 8f, kh = 58f;
+            string[] rows = TextEdit.Rows;
+            int most = 1;
+            foreach (string row in rows) most = Mathf.Max(most, row.Length);
+            float kw = (w - gap * (most - 1)) / most;
+            for (int r = 0; r < rows.Length; r++)
+            {
+                string row = rows[r];
+                float rowW = row.Length * kw + (row.Length - 1) * gap;
+                float kx = x + (w - rowW) * 0.5f;
+                for (int k = 0; k < row.Length; k++)
+                {
+                    KeyBtn("K" + r + "_" + k, kx, y, kw, kh, edit.Label(row[k]), row[k].ToString(), false);
+                    kx += kw + gap;
+                }
+                y += kh + gap;
+            }
+            float quarter = (w - gap * 3f) / 4f;
+            KeyBtn("KSh", x, y, quarter, kh, "Shift", "SHIFT", edit.Shift);
+            KeyBtn("KSp", x + quarter + gap, y, quarter, kh, "Space", "SPACE", false);
+            KeyBtn("KDel", x + 2f * (quarter + gap), y, quarter, kh, "Delete", "DEL", false);
+            KeyBtn("KClr", x + 3f * (quarter + gap), y, quarter, kh, "Clear", "CLEAR", false);
+
+            float bw = 320f;
+            BigButton("Cancel", edit.Live ? "Back" : "Cancel", Left, BottomY, 260f, BottomH, () => FinishKeys(false));
+            BigButton("Done", edit.Live ? "Show results" : "Done", W - Right - bw, BottomY, bw, BottomH, () => FinishKeys(true));
+        }
+
+        private void KeyBtn(string name, float x, float y, float w, float h, string label, string key, bool selected)
+        {
+            RectTransform r = CascadeUI.TopLeft(name, _root, x, y, w, h);
+            // Dark keys with white letters read well on the light board; Shift on = the bright blue.
+            Color baseCol = selected ? ButtonLine : Sel;
+            Image img = CascadeUI.Image(r, CascadeSprites.Rounded(4), baseCol);
+            Lbl(name + "T", label, 26f, TextCol, x, y, w, h, TextAlignmentOptions.Center, true);
+            _hits.Add(new Hit
+            {
+                X = x, Y = y, Bw = w, Bh = h, Img = img, Base = baseCol, Over = SelHi,
+                Click = () => { if (_edit != null) { _edit.Press(key); _dirty = true; } }
+            });
         }
 
         private void BuildRow(Row r, int i, float y)

@@ -262,6 +262,8 @@ namespace CascadeMenu.Menu
                 return (_open && _window != null && _window.IsTyping) || ImGuiBridge.WantsKeyboard ||
                        (_fatefulMenu != null && _fatefulMenu.IsTyping) ||
                        (_flowMenu != null && _flowMenu.IsTyping) ||
+                       (_sketchMenu != null && _sketchMenu.IsTyping) ||
+                       (_handheldMenu != null && _handheldMenu.IsTyping) ||
                        CascadeMenu.Menu.Skins.PanelSkin.AnyTyping;
             }
         }

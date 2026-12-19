@@ -110,7 +110,8 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Frosted Glass UI:** menu panels and HUD backgrounds show a real blur of the world behind them (needs the shader bundle, which is built in).
 - **Custom backgrounds:** use your own PNG/JPG as the menu wallpaper. Choose Frosted, Clear or Solid.
 - **Colour line**, orb glow behind the window, sub-tab bar styles and big easy-grab sliders.
-- **Search everything** and **Disconnect** in every style; on PC you can just start typing (or press Ctrl+F or /). In VR the panel styles and Flow show an on-screen keyboard.
+- **Search everything** and **Disconnect** in every style; on PC you can just start typing (or press Ctrl+F or /).
+- **An on-screen keyboard in every style**, for search and for text boxes (menu name, room code and so on): type right there instead of being sent to another menu. Shift for capitals, a row of symbols, Done / Cancel. The PC keyboard works alongside it (Enter = Done, Esc = Cancel).
 - **Menu style list in every style**, so switching looks is one click from anywhere.
 - **Mod settings buttons:** a small gear on mods that have settings (Flow, search results) opens them right there.
 - **Hold in hand / Touch to press** for Click GUI, Aura, Orbit and Template: the menu rides your off hand and you can poke buttons with a finger.

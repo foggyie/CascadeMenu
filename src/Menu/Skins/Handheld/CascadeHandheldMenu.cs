@@ -74,6 +74,7 @@ namespace CascadeMenu.UI
         private RectTransform _keyboard;
         private readonly List<KeyValuePair<RectTransform, string>> _keys = new List<KeyValuePair<RectTransform, string>>();
         private TextMeshProUGUI _queryTxt;
+        private TextEdit _edit;   // a text box being typed into with the keys below the card
 
         // Live picture (ESP preview) beside the card.
         private Func<Texture> _image;
@@ -94,6 +95,9 @@ namespace CascadeMenu.UI
         private bool _hasPose;
 
         internal bool IsOpen => _open;
+
+        /// <summary>True while typing (search or a text box): mod keybinds stay quiet.</summary>
+        internal bool IsTyping => _open && (_edit != null || _category == SearchCategory);
 
         internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
         {
@@ -165,7 +169,14 @@ namespace CascadeMenu.UI
                 RefreshButtonStates();
             }
 
-            if (_category == SearchCategory)
+            if (_edit != null)
+            {
+                Keyboard kb = Keyboard.current;
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) FinishText(false);
+                else if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) FinishText(true);
+                else _edit.ReadPc();
+            }
+            else if (_category == SearchCategory)
             {
                 if (MenuSearch.ReadKeyboard(ref _query)) RebuildEntries();
             }
@@ -350,6 +361,7 @@ namespace CascadeMenu.UI
                 for (int k = 0; k < _keys.Count; k++)
                 {
                     if (!ContainsLocal(_keys[k].Key, cardLocalPoint)) continue;
+                    if (_edit != null) { _edit.Press(_keys[k].Value); return true; }
                     _query = MenuSearch.Press(_query, _keys[k].Value);
                     RebuildEntries();
                     return true;
@@ -358,6 +370,7 @@ namespace CascadeMenu.UI
 
             if (_backZone != null && _backZone.gameObject.activeSelf && ContainsLocal(_backZone, cardLocalPoint))
             {
+                if (_edit != null) { FinishText(false); return true; }
                 if (_group != null) _group = null;
                 else _category = "HOME";
                 _pageIndex = 0;
@@ -409,6 +422,13 @@ namespace CascadeMenu.UI
             _currentEntries.Clear();
 
             _image = null;
+            if (_edit != null)
+            {
+                BuildEditEntries();
+                _pageIndex = 0;
+                BindCurrentPage();
+                return;
+            }
             if (_category == "HOME")
             {
                 // The same main tabs as every other menu style (SimpleTabs).
@@ -532,11 +552,46 @@ namespace CascadeMenu.UI
             if (page == null) return;
 
             var lines = new List<PageLine>();
-            PageLines.Build(page, group, lines);
+            PageLines.BuildEditable(page, group, lines);
             AddLinePills(lines);
         }
 
         private const string SearchCategory = "Search";
+
+        private void OpenText(PageLine line)
+        {
+            TextEdit edit = TextEdit.From(line);
+            if (edit == null) return;
+            _edit = edit;
+            RebuildEntries();
+        }
+
+        /// <summary>Done (saves the text) or Cancel / Back.</summary>
+        private void FinishText(bool save)
+        {
+            if (save && _edit != null) _edit.Apply();
+            _edit = null;
+            RebuildEntries();
+        }
+
+        /// <summary>While typing, the buttons are Done, Cancel and Shift (the keys sit under the card).</summary>
+        private void BuildEditEntries()
+        {
+            _currentEntries.Add(new PillEntry { Label = "Done (save)", OnClick = () => FinishText(true) });
+            _currentEntries.Add(new PillEntry { Label = "Cancel", OnClick = () => FinishText(false) });
+            _currentEntries.Add(new PillEntry
+            {
+                Label = "Shift (next letter capital)",
+                IsOn = () => _edit != null && _edit.Shift,
+                OnClick = () => { if (_edit != null) _edit.Press("SHIFT"); }
+            });
+            _currentEntries.Add(new PillEntry { Label = "Space", OnClick = () => { if (_edit != null) _edit.Press("SPACE"); } });
+            foreach (string symbol in new[] { "-", "_", ".", "!", "?" })
+            {
+                string key = symbol;
+                _currentEntries.Add(new PillEntry { Label = "Type  " + key, OnClick = () => { if (_edit != null) _edit.Press(key); } });
+            }
+        }
 
         /// <summary>Leave the lobby (only while in one).</summary>
         private void AddDisconnect()
@@ -591,6 +646,19 @@ namespace CascadeMenu.UI
                 if (line.Kind == LineKind.Header) continue; // slots are few: skip titles
                 PageLine l = line;
                 var entry = new PillEntry { Label = l.Label, OnClick = l.Click };
+                if (l.TextSet != null)
+                {
+                    // A text box: opens the keys under the card to type into it.
+                    entry.OnClick = () => OpenText(l);
+                    entry.GetLabel = () =>
+                    {
+                        string v = l.TextGet != null ? l.TextGet() : string.Empty;
+                        return string.IsNullOrEmpty(v) ? l.Label + ": (type)" : l.Label + ": " + PageLines.Clean(v);
+                    };
+                    entry.Label = entry.GetLabel();
+                    _currentEntries.Add(entry);
+                    continue;
+                }
                 switch (l.Kind)
                 {
                     case LineKind.On:
@@ -713,9 +781,10 @@ namespace CascadeMenu.UI
             int totalPages = Mathf.Max(1, Mathf.CeilToInt(_currentEntries.Count / (float)ButtonsPerPage));
             _pageIndex = Mathf.Clamp(_pageIndex, 0, totalPages - 1);
 
-            if (_subTxt != null) _subTxt.text = (_group != null ? _category + " / " + PageLines.Clean(_group) : _category).ToUpperInvariant();
-            if (_backZone != null) _backZone.gameObject.SetActive(_category != "HOME");
-            if (_keyboard != null) _keyboard.gameObject.SetActive(_category == SearchCategory);
+            if (_subTxt != null) _subTxt.text = _edit != null ? ("TYPE: " + _edit.Title).ToUpperInvariant()
+                : (_group != null ? _category + " / " + PageLines.Clean(_group) : _category).ToUpperInvariant();
+            if (_backZone != null) _backZone.gameObject.SetActive(_category != "HOME" || _edit != null);
+            if (_keyboard != null) _keyboard.gameObject.SetActive(_category == SearchCategory || _edit != null);
             if (_pageTxt != null) _pageTxt.text = (_pageIndex + 1) + "/" + totalPages;
 
             int start = _pageIndex * ButtonsPerPage;
@@ -1038,7 +1107,10 @@ namespace CascadeMenu.UI
         {
             if (_queryTxt != null)
             {
-                string shown = _query.Length == 0 ? "type to search" : _query + ((int)(Time.unscaledTime * 2f) % 2 == 0 ? "_" : " ");
+                string caret = (int)(Time.unscaledTime * 2f) % 2 == 0 ? "_" : " ";
+                string shown = _edit != null
+                    ? (_edit.Empty ? _edit.Placeholder : (_edit.Text ?? string.Empty).Replace("<", "") + caret)
+                    : _query.Length == 0 ? "type to search" : _query + caret;
                 if (_queryTxt.text != shown) _queryTxt.text = shown;
             }
             if (_imageRaw == null) return;

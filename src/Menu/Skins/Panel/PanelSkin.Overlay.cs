@@ -19,7 +19,7 @@ namespace CascadeMenu.Menu.Skins
     /// </summary>
     internal abstract partial class PanelSkin
     {
-        private enum Pop { None, Search, Choice }
+        private enum Pop { None, Search, Choice, Text }
 
         private Pop _pop;
         private string _query = string.Empty;
@@ -34,6 +34,9 @@ namespace CascadeMenu.Menu.Skins
         private Action<int> _choiceSet;
         private int _choicePage = -1;
 
+        // The text box being typed into (its own pop-up with the on-screen keys).
+        private TextEdit _edit;
+
         private ConfigEntry<bool> _handEntry, _pokeEntry;
         private bool _pokeDown;
 
@@ -42,7 +45,7 @@ namespace CascadeMenu.Menu.Skins
         {
             get
             {
-                foreach (PanelSkin s in Skins) if (s != null && s._open && s._pop == Pop.Search) return true;
+                foreach (PanelSkin s in Skins) if (s != null && s._open && (s._pop == Pop.Search || s._pop == Pop.Text)) return true;
                 return false;
             }
         }
@@ -82,16 +85,44 @@ namespace CascadeMenu.Menu.Skins
             Dirty = true;
         }
 
-        /// <summary>Turns choice lines with 3+ options into dropdowns (a click opens the list).</summary>
+        /// <summary>
+        /// Turns choice lines with 3+ options into dropdowns (a click opens the
+        /// list) and text lines into text boxes (a click opens the keyboard).
+        /// </summary>
         protected void UseDropdowns(List<PageLine> lines)
         {
             if (lines == null) return;
             foreach (PageLine l in lines)
             {
-                if (l == null || l.Options == null || l.Options.Length < 3 || l.Choose == null) continue;
+                if (l == null) continue;
                 PageLine line = l;
+                if (line.TextSet != null)
+                {
+                    line.Click = () => OpenText(line);
+                    if (line.Value == null) line.Value = () => line.TextGet != null ? line.TextGet() : string.Empty;
+                    continue;
+                }
+                if (line.Options == null || line.Options.Length < 3 || line.Choose == null) continue;
                 line.Click = () => OpenChoice(line.Label, line.Options, line.Selected, line.Choose);
             }
+        }
+
+        /// <summary>Opens the keyboard pop-up for a text line.</summary>
+        protected void OpenText(PageLine line)
+        {
+            TextEdit edit = TextEdit.From(line);
+            if (edit == null) return;
+            _edit = edit;
+            _pop = Pop.Text;
+            Dirty = true;
+        }
+
+        private void FinishText(bool save)
+        {
+            if (save && _edit != null) _edit.Apply();
+            _edit = null;
+            _lineCache.Clear();
+            ClosePop();
         }
 
         /// <summary>Wheel / stick: pages the search results while it's open, else the skin scrolls.</summary>
@@ -179,6 +210,13 @@ namespace CascadeMenu.Menu.Skins
                 if (MenuSearch.ReadKeyboard(ref _query)) { _resultPage = 0; Dirty = true; }
                 return true;
             }
+            if (_pop == Pop.Text)
+            {
+                if (_edit == null || keyboard.escapeKey.wasPressedThisFrame) { FinishText(false); return true; }
+                if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) { FinishText(true); return true; }
+                if (_edit.ReadPc()) Dirty = true;
+                return true;
+            }
             if (_pop == Pop.Choice && keyboard.escapeKey.wasPressedThisFrame) { ClosePop(); return true; }
             bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             if ((ctrl && keyboard.fKey.wasPressedThisFrame) || keyboard.slashKey.wasPressedThisFrame)
@@ -192,6 +230,11 @@ namespace CascadeMenu.Menu.Skins
         private void AppendPopupSignature(StringBuilder sb)
         {
             sb.Append("|P").Append((int)_pop).Append(InRoom ? 'R' : '-');
+            if (_pop == Pop.Text && _edit != null)
+            {
+                sb.Append('|').Append(_edit.Text).Append(_edit.Shift ? '^' : '_');
+                return;
+            }
             if (_pop == Pop.Choice)
             {
                 int cur = -1;
@@ -223,13 +266,14 @@ namespace CascadeMenu.Menu.Skins
             Hit(cx, cy, cw, ch, null);   // the card itself swallows clicks
 
             const float pad = 14f;
-            string title = _pop == Pop.Search ? "Search" : _choiceTitle ?? "Choose";
+            string title = _pop == Pop.Search ? "Search" : _pop == Pop.Text ? (_edit != null ? _edit.Title : "Type") : _choiceTitle ?? "Choose";
             Text(cx + pad, cy + 6f, cw - 80f, 40f, "<b>" + title + "</b>", 22f, Color.white);
             Image closeBg = Box(cx + cw - 46f, cy + 8f, 34f, 34f, new Color(1f, 1f, 1f, 0.07f), 8);
             Icon(cx + cw - 38f, cy + 16f, 18f, CascadeIcon.Close, Color.white);
-            Hit(cx + cw - 46f, cy + 8f, 34f, 34f, ClosePop, closeBg, new Color(0.9f, 0.25f, 0.3f, 0.85f));
+            Hit(cx + cw - 46f, cy + 8f, 34f, 34f, () => { if (_pop == Pop.Text) FinishText(false); else ClosePop(); }, closeBg, new Color(0.9f, 0.25f, 0.3f, 0.85f));
 
             if (_pop == Pop.Search) DrawSearch(cx, cy + 50f, cw, ch - 50f, pad, accent);
+            else if (_pop == Pop.Text) DrawTextEdit(cx, cy + 50f, cw, ch - 50f, pad, accent);
             else DrawChoice(cx, cy + 50f, cw, ch - 50f, pad, accent);
         }
 
@@ -438,10 +482,23 @@ namespace CascadeMenu.Menu.Skins
             }
         }
 
+        /// <summary>The search keys (capitals, no Shift).</summary>
         private void DrawKeys(float x, float y, float w, float keyH, float gap, Color accent)
         {
-            string[] rows = MenuSearch.KeyRows;
-            float keyW = (w - gap * 9f) / 10f;
+            DrawKeyGrid(x, y, w, keyH, gap, accent, MenuSearch.KeyRows, null,
+                key => { _query = MenuSearch.Press(_query, key); _resultPage = 0; Dirty = true; });
+        }
+
+        /// <summary>
+        /// An on-screen keyboard: the rows, then Space / Delete / Clear (and
+        /// Shift when <paramref name="edit"/> is given; its letters follow Shift).
+        /// </summary>
+        private void DrawKeyGrid(float x, float y, float w, float keyH, float gap, Color accent, string[] rows, TextEdit edit, Action<string> press)
+        {
+            int most = 1;
+            foreach (string row in rows) most = Mathf.Max(most, row.Length);
+            float keyW = (w - gap * (most - 1)) / most;
+            Color fill = new Color(1f, 1f, 1f, 0.08f);
             for (int r = 0; r < rows.Length; r++)
             {
                 string row = rows[r];
@@ -450,23 +507,65 @@ namespace CascadeMenu.Menu.Skins
                 for (int i = 0; i < row.Length; i++)
                 {
                     string key = row[i].ToString();
-                    Key(kx, y, keyW, keyH, key, key, new Color(1f, 1f, 1f, 0.08f));
+                    Key(kx, y, keyW, keyH, edit != null ? edit.Label(row[i]) : key, key, fill, press);
                     kx += keyW + gap;
                 }
                 y += keyH + gap;
             }
+            Color soft = new Color(accent.r, accent.g, accent.b, 0.35f);
+            if (edit != null)
+            {
+                float quarter = (w - gap * 3f) / 4f;
+                Key(x, y, quarter, keyH, "Shift", "SHIFT", edit.Shift ? new Color(accent.r, accent.g, accent.b, 0.6f) : fill, press);
+                Key(x + quarter + gap, y, quarter, keyH, "Space", "SPACE", fill, press);
+                Key(x + 2f * (quarter + gap), y, quarter, keyH, "Delete", "DEL", fill, press);
+                Key(x + 3f * (quarter + gap), y, quarter, keyH, "Clear", "CLEAR", soft, press);
+                return;
+            }
             float third = (w - gap * 2f) / 3f;
-            Key(x, y, third, keyH, "Space", "SPACE", new Color(1f, 1f, 1f, 0.08f));
-            Key(x + third + gap, y, third, keyH, "Delete", "DEL", new Color(1f, 1f, 1f, 0.08f));
-            Key(x + 2f * (third + gap), y, third, keyH, "Clear", "CLEAR", new Color(accent.r, accent.g, accent.b, 0.35f));
+            Key(x, y, third, keyH, "Space", "SPACE", fill, press);
+            Key(x + third + gap, y, third, keyH, "Delete", "DEL", fill, press);
+            Key(x + 2f * (third + gap), y, third, keyH, "Clear", "CLEAR", soft, press);
         }
 
-        private void Key(float x, float y, float w, float h, string label, string press, Color fill)
+        private void Key(float x, float y, float w, float h, string label, string key, Color fill, Action<string> press)
         {
             Image bg = Box(x, y, w, h, fill, 7);
-            TextMeshProUGUI t = Text(x, y, w, h, label, 15f, Color.white, TextAlignmentOptions.Center, true);
-            Hit(x, y, w, h, () => { _query = MenuSearch.Press(_query, press); _resultPage = 0; Dirty = true; },
-                bg, Lighter(fill, 0.25f), t, Color.white);
+            TextMeshProUGUI t = Text(x, y, w, h, label, 16f, Color.white, TextAlignmentOptions.Center, true);
+            Hit(x, y, w, h, () => press(key), bg, Lighter(fill, 0.25f), t, Color.white);
+        }
+
+        /// <summary>The text box pop-up: the text, the keys, Done and Cancel.</summary>
+        private void DrawTextEdit(float x, float y, float w, float h, float pad, Color accent)
+        {
+            TextEdit edit = _edit;
+            if (edit == null) return;
+            Color dim = new Color(1f, 1f, 1f, 0.55f);
+            float fx = x + pad, fw = w - pad * 2f;
+
+            Box(fx, y, fw, 54f, new Color(1f, 1f, 1f, 0.08f), 10);
+            Outline(fx, y, fw, 54f, new Color(accent.r, accent.g, accent.b, 0.6f), 10, 2);
+            Text(fx + 14f, y, fw - 28f, 54f, edit.Shown(ColorUtility.ToHtmlStringRGB(accent)), 19f, edit.Empty ? dim : Color.white);
+            y += 60f;
+            Text(fx, y, fw, 26f, (edit.Text ?? string.Empty).Length + " / " + edit.Max +
+                 (ScreenMode ? "   ·   type on your keyboard, Enter = Done, Esc = Cancel" : "   ·   press the keys below"), 13f, dim);
+            y += 34f;
+
+            // Done / Cancel at the bottom, the keys above them.
+            const float btnH = 52f, keyH = 44f, keyGap = 6f;
+            float by = y + h - 94f - btnH - pad;
+            float kbH = (TextEdit.Rows.Length + 1) * (keyH + keyGap);
+            float ky = Mathf.Max(y, by - 12f - kbH);
+            Action<string> press = key => { if (_edit != null) { _edit.Press(key); Dirty = true; } };
+            DrawKeyGrid(fx, ky, fw, keyH, keyGap, accent, TextEdit.Rows, edit, press);
+
+            float half = (fw - 10f) * 0.5f;
+            Image cancel = Box(fx, by, half, btnH, new Color(1f, 1f, 1f, 0.08f), 10);
+            Text(fx, by, half, btnH, "Cancel", 18f, Color.white, TextAlignmentOptions.Center, true);
+            Hit(fx, by, half, btnH, () => FinishText(false), cancel, new Color(1f, 1f, 1f, 0.16f));
+            Image done = Box(fx + half + 10f, by, half, btnH, new Color(accent.r, accent.g, accent.b, 0.75f), 10);
+            Text(fx + half + 10f, by, half, btnH, "Done", 18f, Color.white, TextAlignmentOptions.Center, true);
+            Hit(fx + half + 10f, by, half, btnH, () => FinishText(true), done, new Color(accent.r, accent.g, accent.b, 0.95f));
         }
 
         // ---- touch to press (VR) -----------------------------------------

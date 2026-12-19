@@ -129,6 +129,18 @@ namespace CascadeMenu.Menu.Skins
         }
 
         /// <summary>The lines of one sub-tab (or the whole page when <paramref name="group"/> is null).</summary>
+        /// <summary>
+        /// <see cref="Build"/> with text fields as editable lines (TextGet / TextSet),
+        /// for menus that have their own keyboard to type into them.
+        /// </summary>
+        internal static void BuildEditable(CascadePage page, string group, List<PageLine> into)
+        {
+            bool was = InlineText;
+            InlineText = true;
+            try { Build(page, group, into); }
+            finally { InlineText = was; }
+        }
+
         internal static void Build(CascadePage page, string group, List<PageLine> into)
         {
             if (page == null) return;
