@@ -2818,21 +2818,13 @@ namespace CascadeMenu.Menu
             }
         }
 
+        /// <summary>
+        /// Every notification goes the same way (Wave pixel lines or ImGui
+        /// notifications only when you picked them), so PC and VR show the
+        /// same cards whether a menu is open or not.
+        /// </summary>
         public void ShowToast(string title, string message)
         {
-            if (CascadeMenu.Menu.Skins.WaveNotify.Show(title, message))
-            {
-                return;
-            }
-            if (ImGuiBridge.Toast(title, message))
-            {
-                return;
-            }
-            if (_open && _window != null)
-            {
-                _window.ShowToast(title, message);
-                return;
-            }
             StandaloneNotificationOverlay.Notify(title, message);
         }
 

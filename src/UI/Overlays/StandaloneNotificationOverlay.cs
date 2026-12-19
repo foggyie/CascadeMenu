@@ -7,8 +7,10 @@ using UnityEngine.UI;
 namespace CascadeMenu.UI
 {
     /// <summary>
-    /// Cascade notifications while the menu is closed: a small canvas held in
-    /// front of your view. Its look follows Settings → Notifications (shared
+    /// Cascade's one notification system, for every menu style. On a PC the
+    /// cards are drawn straight on the screen (always visible, whatever camera
+    /// the game shows). In VR they float in front of your eyes (drawn on top
+    /// of walls, so they never hide inside one) or sit on your hand. Its look follows Settings → Notifications (shared
     /// with Dear ImGui and the macOS window): any of 9 spots, Card / Compact /
     /// Minimal / Glass, your colors, size, duration, icon, timer bar and
     /// slide / fade / pop animation.
@@ -28,6 +30,10 @@ namespace CascadeMenu.UI
         private const float VrCanvasWidth = 620f;
         private const float VrCanvasHeight = 400f;
         private bool _vrLayout;
+        private bool _screenMode;
+        private Canvas _canvas;
+        private CanvasScaler _scaler;
+        private static Material _onTopUi;
         private const float Margin = 14f;
         private const float Gap = 6f;
 
@@ -41,19 +47,83 @@ namespace CascadeMenu.UI
             // created after a live theme switch already has the new colors.
             _theme = CascadeTheme.Active ?? CascadeTheme.FromConfig(config);
 
-            var canvasObject = new GameObject("CascadeNotifications", typeof(RectTransform), typeof(Canvas));
+            var canvasObject = new GameObject("CascadeNotifications", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             DontDestroyOnLoad(canvasObject);
             _canvasRect = (RectTransform)canvasObject.transform;
             _canvasRect.sizeDelta = new Vector2(CanvasWidth, CanvasHeight);
             _canvasRect.localScale = Vector3.one * 0.00072f;
 
-            Canvas canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 160;
+            _canvas = canvasObject.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.WorldSpace;
+            _canvas.sortingOrder = 32000;
+            _scaler = canvasObject.GetComponent<CanvasScaler>();
+            _scaler.enabled = false;
+            SetScreenMode(!CascadeMenuBehaviour.IsVrActive());
+        }
+
+        /// <summary>PC: a screen overlay. VR: a world canvas placed each frame.</summary>
+        private void SetScreenMode(bool screen)
+        {
+            if (_canvas == null) return;
+            _screenMode = screen;
+            if (screen)
+            {
+                _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                _canvas.worldCamera = null;
+                _scaler.enabled = true;
+                _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+                _scaler.scaleFactor = ScreenScale;
+                _canvasRect.localScale = Vector3.one;
+                _handLayout = false;
+            }
+            else
+            {
+                _scaler.enabled = false;
+                _canvas.renderMode = RenderMode.WorldSpace;
+                _canvasRect.sizeDelta = new Vector2(VrCanvasWidth, VrCanvasHeight);
+                _vrLayout = true;
+            }
+            _lastPlace = -1;
+        }
+
+        private static float ScreenScale
+        {
+            get { return Mathf.Clamp(Screen.height / 1080f, 0.6f, 3f) * 1.3f; }
+        }
+
+        /// <summary>UI material that draws over walls (for the VR cards).</summary>
+        private static Material OnTopUi
+        {
+            get
+            {
+                if (_onTopUi != null) return _onTopUi;
+                Shader shader = Shader.Find("UI/Default");
+                if (shader == null) return null;
+                _onTopUi = new Material(shader) { name = "CascadeNotifyOnTop", renderQueue = 4020 };
+                if (_onTopUi.HasProperty("unity_GUIZTestMode")) _onTopUi.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+                return _onTopUi;
+            }
+        }
+
+        private static void DrawOnTop(GameObject card)
+        {
+            Material ui = OnTopUi;
+            foreach (Graphic g in card.GetComponentsInChildren<Graphic>(true))
+            {
+                var tmp = g as TMP_Text;
+                if (tmp != null)
+                {
+                    Material m = tmp.fontMaterial;   // its own copy
+                    if (m != null && m.HasProperty("unity_GUIZTestMode")) m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+                    if (m != null) m.renderQueue = 4021;
+                }
+                else if (ui != null) g.material = ui;
+            }
         }
 
         internal static void Notify(string title, string message)
         {
+            if (string.IsNullOrEmpty(title) && string.IsNullOrEmpty(message)) return;
             // On a hand in VR: always the 3D cards, whatever the menu style.
             if (_instance != null && OnHand) { _instance.Show(title, message); return; }
             // Wave style: [TAG] TEXT pixel lines.
@@ -76,10 +146,24 @@ namespace CascadeMenu.UI
         private void LateUpdate()
         {
             if (_canvasRect == null) return;
+            bool vrNow = CascadeMenuBehaviour.IsVrActive();
+            if (vrNow == _screenMode) SetScreenMode(!vrNow);
+            if (_screenMode)
+            {
+                float sf = ScreenScale;
+                if (!Mathf.Approximately(_scaler.scaleFactor, sf)) _scaler.scaleFactor = sf;
+                if (NotifyStyle.Place != _lastPlace)
+                {
+                    _lastPlace = NotifyStyle.Place;
+                    RefreshPositions();
+                }
+                if (CascadeTheme.Active != null) _theme = CascadeTheme.Active;
+                return;
+            }
+
             Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
-            Canvas canvas = _canvasRect.GetComponent<Canvas>();
-            if (canvas != null) canvas.worldCamera = camera;
+            if (_canvas != null) _canvas.worldCamera = camera;
 
             if (OnHand && PlaceOnHand(camera)) return;
             if (_handLayout)
@@ -206,6 +290,7 @@ namespace CascadeMenu.UI
                 CascadeUI.Panel(timer, new Color(accent.r, accent.g, accent.b, 0.9f), 1).raycastTarget = false;
             }
 
+            DrawOnTop(card.gameObject);
             StandaloneNotificationCard view = card.gameObject.AddComponent<StandaloneNotificationCard>();
             view.Initialize(this, group, timer, NotifyStyle.Duration, NotifyStyle.Animation, NotifyStyle.SlideFrom);
             _cards.Add(view);
