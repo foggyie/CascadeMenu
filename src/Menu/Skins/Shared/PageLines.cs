@@ -44,6 +44,16 @@ namespace CascadeMenu.Menu.Skins
         public int TextMax = 64;
         public string Placeholder;
 
+        // Sliders and steppers: the real range, so a menu can draw a track you drag.
+        public Func<float> SliderGet;
+        public Action<float> SliderSet;
+        public float Min, Max;
+        public bool Whole;            // steppers: whole numbers only
+
+        // Colour wheels: the real colour, so a menu can show a colour picker.
+        public Func<Color> ColorGet;
+        public Action<Color> ColorSet;
+
         public string ValueText
         {
             get
@@ -255,7 +265,10 @@ namespace CascadeMenu.Menu.Skins
                         Value = () => slider.Format != null ? Clean(slider.Format(get())) : get().ToString("0.##", CultureInfo.InvariantCulture),
                         Dec = () => slider.Set?.Invoke(Mathf.Clamp(get() - step, slider.Min, slider.Max)),
                         Inc = () => slider.Set?.Invoke(Mathf.Clamp(get() + step, slider.Min, slider.Max)),
-                        Click = () => slider.Set?.Invoke(get() + step > slider.Max + step * 0.5f ? slider.Min : Mathf.Clamp(get() + step, slider.Min, slider.Max))
+                        Click = () => slider.Set?.Invoke(get() + step > slider.Max + step * 0.5f ? slider.Min : Mathf.Clamp(get() + step, slider.Min, slider.Max)),
+                        SliderGet = get,
+                        SliderSet = slider.Set != null ? v => slider.Set(Mathf.Clamp(v, slider.Min, slider.Max)) : (Action<float>)null,
+                        Min = slider.Min, Max = slider.Max
                     });
                     return;
                 }
@@ -269,7 +282,10 @@ namespace CascadeMenu.Menu.Skins
                         Value = () => stepper.Format != null ? Clean(stepper.Format(get())) : get().ToString(CultureInfo.InvariantCulture),
                         Dec = () => stepper.Set?.Invoke(Mathf.Clamp(get() - 1, stepper.Min, stepper.Max)),
                         Inc = () => stepper.Set?.Invoke(Mathf.Clamp(get() + 1, stepper.Min, stepper.Max)),
-                        Click = () => stepper.Set?.Invoke(get() >= stepper.Max ? stepper.Min : get() + 1)
+                        Click = () => stepper.Set?.Invoke(get() >= stepper.Max ? stepper.Min : get() + 1),
+                        SliderGet = () => get(),
+                        SliderSet = stepper.Set != null ? v => stepper.Set(Mathf.Clamp(Mathf.RoundToInt(v), stepper.Min, stepper.Max)) : (Action<float>)null,
+                        Min = stepper.Min, Max = stepper.Max, Whole = true
                     });
                     return;
                 }
@@ -399,7 +415,9 @@ namespace CascadeMenu.Menu.Skins
                         Value = () => "#" + ColorUtility.ToHtmlStringRGB(wheel.Get()),
                         Dec = () => shift(-1f / 24f),
                         Inc = () => shift(1f / 24f),
-                        Click = () => shift(1f / 24f)
+                        Click = () => shift(1f / 24f),
+                        ColorGet = wheel.Get,
+                        ColorSet = wheel.Set
                     });
                     return;
                 }

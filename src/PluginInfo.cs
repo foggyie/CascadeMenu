@@ -22,6 +22,9 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "New menu style: Onyx, a clean desktop-client window (dark or light): sidebar sections and a profile card, config and config-group dropdowns, search with suggested keywords from what you use most, every sub-tab as a card with switches, slider tracks, dropdowns, colour pickers and ⋯ for a mod's settings",
+            "Onyx Inventory: wear any cosmetic on yourself (only you see it) with a live preview gorilla you can spin, Unlock all, Take everything off, and change your colour with a picker or 0-9 sliders",
+            "Onyx Configs: create, save, load, rename, duplicate, delete, groups (Main, Competitive...) and share codes you copy and import. Onyx Menu settings: raycast / cursor / touch pointer, float on hand / wrist / world panel, size and height with a ghost preview, render quality, auto hide, haptics, scale and fade animations, anchor hand",
             "New menu style: Synapse, held like the classic templates. Hold the menu button and it sits on your hand, let go and it drops away; touch buttons with your other finger. Disconnect / Return / search on top, big rounded rows with stars to pin favorites, < > on values, page arrows, six themes, a floating keyboard for search",
             "Shaders: diffuse lighting (sun + sky shading), area lights (place glowing panels; lamps as soft round lights), subsurface scattering (soft gorillas, light through hands and ears) and a Global illumination switch",
             "On-screen keyboard in every style: text boxes (menu name, room code...) open keys right in the menu you use, with Shift, symbols, Done and Cancel; Sketch gets Search; Flow's search keys show on PC too",

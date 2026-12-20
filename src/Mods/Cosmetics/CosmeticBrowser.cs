@@ -40,7 +40,7 @@ namespace CascadeMenu.Mods.Cosmetics
         internal static int OwnedFilter;
         internal static readonly string[] OwnedFilterNames = { "All", "Owned", "Not owned" };
 
-        private static readonly CosmeticsController.CosmeticCategory[] Categories = BuildCategories();
+        internal static readonly CosmeticsController.CosmeticCategory[] Categories = BuildCategories();
 
         private static CosmeticsController.CosmeticCategory[] BuildCategories()
         {
@@ -253,7 +253,7 @@ namespace CascadeMenu.Mods.Cosmetics
         // Data helpers
         // -----------------------------------------------------------------
 
-        private static List<CosmeticsController.CosmeticItem> Collect(
+        internal static List<CosmeticsController.CosmeticItem> Collect(
             CosmeticsController controller,
             CosmeticsController.CosmeticCategory category,
             bool all)
@@ -320,7 +320,7 @@ namespace CascadeMenu.Mods.Cosmetics
             return count;
         }
 
-        private static CosmeticsController GetController()
+        internal static CosmeticsController GetController()
         {
             return CosmeticsController.hasInstance ? CosmeticsController.instance : null;
         }

@@ -1,6 +1,6 @@
 # Cascade Menu
 
-A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **12 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **10 simple tabs**.
+A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **13 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **10 simple tabs**.
 
 Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last number goes up by itself with every update; the About page shows the exact one).
 
@@ -59,6 +59,7 @@ Every style shows the same tabs, mods and settings. Only the look changes.
 | 9 | **Orbit** | Cards that curve around you in VR, with a dock of tabs and a clock underneath. |
 | 10 | **Template** | The classic hand-held menu: italic title with the page number, eight long buttons, tall side page arrows, - / + value buttons, six colour themes and rainbow. |
 | 11 | **Synapse** | Held like the classic templates: hold the menu button and it sits on your hand, let go and it drops away (Hold to open, Drop on close). Touch buttons with your other finger (or turn on the laser). Disconnect / Return / search on top, big rounded rows with a star to pin mods to Favorites, < > on values, big page arrows, page number in the corner, six themes. Search floats a big keyboard in front of you. |
+| 12 | **Onyx** | A clean desktop-client window, dark or light: sidebar sections (Main / Core / Menu) with a profile card, a top bar with save, config and config-group dropdowns and search (suggested keywords from what you use most), and every sub-tab as a card with switches, slider tracks, dropdowns, colour pickers and a ⋯ button for a mod's settings. **Inventory**: wear any cosmetic on yourself (only you see it) with a live preview gorilla you can spin, and change your colour. **Configs**: create, save, rename, duplicate, delete, groups and share codes. **Menu**: raycast / cursor / touch pointer, float on hand / wrist / world panel, size and height with a ghost preview, render quality, auto hide, haptics and animations. |
 
 All styles work in both places:
 - **PC:** a window on your screen that you use with the mouse.
@@ -104,7 +105,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <details open>
 <summary><b>Interface and look</b></summary>
 
-- 12 menu styles (see above), all sharing the same pages.
+- 13 menu styles (see above), all sharing the same pages.
 - **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Cascade".
 - **Menu font** applies to every menu style, HUD, notification and pop-up, Dear ImGui included (Wave keeps its pixel font).
 - Themes: dark, light and seasonal presets (Halloween, Christmas, Valentine's and more). You can make custom colours with a colour wheel, or turn on **RGB Rainbow** mode.
@@ -351,7 +352,7 @@ CascadeMenu/
       Input/            Keybinds, VR input, controller highlight navigation
       Pages/            Page builders, the 9 simple tabs, settings tidy-up, themes
       Skins/            One folder per menu style:
-        MacOS/ Handheld/ Wave/ Fateful/ Flow/ Sketch/ Synapse/
+        MacOS/ Handheld/ Wave/ Fateful/ Flow/ Sketch/ Synapse/ Onyx/
         Panel/          Shared engine + Click GUI, Aura, Orbit, Template
         Shared/         Page lines, search, ESP preview
       Style/            Backgrounds, notification style
@@ -432,7 +433,7 @@ Then register it in:
 ## Credits
 
 - **foggyie**: maintainer of Cascade Menu.
-- **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit, Template, Synapse), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
+- **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit, Template, Synapse, Onyx), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
 - **OpenCode**: help with the theme system, mod lifecycle, settings panels and docs.
 - **ii's Stupid Menu** (GPL-3.0): some defensive methods (such as anti-crash) were adapted from it. Credit is kept in the source files.
 - **GorillaLegs** by PurpleMoonieee (GPL-3.0): the method behind Gorilla Legs. Credit is kept in the source file.

@@ -487,7 +487,7 @@ namespace CascadeMenu.ImGuiMenu
             // Flat sections instead of fly-out submenus: no arrows inside arrows.
             ImGui.TextDisabled("MENU STYLE");
             {
-                string[] styles = { "Cascade Window (macOS)", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template", "Synapse" };
+                string[] styles = { "Cascade Window (macOS)", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template", "Synapse", "Onyx" };
                 int current = _config != null ? _config.MenuStyle.Value : 2;
                 for (int i = 0; i < styles.Length; i++)
                 {
