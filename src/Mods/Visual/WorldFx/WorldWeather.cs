@@ -1,10 +1,10 @@
 using System;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Local weather that follows you around: rain, snow, ash, petals and
@@ -152,7 +152,7 @@ namespace CascadeMenu.Mods.Visual.World
         {
             try
             {
-                _root = new GameObject("CascadeWorldWeather");
+                _root = new GameObject("NonsenseWorldWeather");
                 if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
                 _root.SetActive(false);
 

@@ -4,17 +4,17 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.XR;
-using CascadeMenu.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Thin, client-side player-targeting "gun".
@@ -70,12 +70,12 @@ namespace CascadeMenu.Mods.Tools
         {
             if (Instance == null || Instance._config == null) return;
 
-            int count = CascadeThemePreset.All.Length;
+            int count = NonsenseThemePreset.All.Length;
             int next = (Instance._config.GunAccentIndex.Value + 1) % count;
             Instance._config.GunAccentIndex.Value = next;
 
-            CascadeThemePalette palette = CascadeThemePreset.All[next].Palette;
-            Color accent = palette[(int)CascadePaletteIndex.Accent];
+            NonsenseThemePalette palette = NonsenseThemePreset.All[next].Palette;
+            Color accent = palette[(int)NonsensePaletteIndex.Accent];
             string hex = "#" + ColorUtility.ToHtmlStringRGB(accent);
             Instance._config.GunUseThemeColor.Value = false;
             Instance._config.GunBeamColor.Value = hex;
@@ -148,7 +148,7 @@ namespace CascadeMenu.Mods.Tools
             RefreshColors(true);
             ProfilerStats.Register(ProfilerStats.GunLibKey, "GunLib",
                 "Aim ray, solid-surface raycast, beam and ring");
-            Plugin.Log?.LogInfo("Cascade gun ready. Enabled=" + config.GunEnabled.Value +
+            Plugin.Log?.LogInfo("Nonsense gun ready. Enabled=" + config.GunEnabled.Value +
                                 " RequireGrip=" + config.GunRequireGrip.Value +
                                 " Module=" + config.GunModule.Value);
         }
@@ -163,7 +163,7 @@ namespace CascadeMenu.Mods.Tools
             if (shader == null) shader = Shader.Find("Unlit/Color");
             if (shader == null)
             {
-                Plugin.Log?.LogWarning("Cascade gun: no usable shader found.");
+                Plugin.Log?.LogWarning("Nonsense gun: no usable shader found.");
                 return;
             }
 
@@ -180,7 +180,7 @@ namespace CascadeMenu.Mods.Tools
             if (_material.HasProperty("_DstBlend"))
                 _material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
 
-            var beamObject = new GameObject("CascadeGunBeam");
+            var beamObject = new GameObject("NonsenseGunBeam");
             beamObject.transform.SetParent(transform, false);
             _beam = beamObject.AddComponent<LineRenderer>();
             _beam.positionCount = 2;
@@ -194,7 +194,7 @@ namespace CascadeMenu.Mods.Tools
             _beam.sortingOrder = 330;
             _beam.enabled = false;
 
-            var ringObject = new GameObject("CascadeGunTargetRing");
+            var ringObject = new GameObject("NonsenseGunTargetRing");
             ringObject.transform.SetParent(transform, false);
             _ring = ringObject.AddComponent<LineRenderer>();
             _ring.positionCount = 32;
@@ -219,7 +219,7 @@ namespace CascadeMenu.Mods.Tools
         {
             if (_config == null) return;
 
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             int version = theme != null ? theme.Version : -1;
             string beamHex = _config.GunBeamColor.Value ?? string.Empty;
             string ringHex = _config.GunRingColor.Value ?? string.Empty;
@@ -312,13 +312,13 @@ namespace CascadeMenu.Mods.Tools
 
             bool active = mod != null ? mod.IsActive : _config.GunActive.Value;
             // Public lobby: no beam, no target and no gun actions.
-            bool locked = CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked;
+            bool locked = NonsenseMenu.Mods.Core.ModdedRoomGuard.GameplayLocked;
             bool show = !locked && ((armed && active) || ActiveGunAction != null);
 
             bool requireGrip = _config.GunRequireGrip.Value;
             HandSide gripHand = ResolveConfiguredGripHand();
             bool gripHeld = !requireGrip || IsGripHeld(out gripHand);
-            bool menuOpen = CascadeMenuBehaviour.IsMenuOpen;
+            bool menuOpen = NonsenseMenuBehaviour.IsMenuOpen;
 
             // Releasing grip (or disabling, or opening the menu) must clean up
             // the beam, the ring and any pending hit immediately.
@@ -489,7 +489,7 @@ namespace CascadeMenu.Mods.Tools
 
             if (rig == null)
             {
-                Plugin.Log?.LogInfo("Cascade gun: no player under the beam.");
+                Plugin.Log?.LogInfo("Nonsense gun: no player under the beam.");
                 return;
             }
 
@@ -501,19 +501,19 @@ namespace CascadeMenu.Mods.Tools
                 case 0: // Select
                     SelectedRig = rig;
                     SelectedTargetName = name;
-                    Plugin.Log?.LogInfo("Cascade gun selected player: " + name);
+                    Plugin.Log?.LogInfo("Nonsense gun selected player: " + name);
                     break;
 
                 case 1: // Mark
                     MarkedRig = rig;
                     SelectedRig = rig;
                     SelectedTargetName = name;
-                    Plugin.Log?.LogInfo("Cascade gun marked player: " + name);
+                    Plugin.Log?.LogInfo("Nonsense gun marked player: " + name);
                     break;
 
                 case 2: // Copy Name
                     GUIUtility.systemCopyBuffer = name;
-                    Plugin.Log?.LogInfo("Cascade gun copied player name: " + name);
+                    Plugin.Log?.LogInfo("Nonsense gun copied player name: " + name);
                     break;
             }
         }
@@ -594,7 +594,7 @@ namespace CascadeMenu.Mods.Tools
                     return Mouse.current != null && Mouse.current.middleButton.isPressed;
                 case 3:
                     Key key = Keybinds.Parse(_config.GunPcGripKey.Value, Key.LeftAlt);
-                    Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
+                    Keyboard keyboard = NonsenseMenu.Mods.Core.ModKit.Keys;
                     if (keyboard == null || key == Key.None) return false;
                     return keyboard[key] != null && keyboard[key].isPressed;
                 default:
@@ -646,7 +646,7 @@ namespace CascadeMenu.Mods.Tools
                 return true;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             // Desktop: the mouse/crosshair camera ray is the authoritative aim
             // ray. Casting from the hand would parallax away from the pointer.
@@ -696,7 +696,7 @@ namespace CascadeMenu.Mods.Tools
                 return handTransform.position;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null)
             {
                 float side = hand == HandSide.Left ? -0.18f : 0.18f;
@@ -974,7 +974,7 @@ namespace CascadeMenu.Mods.Tools
 
             radius = Mathf.Clamp(radius, 0.12f, 0.9f);
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             Vector3 right = camera != null ? camera.transform.right : Vector3.right;
             Vector3 up = camera != null ? camera.transform.up : Vector3.forward;
 

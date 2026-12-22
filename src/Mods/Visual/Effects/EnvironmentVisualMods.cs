@@ -4,10 +4,10 @@ using System.Reflection;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.Rendering;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Client-side lighting & fog remover for crisp visibility in dark maps.
@@ -206,7 +206,7 @@ namespace CascadeMenu.Mods.Visual
             isToggle = true;
 
             AddSetting(ModSetting.Toggle("rainbow", "Rainbow ring",
-                "Cycle rainbow hue instead of matching Cascade theme accent",
+                "Cycle rainbow hue instead of matching Nonsense theme accent",
                 () => _rainbow, v => _rainbow = v));
 
             AddSetting(ModSetting.Slider("sens", "Sensitivity",
@@ -265,7 +265,7 @@ namespace CascadeMenu.Mods.Visual
 
             Color col = _rainbow
                 ? Color.HSVToRGB(Mathf.Repeat(Time.time * 0.3f, 1f), 0.9f, 1f)
-                : (CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.28f, 0.72f, 1f));
+                : (NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.28f, 0.72f, 1f));
             col.a = 0.85f;
             _ring.startColor = col;
             _ring.endColor = col;
@@ -274,7 +274,7 @@ namespace CascadeMenu.Mods.Visual
 
         private void EnsureRing()
         {
-            var go = new GameObject("CascadeVoiceVisualizerRing");
+            var go = new GameObject("NonsenseVoiceVisualizerRing");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _ring = go.AddComponent<LineRenderer>();
             _ring.useWorldSpace = true;
@@ -361,7 +361,7 @@ namespace CascadeMenu.Mods.Visual
                 vel = nextVel;
             }
 
-            Color c = CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.3f, 0.85f, 1f);
+            Color c = NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.3f, 0.85f, 1f);
             _line.startColor = new Color(c.r, c.g, c.b, 0.85f);
             _line.endColor = new Color(c.r, c.g, c.b, 0.15f);
             _line.positionCount = count;
@@ -371,7 +371,7 @@ namespace CascadeMenu.Mods.Visual
 
         private void CreateLine()
         {
-            var go = new GameObject("CascadeJumpArc");
+            var go = new GameObject("NonsenseJumpArc");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _line = go.AddComponent<LineRenderer>();
             _line.useWorldSpace = true;

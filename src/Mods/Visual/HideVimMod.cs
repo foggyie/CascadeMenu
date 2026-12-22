@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaTagScripts.Subscription;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Hides the VIM subscription gift stuff (gift screens, help page, the gift

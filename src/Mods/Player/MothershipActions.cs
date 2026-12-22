@@ -3,13 +3,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaNetworking;
 using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Thin, guarded wrapper around Gorilla Tag's own backend SDK
@@ -324,6 +324,11 @@ namespace CascadeMenu.Mods.Player
                 return;
             }
 
+            if (!BanWarning.Confirmed("Publish to room"))
+            {
+                SetStatus("Ban risk: turn it on again within 10 seconds to publish anyway.");
+                return;
+            }
             bool ok = SpoofState.PublishId(id);
             SetStatus(ok
                 ? "Published " + id + " to this room as your mothershipId."

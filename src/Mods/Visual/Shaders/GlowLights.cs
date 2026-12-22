@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// The lamps the light-glow effect shines from: every point and spot light

@@ -1,6 +1,6 @@
 using HarmonyLib;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Keeps the local VRRig alive and prevents PostTick from running while

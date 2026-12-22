@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using ExitGames.Client.Photon;
 using HarmonyLib;
 using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Anti Crash (defensive): blocks the common ways other players try to lag,
@@ -68,7 +68,7 @@ namespace CascadeMenu.Mods.Player
         private static void Patch()
         {
             if (_harmony != null) return;
-            _harmony = new Harmony("cascade.anticrash");
+            _harmony = new Harmony("nonsense.anticrash");
 
             // Projectile impact spam (the lag attack): cap impact effects per
             // frame and ignore collisions from a projectile that's dying.

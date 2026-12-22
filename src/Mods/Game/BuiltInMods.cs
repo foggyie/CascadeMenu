@@ -1,12 +1,12 @@
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     // ---------------------------------------------------------------------
-    // Switches the game already has: Cascade just flips them for you.
+    // Switches the game already has: Nonsense just flips them for you.
     // ---------------------------------------------------------------------
 
     /// <summary>The game's own "disable movement" switch: your body stays put.</summary>
@@ -106,7 +106,7 @@ namespace CascadeMenu.Mods.Game
                 if (VRRig.LocalRig != null) GorillaGameModes.GameMode.OptOut(VRRig.LocalRig);
                 ModKit.Notify("Game", "You sit out of the game mode");
             }
-            catch (System.Exception e) { Debug.LogWarning("[Cascade] Sit out failed: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Nonsense] Sit out failed: " + e.Message); }
         }
 
         public override void OnDisable()
@@ -115,7 +115,7 @@ namespace CascadeMenu.Mods.Game
             {
                 if (VRRig.LocalRig != null) GorillaGameModes.GameMode.OptIn(VRRig.LocalRig);
             }
-            catch (System.Exception e) { Debug.LogWarning("[Cascade] Opt in failed: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Nonsense] Opt in failed: " + e.Message); }
         }
     }
 }

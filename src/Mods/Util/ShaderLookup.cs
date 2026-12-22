@@ -1,14 +1,14 @@
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Util
+namespace NonsenseMenu.Mods.Util
 {
     /// <summary>
     /// Cached shader lookups to avoid repeated Find calls with identical fallback chains.

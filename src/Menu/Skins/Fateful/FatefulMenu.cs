@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Fateful UI (Menu style 4): a rebuild of Fateful's dark glass menu on
-    /// Cascade's own widget layer, matching the real window geometry.
+    /// Nonsense's own widget layer, matching the real window geometry.
     ///
     ///   ┌──────────────────────────────────────────────────────────┐
     ///   │ Fateful    (Home  Modules  Configs  Players ...)   ⌕  ⚙   │
@@ -48,7 +48,7 @@ namespace CascadeMenu.Menu.Skins
         internal const float RowGap = 8f;
         internal const string FatefulGroup = "Fateful";
 
-        private CascadeMenuBehaviour _menu;
+        private NonsenseMenuBehaviour _menu;
         private MenuConfig _config;
 
         private bool _open;
@@ -99,7 +99,7 @@ namespace CascadeMenu.Menu.Skins
         private float _fold;
 
         // Content caching.
-        private List<CascadePage> _pages;
+        private List<NonsensePage> _pages;
         private float _pagesAt = -100f;
         private readonly List<PageLine> _lines = new List<PageLine>();
         private string _signature = string.Empty;
@@ -198,7 +198,7 @@ namespace CascadeMenu.Menu.Skins
             _dirty = true;
         }
 
-        internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
+        internal void Initialize(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             _menu = menu;
             _config = config;
@@ -223,7 +223,7 @@ namespace CascadeMenu.Menu.Skins
                 _dirty = true;
                 _placed = false;
                 _panel.gameObject.SetActive(true);
-                ApplyMode(!CascadeMenuBehaviour.IsVrActive());
+                ApplyMode(!NonsenseMenuBehaviour.IsVrActive());
                 if (_screen) FreeCursor();
                 else Place();
             }
@@ -296,7 +296,7 @@ namespace CascadeMenu.Menu.Skins
                     else { SetOpen(false); return; }
                 }
 
-                bool screen = !CascadeMenuBehaviour.IsVrActive();
+                bool screen = !NonsenseMenuBehaviour.IsVrActive();
                 if (screen != _screen) ApplyMode(screen);
 
                 // The thumbstick scrolls and switches tabs here, so the game
@@ -404,7 +404,7 @@ namespace CascadeMenu.Menu.Skins
             else
             {
                 _canvas.renderMode = RenderMode.WorldSpace;
-                _canvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+                _canvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (_scaler != null) _scaler.enabled = false;
                 _canvasRect.sizeDelta = new Vector2(W, FrameH);
                 _canvasRect.pivot = new Vector2(0.5f, 0.5f);
@@ -438,7 +438,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void Place()
         {
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null || _canvasRect == null) return;
             MenuAnchor.GetPose(_config, camera, out Vector3 position, out Quaternion rotation);
             _canvasRect.SetPositionAndRotation(position, rotation);
@@ -660,7 +660,7 @@ namespace CascadeMenu.Menu.Skins
                 _cursorDot = Node("PointerDot", _panel, 0f, 0f, 14f, 14f);
                 _cursorFill = Box(_cursorDot, Color.white, 7);
                 var ring = Node("Ring", _cursorDot, -3f, -3f, 20f, 20f);
-                CascadeUI.Outline(ring, new Color(0f, 0f, 0f, 0.85f), 10, 2);
+                NonsenseUI.Outline(ring, new Color(0f, 0f, 0f, 0.85f), 10, 2);
                 foreach (Graphic g in _cursorDot.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
             }
             if (_cursorDot.GetSiblingIndex() != _panel.childCount - 1) _cursorDot.SetAsLastSibling();
@@ -972,7 +972,7 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         // Content: the same pages as every other style
         // -----------------------------------------------------------------
-        private List<CascadePage> Pages()
+        private List<NonsensePage> Pages()
         {
             if (_pages != null && Time.unscaledTime - _pagesAt <= 30f) return _pages;
             try
@@ -989,7 +989,7 @@ namespace CascadeMenu.Menu.Skins
             return _pages;
         }
 
-        private CascadePage CurrentPage()
+        private NonsensePage CurrentPage()
         {
             return PageLines.TabPage(Pages(), _tab);
         }
@@ -1036,12 +1036,12 @@ namespace CascadeMenu.Menu.Skins
                 }
             }
 
-            CascadePage page = CurrentPage();
+            NonsensePage page = CurrentPage();
             if (page == null)
             {
                 _lines.Add(new PageLine
                 {
-                    Label = "Open the Cascade window",
+                    Label = "Open the Nonsense window",
                     Kind = LineKind.Action,
                     Value = () => "OPEN",
                     Click = () => _menu.SetMenuStyle(0)
@@ -1057,7 +1057,7 @@ namespace CascadeMenu.Menu.Skins
         {
             _lines.Add(new PageLine
             {
-                Label = "Switch to Cascade Window", Kind = LineKind.Action,
+                Label = "Switch to Nonsense Window", Kind = LineKind.Action,
                 Value = () => "USE", Click = () => _menu.SetMenuStyle(0)
             });
             _lines.Add(new PageLine

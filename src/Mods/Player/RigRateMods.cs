@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using Photon.Pun;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Smooth Rig: sends your rig 50 times a second (Photon send rate and

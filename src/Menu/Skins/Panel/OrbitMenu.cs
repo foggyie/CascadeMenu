@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using BepInEx.Configuration;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Visual.Shaders;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Visual.Shaders;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Orbit (menu style 9): three soft cards that wrap around you in VR —
@@ -110,6 +110,13 @@ namespace CascadeMenu.Menu.Skins
             _settingsMod = null;
         }
 
+        protected override void OpenModSettingsHere(Mod mod)
+        {
+            _settingsMod = mod;
+            _setPage = 0;
+            MarkDirty();
+        }
+
         protected override void Back()
         {
             if (_settingsMod != null) { _settingsMod = null; MarkDirty(); return; }
@@ -172,7 +179,7 @@ namespace CascadeMenu.Menu.Skins
 
         private RectTransform Part(string name, float x, float y, float w, float h, Vector2 pivot, Vector3 euler)
         {
-            RectTransform r = CascadeUI.TopLeft(name, Root, x, y, w, h);
+            RectTransform r = NonsenseUI.TopLeft(name, Root, x, y, w, h);
             r.pivot = pivot;
             r.anchoredPosition = new Vector2(x + w * pivot.x, -y - h * (1f - pivot.y));
             r.localRotation = Quaternion.Euler(euler);
@@ -183,12 +190,12 @@ namespace CascadeMenu.Menu.Skins
         // Drawing in the current part (local coordinates) with hits on the flat panel.
         private Image B(float x, float y, float w, float h, Color c, int radius) { return Box(x, y, w, h, c, radius, _part); }
         private Image S(float x, float y, float w, float h, Sprite s, Color c) { return Sprite(x, y, w, h, s, c, Image.Type.Simple, _part); }
-        private Image I(float x, float y, float size, CascadeIcon icon, Color c) { return Icon(x, y, size, icon, c, _part); }
+        private Image I(float x, float y, float size, NonsenseIcon icon, Color c) { return Icon(x, y, size, icon, c, _part); }
         private TextMeshProUGUI T(float x, float y, float w, float h, string text, float size, Color c,
             TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, bool bold = false)
         { return Text(x, y, w, h, text, size, c, align, bold, _part); }
-        private void HitL(float x, float y, float w, float h, Action click, Image img = null, Color? over = null, TextMeshProUGUI label = null, Color? labelOver = null)
-        { Hit(_ox + x, _oy + y, w, h, click, img, over, label, labelOver); }
+        private HitBox HitL(float x, float y, float w, float h, Action click, Image img = null, Color? over = null, TextMeshProUGUI label = null, Color? labelOver = null)
+        { return Hit(_ox + x, _oy + y, w, h, click, img, over, label, labelOver); }
 
         // ---------------------------------------------------------------
         // Drawing
@@ -204,7 +211,7 @@ namespace CascadeMenu.Menu.Skins
             if (_settingsMod != null) DrawSettings(); else DrawGrid();
             _right = Part("Right", RX, 0f, RW, CardH, new Vector2(0f, 1f), new Vector3(0f, curve, 0f));
             DrawRight();
-            float dockW = TabCount * TabStep + 24f + ClockW;
+            float dockW = (TabCount + 2) * TabStep + 24f + ClockW;
             _dock = Part("Dock", (W - dockW) * 0.5f, DockY, dockW, DockH, new Vector2(0.5f, 1f), new Vector3(curve * 0.7f, 0f, 0f));
             DrawDock(dockW);
         }
@@ -219,7 +226,7 @@ namespace CascadeMenu.Menu.Skins
         private void DrawLeft()
         {
             CardBg(LW, CardH);
-            T(24f, 20f, LW - 48f, 20f, "CASCADE", 12f, TextDim, TextAlignmentOptions.MidlineLeft, true);
+            T(24f, 20f, LW - 48f, 20f, "NONSENSE", 12f, TextDim, TextAlignmentOptions.MidlineLeft, true);
             I(24f, 46f, 22f, TabIcon(Tab), TextMain);
             T(54f, 40f, LW - 78f, 34f, "<b>" + TabName(Tab) + "</b>", 24f, TextMain);
 
@@ -232,7 +239,7 @@ namespace CascadeMenu.Menu.Skins
                 string g = groups[i];
                 bool on = g == Group && _settingsMod == null;
                 Image row = B(14f, y, LW - 28f, 46f, on ? new Color(1f, 1f, 1f, 0.92f) : new Color(1f, 1f, 1f, 0f), 16);
-                S(30f, y + 19f, 8f, 8f, CascadeSprites.Circle(), on ? Accent : new Color(1f, 1f, 1f, 0.25f));
+                S(30f, y + 19f, 8f, 8f, NonsenseSprites.Circle(), on ? Accent : new Color(1f, 1f, 1f, 0.25f));
                 TextMeshProUGUI t = T(50f, y, LW - 80f, 46f, g ?? "All", 16f, on ? Ink : TextMain, TextAlignmentOptions.MidlineLeft, on);
                 HitL(14f, y, LW - 28f, 46f, () => SelectGroup(g), row, on ? Color.white : Soft, t, on ? Ink : Color.white);
                 y += 52f;
@@ -266,11 +273,11 @@ namespace CascadeMenu.Menu.Skins
             if (pages <= 1) return;
             float x = cardW - 28f - 40f;
             Image b = B(x, 24f, 40f, 36f, page < pages - 1 ? Soft : new Color(1f, 1f, 1f, 0.03f), 14);
-            I(x + 12f, 34f, 16f, CascadeIcon.ChevronRight, page < pages - 1 ? TextMain : TextDim);
+            I(x + 12f, 34f, 16f, NonsenseIcon.ChevronRight, page < pages - 1 ? TextMain : TextDim);
             HitL(x, 24f, 40f, 36f, next, b, new Color(1f, 1f, 1f, 0.16f));
             x -= 46f;
             Image a = B(x, 24f, 40f, 36f, page > 0 ? Soft : new Color(1f, 1f, 1f, 0.03f), 14);
-            I(x + 12f, 34f, 16f, CascadeIcon.ChevronLeft, page > 0 ? TextMain : TextDim);
+            I(x + 12f, 34f, 16f, NonsenseIcon.ChevronLeft, page > 0 ? TextMain : TextDim);
             HitL(x, 24f, 40f, 36f, prev, a, new Color(1f, 1f, 1f, 0.16f));
             T(x - 90f, 24f, 82f, 36f, (page + 1) + " / " + pages, 14f, TextDim, TextAlignmentOptions.MidlineRight);
         }
@@ -291,14 +298,14 @@ namespace CascadeMenu.Menu.Skins
                 case LineKind.On:
                 case LineKind.Off:
                 {
-                    HitL(x, y, TileW, TileH, l.Click, tile, on ? Color.white : new Color(1f, 1f, 1f, 0.12f));
+                    HitL(x, y, TileW, TileH, l.Click, tile, on ? Color.white : new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     Image pill = B(x + 18f, y + TileH - 40f, 56f, 24f, on ? Accent : new Color(1f, 1f, 1f, 0.1f), 12);
                     T(x + 18f, y + TileH - 40f, 56f, 24f, on ? "On" : "Off", 13f, on ? Color.white : TextDim, TextAlignmentOptions.Center, true);
                     Mod mod = ModRegistry.Find(l.Label);
                     if (mod != null && mod.HasSettings)
                     {
                         Image g = B(x + TileW - 52f, y + TileH - 50f, 38f, 38f, on ? new Color(0f, 0f, 0f, 0.08f) : Soft, 19);
-                        I(x + TileW - 43f, y + TileH - 41f, 20f, CascadeIcon.Gear, fg);
+                        I(x + TileW - 43f, y + TileH - 41f, 20f, NonsenseIcon.Gear, fg);
                         HitL(x + TileW - 56f, y + TileH - 54f, 46f, 46f, () => { _settingsMod = mod; _setPage = 0; }, g, on ? new Color(0f, 0f, 0f, 0.18f) : new Color(1f, 1f, 1f, 0.18f));
                     }
                     return;
@@ -306,28 +313,29 @@ namespace CascadeMenu.Menu.Skins
 
                 case LineKind.Info:
                     T(x + 18f, y + TileH - 44f, TileW - 36f, 30f, l.ValueText, 20f, Accent, TextAlignmentOptions.MidlineLeft, true);
+                    HitL(x, y, TileW, TileH, null).Line = l;
                     return;
 
                 case LineKind.Action:
-                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f));
+                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     T(x + 18f, y + TileH - 42f, TileW - 70f, 28f, l.ValueText, 15f, Accent, TextAlignmentOptions.MidlineLeft, true);
-                    I(x + TileW - 40f, y + TileH - 38f, 20f, CascadeIcon.ChevronRight, TextDim);
+                    I(x + TileW - 40f, y + TileH - 38f, 20f, NonsenseIcon.ChevronRight, TextDim);
                     return;
 
                 default:
                 {
-                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f));
+                    HitL(x, y, TileW, TileH, l.Click, tile, new Color(1f, 1f, 1f, 0.12f)).Line = l;
                     float cy = y + TileH - 46f, cw = TileW - 36f;
                     B(x + 18f, cy, cw, 32f, new Color(0f, 0f, 0f, 0.25f), 16);
                     T(x + 52f, cy, cw - 68f, 32f, l.ValueText, 15f, TextMain, TextAlignmentOptions.Center, true);
                     if (IsStepper(l))
                     {
                         Image dec = B(x + 20f, cy + 2f, 28f, 28f, Soft, 14);
-                        I(x + 27f, cy + 9f, 14f, CascadeIcon.ChevronLeft, TextMain);
-                        HitL(x + 18f, cy, 34f, 32f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f));
+                        I(x + 27f, cy + 9f, 14f, NonsenseIcon.ChevronLeft, TextMain);
+                        HitL(x + 18f, cy, 34f, 32f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                         Image inc = B(x + 18f + cw - 30f, cy + 2f, 28f, 28f, Soft, 14);
-                        I(x + 18f + cw - 23f, cy + 9f, 14f, CascadeIcon.ChevronRight, TextMain);
-                        HitL(x + 18f + cw - 34f, cy, 34f, 32f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f));
+                        I(x + 18f + cw - 23f, cy + 9f, 14f, NonsenseIcon.ChevronRight, TextMain);
+                        HitL(x + 18f + cw - 34f, cy, 34f, 32f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                     }
                     return;
                 }
@@ -339,7 +347,7 @@ namespace CascadeMenu.Menu.Skins
             Mod mod = _settingsMod;
             CardBg(CW, CardH);
             Image back = B(GridX - 6f, 24f, 40f, 36f, Soft, 14);
-            I(GridX + 6f, 34f, 16f, CascadeIcon.ChevronLeft, TextMain);
+            I(GridX + 6f, 34f, 16f, NonsenseIcon.ChevronLeft, TextMain);
             HitL(GridX - 6f, 24f, 40f, 36f, () => _settingsMod = null, back, new Color(1f, 1f, 1f, 0.16f));
             T(GridX + 46f, 22f, CW - 360f, 40f, "<b>" + mod.Name + "</b>  <color=#9aa3b5><size=70%>Settings</size></color>", 26f, TextMain);
 
@@ -374,8 +382,8 @@ namespace CascadeMenu.Menu.Skins
                     bool on = l.On;
                     float sx = x + w - 66f, sy = y + 13f;
                     B(sx, sy, 48f, 26f, on ? Accent : new Color(1f, 1f, 1f, 0.12f), 13);
-                    S(on ? sx + 25f : sx + 3f, sy + 3f, 20f, 20f, CascadeSprites.Circle(), Color.white);
-                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f));
+                    S(on ? sx + 25f : sx + 3f, sy + 3f, 20f, 20f, NonsenseSprites.Circle(), Color.white);
+                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f)).Line = l;
                     return;
                 }
                 case LineKind.Action:
@@ -383,23 +391,23 @@ namespace CascadeMenu.Menu.Skins
                     string v = l.ValueText;
                     B(x + w - 150f, y + 9f, 134f, 34f, Accent, 17);
                     T(x + w - 150f, y + 9f, 134f, 34f, Fit(string.IsNullOrEmpty(v) ? "Go" : v, 16), 14f, Color.white, TextAlignmentOptions.Center, true);
-                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f));
+                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f)).Line = l;
                     return;
                 }
                 default:
                 {
-                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f));
+                    HitL(x, y, w, SetRowH, l.Click, row, new Color(1f, 1f, 1f, 0.09f)).Line = l;
                     float cw = 230f, cx = x + w - cw - 12f, cy = y + 9f;
                     B(cx, cy, cw, 34f, new Color(0f, 0f, 0f, 0.25f), 17);
                     T(cx + 36f, cy, cw - 72f, 34f, l.ValueText, 15f, Color.white, TextAlignmentOptions.Center, true);
                     if (IsStepper(l))
                     {
                         Image dec = B(cx + 3f, cy + 3f, 28f, 28f, Soft, 14);
-                        I(cx + 10f, cy + 10f, 14f, CascadeIcon.ChevronLeft, TextMain);
-                        HitL(cx, cy, 36f, 34f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f));
+                        I(cx + 10f, cy + 10f, 14f, NonsenseIcon.ChevronLeft, TextMain);
+                        HitL(cx, cy, 36f, 34f, l.Dec, dec, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                         Image inc = B(cx + cw - 31f, cy + 3f, 28f, 28f, Soft, 14);
-                        I(cx + cw - 24f, cy + 10f, 14f, CascadeIcon.ChevronRight, TextMain);
-                        HitL(cx + cw - 36f, cy, 36f, 34f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f));
+                        I(cx + cw - 24f, cy + 10f, 14f, NonsenseIcon.ChevronRight, TextMain);
+                        HitL(cx + cw - 36f, cy, 36f, 34f, l.Inc, inc, new Color(1f, 1f, 1f, 0.2f)).Line = l;
                     }
                     return;
                 }
@@ -419,9 +427,9 @@ namespace CascadeMenu.Menu.Skins
             {
                 Mod m = active[i];
                 Image row = B(14f, y, RW - 28f, 46f, Soft, 16);
-                S(28f, y + 19f, 8f, 8f, CascadeSprites.Circle(), Accent);
+                S(28f, y + 19f, 8f, 8f, NonsenseSprites.Circle(), Accent);
                 T(46f, y, RW - 110f, 46f, m.Name, 15f, TextMain);
-                I(RW - 52f, y + 14f, 18f, CascadeIcon.Close, TextDim);
+                I(RW - 52f, y + 14f, 18f, NonsenseIcon.Close, TextDim);
                 string name = m.Name;
                 HitL(14f, y, RW - 28f, 46f, () => ModRegistry.SetEnabledByName(name, false), row, new Color(0.9f, 0.3f, 0.35f, 0.35f));
                 y += 52f;
@@ -431,11 +439,11 @@ namespace CascadeMenu.Menu.Skins
             // Quick buttons.
             float by = CardH - 70f, bw = (RW - 28f - 10f) / 2f;
             Image rc = B(14f, by, bw, 50f, Soft, 18);
-            I(30f, by + 15f, 20f, CascadeIcon.Recenter, TextMain);
+            I(30f, by + 15f, 20f, NonsenseIcon.Recenter, TextMain);
             T(56f, by, bw - 48f, 50f, "Recenter", 14f, TextMain);
             HitL(14f, by, bw, 50f, Recenter, rc, new Color(1f, 1f, 1f, 0.16f));
             Image off = B(24f + bw, by, bw, 50f, Soft, 18);
-            I(40f + bw, by + 15f, 20f, CascadeIcon.Close, TextMain);
+            I(40f + bw, by + 15f, 20f, NonsenseIcon.Close, TextMain);
             T(66f + bw, by, bw - 48f, 50f, "All off", 14f, TextMain);
             HitL(24f + bw, by, bw, 50f, ModRegistry.DisableAll, off, new Color(0.9f, 0.3f, 0.35f, 0.4f));
         }
@@ -450,11 +458,21 @@ namespace CascadeMenu.Menu.Skins
                 float x = 18f + i * TabStep;
                 bool on = i == Tab;
                 int t = i;
-                Image c = S(x + 6f, 14f, 60f, 60f, CascadeSprites.Circle(), on ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 1f, 1f, 0f));
+                Image c = S(x + 6f, 14f, 60f, 60f, NonsenseSprites.Circle(), on ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 1f, 1f, 0f));
                 I(x + 23f, 31f, 26f, TabIcon(i), on ? Ink : TextMain);
-                if (!on && counts.Length > i && counts[i] > 0) S(x + 33f, 80f, 6f, 6f, CascadeSprites.Circle(), Accent);
+                if (!on && counts.Length > i && counts[i] > 0) S(x + 33f, 80f, 6f, 6f, NonsenseSprites.Circle(), Accent);
                 HitL(x + 6f, 14f, 60f, 60f, () => SelectTab(t), c, on ? Color.white : new Color(1f, 1f, 1f, 0.12f));
             }
+            // Search and the style list.
+            float ex = 18f + TabCount * TabStep;
+            Image sc = S(ex + 6f, 14f, 60f, 60f, NonsenseSprites.Circle(), new Color(1f, 1f, 1f, 0.08f));
+            I(ex + 23f, 31f, 26f, NonsenseIcon.Search, TextMain);
+            HitL(ex + 6f, 14f, 60f, 60f, OpenSearch, sc, new Color(1f, 1f, 1f, 0.2f));
+            ex += TabStep;
+            Image st = S(ex + 6f, 14f, 60f, 60f, NonsenseSprites.Circle(), new Color(1f, 1f, 1f, 0.08f));
+            I(ex + 23f, 31f, 26f, NonsenseIcon.Palette, TextMain);
+            HitL(ex + 6f, 14f, 60f, 60f, OpenStyles, st, new Color(1f, 1f, 1f, 0.2f));
+
             // Divider and clock.
             float cx = dockW - ClockW;
             B(cx, 22f, 1.5f, DockH - 44f, new Color(1f, 1f, 1f, 0.12f), 0);

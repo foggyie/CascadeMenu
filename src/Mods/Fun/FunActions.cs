@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// "Fun" page actions that operate on the whole lobby. Everything here is

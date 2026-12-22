@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using ImGuiNET;
 using UnityEngine;
 using NVec2 = System.Numerics.Vector2;
 using NVec4 = System.Numerics.Vector4;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     internal sealed class ImGuiToastItem
     {

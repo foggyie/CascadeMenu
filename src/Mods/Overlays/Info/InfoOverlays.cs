@@ -1,21 +1,21 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using Photon.Pun;
 using GorillaNetworking;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     // -------------------------------------------------------------------------
     // World and rig readouts (each with its own unique HUD design & color)
@@ -33,7 +33,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 0;
             Design = HudDesign.WindowCard;
             AccentColor = new Color(0.28f, 0.90f, 1f, 1f);
-            BadgeIcon = CascadeIcon.Recenter;
+            BadgeIcon = NonsenseIcon.Recenter;
             CardWidth = 310f;
             CardHeight = 132f;
             FontSize = 18.5f;
@@ -69,7 +69,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 1;
             Design = HudDesign.GaugeWindow;
             AccentColor = new Color(0.32f, 1f, 0.62f, 1f);
-            BadgeIcon = CascadeIcon.ArrowUp;
+            BadgeIcon = NonsenseIcon.ArrowUp;
             CardWidth = 315f;
             CardHeight = 148f;
             FontSize = 18.5f;
@@ -126,7 +126,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 2;
             Design = HudDesign.WindowCard;
             AccentColor = new Color(1f, 0.72f, 0.24f, 1f);
-            BadgeIcon = CascadeIcon.Recenter;
+            BadgeIcon = NonsenseIcon.Recenter;
             CardWidth = 310f;
             CardHeight = 132f;
             FontSize = 18.5f;
@@ -162,7 +162,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 0;
             Design = HudDesign.GaugeWindow;
             AccentColor = new Color(0.25f, 0.85f, 1f, 1f);
-            BadgeIcon = CascadeIcon.Bolt;
+            BadgeIcon = NonsenseIcon.Bolt;
             CardWidth = 320f;
             CardHeight = 148f;
             FontSize = 18.5f;
@@ -203,7 +203,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 1;
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.95f, 0.42f, 0.88f, 1f);
-            BadgeIcon = CascadeIcon.Bolt;
+            BadgeIcon = NonsenseIcon.Bolt;
             CardWidth = 320f;
             CardHeight = 104f;
             FontSize = 18f;
@@ -253,7 +253,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 2;
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.38f, 0.96f, 0.65f, 1f);
-            BadgeIcon = CascadeIcon.Person;
+            BadgeIcon = NonsenseIcon.Person;
             CardWidth = 330f;
             CardHeight = 104f;
             FontSize = 18f;
@@ -308,7 +308,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 0;
             Design = HudDesign.Capsule;
             AccentColor = new Color(1f, 0.64f, 0.25f, 1f);
-            BadgeIcon = CascadeIcon.ArrowUp;
+            BadgeIcon = NonsenseIcon.ArrowUp;
             CardWidth = 330f;
             CardHeight = 112f;
             FontSize = 18f;
@@ -810,7 +810,7 @@ namespace CascadeMenu.Mods.Overlays
             string text = "<color=#8E9BAE>Count:</color> " + props.Count;
             for (int i = 0; i < props.Count && i < 10; i++)
             {
-                text += "\n" + CascadeUI.Truncate(props[i], 34);
+                text += "\n" + NonsenseUI.Truncate(props[i], 34);
             }
             return text;
         }
@@ -832,7 +832,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 2;
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.25f, 0.78f, 1f, 1f);
-            BadgeIcon = CascadeIcon.Sparkle;
+            BadgeIcon = NonsenseIcon.Sparkle;
             CardWidth = 320f;
             CardHeight = 112f;
             FontSize = 18f;
@@ -909,7 +909,7 @@ namespace CascadeMenu.Mods.Overlays
 
         protected override string Build()
         {
-            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
+            Keyboard keyboard = NonsenseMenu.Mods.Core.ModKit.Keys;
             if (keyboard == null) return "<color=#59D9FF><b>KEY STREAM</b></color>\nno keyboard detected";
 
             string keys = Chip(keyboard.wKey.isPressed, "W") + " " +
@@ -987,7 +987,7 @@ namespace CascadeMenu.Mods.Overlays
 
         protected override string Build()
         {
-            return "<color=#73F2C7><b>CASCADE v" + PluginInfo.VERSION + "</b></color>  ·  " + ModRegistry.DiscoveredMods.Count + " mods\n" +
+            return "<color=#73F2C7><b>NONSENSE v" + PluginInfo.VERSION + "</b></color>  ·  " + ModRegistry.DiscoveredMods.Count + " mods\n" +
                    "GT " + Application.version + " · Unity " + Application.unityVersion;
         }
     }

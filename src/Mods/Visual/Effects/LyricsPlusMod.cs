@@ -9,9 +9,9 @@ using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Live synced-lyrics floating VR HUD inspired by LyricsPlus.
@@ -109,7 +109,7 @@ namespace CascadeMenu.Mods.Visual
         private static HttpClient CreateHttpClient()
         {
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            try { client.DefaultRequestHeaders.UserAgent.ParseAdd("CascadeMenu-LyricsPlus/1.0"); } catch { }
+            try { client.DefaultRequestHeaders.UserAgent.ParseAdd("NonsenseMenu-LyricsPlus/1.0"); } catch { }
             return client;
         }
 
@@ -360,7 +360,7 @@ namespace CascadeMenu.Mods.Visual
         {
             if (_hudRoot != null) return;
 
-            _hudRoot = new GameObject("CascadeLyricsPlusHUD");
+            _hudRoot = new GameObject("NonsenseLyricsPlusHUD");
             if (Plugin.Root != null) _hudRoot.transform.SetParent(Plugin.Root.transform, false);
 
             Canvas canvas = _hudRoot.AddComponent<Canvas>();

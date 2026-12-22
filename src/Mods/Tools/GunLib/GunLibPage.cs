@@ -1,22 +1,22 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Dedicated tab for the target gun.
@@ -31,11 +31,11 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class GunLibPage
     {
-        internal const string Tag = "cascade.gunlib";
+        internal const string Tag = "nonsense.gunlib";
 
-        internal static CascadePage Build(CascadeMenuBehaviour menu, MenuConfig config)
+        internal static NonsensePage Build(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var page = new CascadePage("GunLib", "Grip-gated player targeting", CascadeIcon.Person);
+            var page = new NonsensePage("GunLib", "Grip-gated player targeting", NonsenseIcon.Person);
             page.Tag = Tag;
 
             // -------------------------------------------------------------
@@ -84,7 +84,7 @@ namespace CascadeMenu.Menu
                 .Toggle("Beam visible", "Turn the beam off but keep targeting and the ring",
                     () => config.GunBeamEnabled.Value,
                     value => config.GunBeamEnabled.Value = value)
-                .Toggle("Use theme colors", "Take the beam and ring color from the active Cascade theme",
+                .Toggle("Use theme colors", "Take the beam and ring color from the active Nonsense theme",
                     () => config.GunUseThemeColor.Value,
                     value => config.GunUseThemeColor.Value = value)
                 .TextField("Beam color", "Used when Use theme colors is off (#RRGGBB)", "#4DB2FF", 9,

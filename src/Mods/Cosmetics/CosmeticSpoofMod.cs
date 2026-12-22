@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaNetworking;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Cosmetics
+namespace NonsenseMenu.Mods.Cosmetics
 {
     /// <summary>
     /// Spoof All Cosmetics: every cosmetic shows as unlocked in YOUR game, so
@@ -93,14 +93,14 @@ namespace CascadeMenu.Mods.Cosmetics
             if (_harmony != null) return;
             try
             {
-                _harmony = new Harmony("cascade.cosmetic.spoof");
+                _harmony = new Harmony("nonsense.cosmetic.spoof");
                 var target = AccessTools.Method(typeof(VRRig), "IsItemAllowed", new[] { typeof(string) });
                 if (target != null)
                     _harmony.Patch(target, postfix: new HarmonyMethod(typeof(CosmeticSpoofMod), nameof(AllowPostfix)));
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning("[Cascade] Cosmetic spoof patch failed: " + e.Message);
+                Debug.LogWarning("[Nonsense] Cosmetic spoof patch failed: " + e.Message);
             }
         }
 

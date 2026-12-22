@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// The 3D noise the volumetric clouds are made of: a tileable 64^3 texture,
@@ -43,7 +43,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
 
             var texture = new Texture3D(Size, Size, Size, TextureFormat.RG16, false)
             {
-                name = "Cascade Cloud Noise",
+                name = "Nonsense Cloud Noise",
                 wrapMode = TextureWrapMode.Repeat,
                 filterMode = FilterMode.Bilinear,
                 hideFlags = HideFlags.HideAndDontSave

@@ -1,13 +1,13 @@
 using System;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using ExitGames.Client.Photon;
 using GorillaNetworking;
 using GorillaTagScripts;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Create Room: makes a room with the name you type and drops you into it.
@@ -21,7 +21,7 @@ namespace CascadeMenu.Mods.Player
     {
         private static readonly string[] Visibility = { "Public", "Private" };
 
-        private string _roomName = "CASCADE";
+        private string _roomName = "NONSENSE";
         private int _visibility;     // 0 public, 1 private
         private int _maxPlayers = 10;
 
@@ -71,11 +71,11 @@ namespace CascadeMenu.Mods.Player
                 network.ConnectToRoom(name, config, -1);   // fire and forget; the game drives the join
 
                 ModKit.Notify("Create Room", "Creating " + (isPublic ? "public" : "private") + " room: " + name);
-                Plugin.Log?.LogInfo("Cascade Create Room: " + name + " (" + (isPublic ? "public" : "private") + ", max " + config.MaxPlayers + ")");
+                Plugin.Log?.LogInfo("Nonsense Create Room: " + name + " (" + (isPublic ? "public" : "private") + ", max " + config.MaxPlayers + ")");
             }
             catch (Exception ex)
             {
-                Plugin.Log?.LogError("Cascade Create Room failed: " + ex.Message);
+                Plugin.Log?.LogError("Nonsense Create Room failed: " + ex.Message);
                 ModKit.Notify("Create Room", "Create failed: " + ex.Message);
             }
         }

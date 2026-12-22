@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Anti Voice Crash (defensive): guards the two ways other clients try to
@@ -84,7 +84,7 @@ namespace CascadeMenu.Mods.Player
             bool any = false;
             try
             {
-                _harmony = new Harmony("cascade.antivoicecrash");
+                _harmony = new Harmony("nonsense.antivoicecrash");
 
                 // Photon.Voice.Unity.VoiceConnection.OnRemoteVoiceInfo(int channelId,
                 //   int playerId, byte voiceId, VoiceInfo voiceInfo, ref RemoteVoiceOptions options)

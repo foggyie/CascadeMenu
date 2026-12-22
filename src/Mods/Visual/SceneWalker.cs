@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Walks every object of the loaded scenes a few thousand at a time, so a

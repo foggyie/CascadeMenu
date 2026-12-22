@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Tag All: tags every untagged player in the room, one after another,
@@ -146,7 +146,7 @@ namespace CascadeMenu.Mods.Player
                 if (!_tagged) _giveUpAt = Time.unscaledTime + GiveUpAfter;
                 _tagged = true;
                 try { GorillaGameModes.GameMode.ReportTag(_player); }
-                catch (System.Exception exception) { Debug.LogWarning("[Cascade] Tag All: " + exception.Message); }
+                catch (System.Exception exception) { Debug.LogWarning("[Nonsense] Tag All: " + exception.Message); }
                 _tagAt = Time.unscaledTime + ResendEvery;
             }
             if (_tagged && Time.unscaledTime >= _giveUpAt)

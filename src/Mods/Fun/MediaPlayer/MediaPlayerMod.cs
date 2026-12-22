@@ -8,13 +8,13 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.Video;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Media Player: plays a sound or video from your PC, or a YouTube link,
@@ -88,7 +88,7 @@ namespace CascadeMenu.Mods.Fun
                 "Downloads yt-dlp.exe from its official GitHub page into the Media folder", "Download",
                 MediaFiles.DownloadYtDlp));
             AddSetting(ModSetting.Button("folder", "Media folder",
-                "Open BepInEx/config/CascadeMenu/Media (put ffmpeg.exe here for HD YouTube)", "Open",
+                "Open BepInEx/config/NonsenseMenu/Media (put ffmpeg.exe here for HD YouTube)", "Open",
                 MediaFiles.OpenFolder));
         }
 

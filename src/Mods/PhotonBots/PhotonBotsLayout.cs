@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     /// <summary>
     /// Splits the PhotonBots page into sub-tabs (Bots, Moves, Sound, Style) the

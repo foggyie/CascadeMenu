@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Overlays;
 using ImGuiNET;
 using UnityEngine;
 using NVec2 = System.Numerics.Vector2;
 using NVec4 = System.Numerics.Vector4;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
     /// The Dear ImGui overlay layer: notifications and HUDs, drawn without
@@ -63,7 +63,7 @@ namespace CascadeMenu.ImGuiMenu
         {
             const float margin = 18f;
             const float gap = 6f;
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             int spread = _config != null ? Mathf.Clamp(_config.ImGuiHudSpread.Value, 0, 2) : 1;
             float spreadX = vr ? (spread == 0 ? 0.42f : spread == 1 ? 0.58f : 0.85f)
                                : (spread == 0 ? 0.6f : spread == 1 ? 0.88f : 1f);
@@ -116,7 +116,7 @@ namespace CascadeMenu.ImGuiMenu
         private void DrawArrayList(int width, int height)
         {
             if (_config == null || (!_config.ArrayListOn.Value && !_config.WatermarkOn.Value)) return;
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             // Same in-sight box as the HUDs, so nothing sits at the edge of a VR lens.
             float boxX = vr ? 0.62f : 1f, boxY = vr ? 0.8f : 1f;
             float left = (width - width * boxX) * 0.5f + 14f;
@@ -142,7 +142,7 @@ namespace CascadeMenu.ImGuiMenu
 
             if (_config.WatermarkOn.Value)
             {
-                string title = "Cascade";
+                string title = NonsenseMenu.Menu.MenuBrand.Name;
                 string rest = "  " + ArrayListData.Watermark();
                 float titleW = ImGui.CalcTextSize(title).X * ratio;
                 float restW = ImGui.CalcTextSize(rest).X * ratio;
@@ -336,7 +336,7 @@ namespace CascadeMenu.ImGuiMenu
         // -----------------------------------------------------------------
         private void DrawToasts(int width, int height)
         {
-            ImGuiToasts.Draw(_toasts, width, height, _host, _config, "ntoast", CascadeMenuBehaviour.IsVrActive());
+            ImGuiToasts.Draw(_toasts, width, height, _host, _config, "ntoast", NonsenseMenuBehaviour.IsVrActive());
         }
 
         /// <summary>Where the first notification sits: 0 top, 1 middle, 2 lower (default), 3 bottom.</summary>

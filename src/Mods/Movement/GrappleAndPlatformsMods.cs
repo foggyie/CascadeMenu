@@ -1,17 +1,17 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     // -------------------------------------------------------------------------
     // 1. Grappling Hook & Swing Rope (Movement)
@@ -95,7 +95,7 @@ namespace CascadeMenu.Mods.Movement
             }
             BuildHookVisuals(_rightHook, "Right");
             BuildHookVisuals(_leftHook, "Left");
-            Plugin.Log?.LogInfo("Cascade Grappling Hook active.");
+            Plugin.Log?.LogInfo("Nonsense Grappling Hook active.");
         }
 
         public override void OnDisable()
@@ -111,7 +111,7 @@ namespace CascadeMenu.Mods.Movement
 
         public override void Update()
         {
-            if (CascadeMenuBehaviour.IsMenuOpen)
+            if (NonsenseMenuBehaviour.IsMenuOpen)
             {
                 ReleaseHook(_rightHook, false);
                 ReleaseHook(_leftHook, false);
@@ -167,7 +167,7 @@ namespace CascadeMenu.Mods.Movement
                 rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, desiredVel, 1f - Mathf.Exp(-8f * Time.deltaTime));
             }
 
-            Color accent = CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.35f, 0.88f, 1f, 1f);
+            Color accent = NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.35f, 0.88f, 1f, 1f);
             if (hook.Rope != null)
             {
                 hook.Rope.startColor = accent;
@@ -231,7 +231,7 @@ namespace CascadeMenu.Mods.Movement
             }
             else
             {
-                Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (cam == null) return false;
                 Vector2 screenPos = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
                 if (Mouse.current != null && Cursor.lockState != CursorLockMode.Locked)
@@ -262,7 +262,7 @@ namespace CascadeMenu.Mods.Movement
         {
             if (Plugin.Root == null || _material == null) return;
 
-            var ropeGo = new GameObject("CascadeGrappleRope_" + side);
+            var ropeGo = new GameObject("NonsenseGrappleRope_" + side);
             ropeGo.transform.SetParent(Plugin.Root.transform, false);
             hook.Rope = ropeGo.AddComponent<LineRenderer>();
             hook.Rope.positionCount = 2;
@@ -273,7 +273,7 @@ namespace CascadeMenu.Mods.Movement
             hook.Rope.sharedMaterial = _material;
             hook.Rope.enabled = false;
 
-            var ringGo = new GameObject("CascadeGrappleRing_" + side);
+            var ringGo = new GameObject("NonsenseGrappleRing_" + side);
             ringGo.transform.SetParent(Plugin.Root.transform, false);
             hook.Ring = ringGo.AddComponent<LineRenderer>();
             hook.Ring.positionCount = 20;
@@ -287,7 +287,7 @@ namespace CascadeMenu.Mods.Movement
 
         private static void DrawAnchorRing(LineRenderer ring, Vector3 center, float radius, Color color)
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             Vector3 right = cam != null ? cam.transform.right : Vector3.right;
             Vector3 up = cam != null ? cam.transform.up : Vector3.up;
 
@@ -374,18 +374,18 @@ namespace CascadeMenu.Mods.Movement
         public override void OnEnable()
         {
             RebuildPads();
-            Plugin.Log?.LogInfo("Cascade Air Platforms active.");
+            Plugin.Log?.LogInfo("Nonsense Air Platforms active.");
         }
 
         public override void OnDisable()
         {
             DestroyPads();
-            Plugin.Log?.LogInfo("Cascade Air Platforms stopped.");
+            Plugin.Log?.LogInfo("Nonsense Air Platforms stopped.");
         }
 
         public override void Update()
         {
-            if (CascadeMenuBehaviour.IsMenuOpen)
+            if (NonsenseMenuBehaviour.IsMenuOpen)
             {
                 SetPadActive(_leftPad, ref _leftActive, false);
                 SetPadActive(_rightPad, ref _rightActive, false);
@@ -402,10 +402,10 @@ namespace CascadeMenu.Mods.Movement
                 lGrip = ControllerInputPoller.instance.leftControllerGripFloat > 0.55f;
                 rGrip = ControllerInputPoller.instance.rightControllerGripFloat > 0.55f;
             }
-            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
+            else if (NonsenseMenu.Mods.Core.ModKit.Keys != null)
             {
-                lGrip = CascadeMenu.Mods.Core.ModKit.Keys.qKey.isPressed;
-                rGrip = CascadeMenu.Mods.Core.ModKit.Keys.eKey.isPressed;
+                lGrip = NonsenseMenu.Mods.Core.ModKit.Keys.qKey.isPressed;
+                rGrip = NonsenseMenu.Mods.Core.ModKit.Keys.eKey.isPressed;
             }
 
             GorillaTagger tagger = GorillaTagger.Instance;
@@ -456,7 +456,7 @@ namespace CascadeMenu.Mods.Movement
                 case 3:
                     return new Color(0.25f, 0.9f, 1f, 1f);
                 default:
-                    return CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.35f, 0.85f, 1f, 1f);
+                    return NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.35f, 0.85f, 1f, 1f);
             }
         }
 
@@ -473,8 +473,8 @@ namespace CascadeMenu.Mods.Movement
         {
             DestroyPads();
             PrimitiveType prim = _shape == 0 ? PrimitiveType.Cylinder : PrimitiveType.Cube;
-            _leftPad = CreatePad("CascadeAirPad_Left", prim, out _leftRenderer);
-            _rightPad = CreatePad("CascadeAirPad_Right", prim, out _rightRenderer);
+            _leftPad = CreatePad("NonsenseAirPad_Left", prim, out _leftRenderer);
+            _rightPad = CreatePad("NonsenseAirPad_Right", prim, out _rightRenderer);
             _leftActive = false;
             _rightActive = false;
         }

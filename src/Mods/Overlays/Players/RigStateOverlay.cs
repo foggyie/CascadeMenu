@@ -1,11 +1,11 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Patches;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Patches;
+using NonsenseMenu.UI;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>Capsule HUD showing whether you are visible, a ghost or invisible.</summary>
     [PluginToggleable]
@@ -22,7 +22,7 @@ namespace CascadeMenu.Mods.Player
             DefaultSlot = 0;
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.72f, 0.55f, 1f, 1f);
-            BadgeIcon = CascadeIcon.Eye;
+            BadgeIcon = NonsenseIcon.Eye;
             CardWidth = 300f;
             CardHeight = 70f;
             FontSize = 18f;

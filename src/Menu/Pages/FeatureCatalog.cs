@@ -1,22 +1,22 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// One toggleable mod. Adding a new toggle to the menu is a single line in
@@ -52,7 +52,7 @@ namespace CascadeMenu.Menu
     /// Declarative list of every toggle in the menu, grouped into category pages.
     ///
     /// Usage:
-    ///   FeatureCatalog.BuildPage(config, "Movement", "...", CascadeIcon.Sliders, menu);
+    ///   FeatureCatalog.BuildPage(config, "Movement", "...", NonsenseIcon.Sliders, menu);
     ///
     /// To add a mod, append one <c>new Feature(...)</c> below; the page, section
     /// and toggle row are created automatically. A SettingsKey adds a small gear
@@ -68,8 +68,8 @@ namespace CascadeMenu.Menu
                 // Fun
                 // ---------------------------------------------------------
                 new Feature("Fun", "Toys", "Target gun", "Thin client-side player gun",
-                    () => CascadeMenu.Mods.Tools.GunLibMod.IsArmed(config),
-                    value => CascadeMenu.Mods.Tools.GunLibMod.SetArmed(config, value),
+                    () => NonsenseMenu.Mods.Tools.GunLibMod.IsArmed(config),
+                    value => NonsenseMenu.Mods.Tools.GunLibMod.SetArmed(config, value),
                     settingsKey: "gun"),
                 FeatureOf("Fun", "Toys", "Gun target ring", "Draw a ring on the locked player", config.GunShowMarker, settings: "gun"),
 
@@ -80,11 +80,11 @@ namespace CascadeMenu.Menu
                 FeatureOf("Movement", "Gravity", "Block hand link", "Stop other players pulling you around", config.HandLinkBlock),
                 new Feature("Movement", "Acrobatics", "Body rotation", "Toggle body rotation on or off",
                     () => config.Acrobatics.Value,
-                    value => CascadeMenu.Mods.Movement.AcrobaticsController.SetActive(value),
+                    value => NonsenseMenu.Mods.Movement.AcrobaticsController.SetActive(value),
                     settingsKey: "acrobatics"),
                 new Feature("Movement", "Noclip", "Noclip", "Walk through walls and props",
                     () => config.Noclip.Value,
-                    value => CascadeMenu.Mods.Movement.NoclipController.SetActive(value)),
+                    value => NonsenseMenu.Mods.Movement.NoclipController.SetActive(value)),
 
                 // ---------------------------------------------------------
                 // Visual (switches only; each visual mod has its own gear panel)
@@ -104,24 +104,24 @@ namespace CascadeMenu.Menu
         }
 
         /// <summary>Builds a whole category page from the catalog.</summary>
-        internal static CascadePage BuildPage(
+        internal static NonsensePage BuildPage(
             MenuConfig config,
             string category,
             string subtitle,
-            CascadeIcon icon,
-            CascadeMenuBehaviour menu)
+            NonsenseIcon icon,
+            NonsenseMenuBehaviour menu)
         {
-            var page = new CascadePage(category, subtitle, icon);
+            var page = new NonsensePage(category, subtitle, icon);
             Apply(page, config, category, menu);
             return page;
         }
 
         /// <summary>Adds every catalog toggle of <paramref name="category"/> to a page.</summary>
-        internal static void Apply(CascadePage page, MenuConfig config, string category, CascadeMenuBehaviour menu)
+        internal static void Apply(NonsensePage page, MenuConfig config, string category, NonsenseMenuBehaviour menu)
         {
             List<Feature> features = Build(config);
             string currentSection = null;
-            CascadeSection section = null;
+            NonsenseSection section = null;
 
             for (int i = 0; i < features.Count; i++)
             {

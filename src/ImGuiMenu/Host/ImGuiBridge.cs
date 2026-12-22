@@ -1,10 +1,10 @@
 using System;
 using System.Runtime.CompilerServices;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>What the rest of the menu can ask of the Dear ImGui menu.</summary>
     internal interface IImGuiMenu
@@ -12,7 +12,7 @@ namespace CascadeMenu.ImGuiMenu
         bool IsOpen { get; }
         bool WantsKeyboard { get; }
         void SetOpen(bool open);
-        void ShowPage(CascadePage page);
+        void ShowPage(NonsensePage page);
         void Navigate(string tag, string title);
         void Rebuild();
         void Back();
@@ -29,7 +29,7 @@ namespace CascadeMenu.ImGuiMenu
 
     /// <summary>
     /// The only door into the Dear ImGui menu. It holds no ImGuiNET types,
-    /// so CascadeMenuBehaviour can call it freely: the binding is loaded only
+    /// so NonsenseMenuBehaviour can call it freely: the binding is loaded only
     /// when the "Dear ImGui" menu style is actually used.
     /// </summary>
     internal static class ImGuiBridge
@@ -54,7 +54,7 @@ namespace CascadeMenu.ImGuiMenu
         }
 
         /// <summary>Starts the ImGui menu on first use. False when it cannot run here.</summary>
-        internal static bool Ensure(CascadeMenuBehaviour menu, MenuConfig config)
+        internal static bool Ensure(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             if (_host != null) return true;
             if (!ImGuiRuntime.Prepare())
@@ -81,7 +81,7 @@ namespace CascadeMenu.ImGuiMenu
 
         // Kept out of line so ImGuiHost (and ImGuiNET) only load after Prepare().
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static IImGuiMenu Create(CascadeMenuBehaviour menu, MenuConfig config)
+        private static IImGuiMenu Create(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             ImGuiHost host = Plugin.Root.AddComponent<ImGuiHost>();
             if (!host.Initialize(menu, config))
@@ -97,7 +97,7 @@ namespace CascadeMenu.ImGuiMenu
             if (_host != null) _host.SetOpen(open);
         }
 
-        internal static void Toggle(CascadeMenuBehaviour menu, MenuConfig config)
+        internal static void Toggle(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             if (IsOpen)
             {
@@ -108,7 +108,7 @@ namespace CascadeMenu.ImGuiMenu
             else menu.ShowToast("Dear ImGui unavailable", ImGuiRuntime.Error ?? "It could not start on this PC.");
         }
 
-        internal static bool ShowPage(CascadePage page)
+        internal static bool ShowPage(NonsensePage page)
         {
             if (!IsOpen || page == null) return false;
             _host.ShowPage(page);
@@ -161,7 +161,7 @@ namespace CascadeMenu.ImGuiMenu
         /// Starts ImGui just for notifications / HUDs when those options are on,
         /// whatever the menu style. Gives up quietly (once) if ImGui cannot run.
         /// </summary>
-        internal static void EnsureOverlays(CascadeMenuBehaviour menu, MenuConfig config)
+        internal static void EnsureOverlays(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             if (_host != null || _overlayStartFailed || config == null) return;
             if (!config.UseImGuiNotifications && !config.UseImGuiHuds) return;

@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Wave UI (Menu style 3): a retro pixel menu drawn into its own texture.
@@ -84,7 +84,7 @@ namespace CascadeMenu.Menu.Skins
             public Action Click;
         }
 
-        private CascadeMenuBehaviour _menu;
+        private NonsenseMenuBehaviour _menu;
         private MenuConfig _config;
         private bool _open;
         private string _query = string.Empty;
@@ -138,7 +138,7 @@ namespace CascadeMenu.Menu.Skins
             get { return _open; }
         }
 
-        internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
+        internal void Initialize(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             _menu = menu;
             _config = config;
@@ -158,7 +158,7 @@ namespace CascadeMenu.Menu.Skins
                 EnsureBuilt();
                 _placed = false;
                 _dirty = true;
-                _screen = !CascadeMenuBehaviour.IsVrActive();
+                _screen = !NonsenseMenuBehaviour.IsVrActive();
                 if (_screen) FreeCursor();
                 else
                 {
@@ -190,7 +190,7 @@ namespace CascadeMenu.Menu.Skins
             }
             try
             {
-                bool screen = !CascadeMenuBehaviour.IsVrActive();
+                bool screen = !NonsenseMenuBehaviour.IsVrActive();
                 if (screen != _screen)
                 {
                     // Headset put on / taken off: switch between screen and world.
@@ -236,7 +236,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void Place()
         {
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
             Vector3 position;
             Quaternion rotation;
@@ -290,7 +290,7 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         private void Pointer()
         {
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             bool click, grip = false;
             Transform hand = null;
             bool left = _config.WavePointer.Value == 0;
@@ -570,7 +570,7 @@ namespace CascadeMenu.Menu.Skins
         {
             if (_laser == null)
             {
-                var go = new GameObject("CascadeWaveLaser");
+                var go = new GameObject("NonsenseWaveLaser");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _laser = go.AddComponent<LineRenderer>();
                 _laser.positionCount = 2;
@@ -597,13 +597,13 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         // The same pages as Dear ImGui and the macOS window, rebuilt now and then
         // (rows read their values live, so only new players need a rebuild).
-        private List<CascadePage> _pages;
+        private List<NonsensePage> _pages;
         private float _pagesAt = -100f;
         private readonly List<PageLine> _lines = new List<PageLine>();
         private string _linesKey;
         private const string WaveSubTab = "WAVE";
 
-        private List<CascadePage> Pages()
+        private List<NonsensePage> Pages()
         {
             float every = _tab == RoomTab || _tab == EnabledTab ? 3f : 30f;
             if (_pages == null || Time.unscaledTime - _pagesAt > every)
@@ -621,7 +621,7 @@ namespace CascadeMenu.Menu.Skins
             return _pages;
         }
 
-        private CascadePage CurrentPage()
+        private NonsensePage CurrentPage()
         {
             return PageLines.TabPage(Pages(), _tab);
         }
@@ -653,7 +653,7 @@ namespace CascadeMenu.Menu.Skins
             }
             if (_tab == RoomTab) BuildRoom();
 
-            CascadePage page = CurrentPage();
+            NonsensePage page = CurrentPage();
             if (page == null)
             {
                 _entries.Add(new Entry { Label = "OPEN IN MACOS MENU", Click = () => _menu.SetMenuStyle(0) });
@@ -712,7 +712,7 @@ namespace CascadeMenu.Menu.Skins
             }
             if (_imageQuad == null)
             {
-                _imageQuad = new GameObject("CascadeWaveImage");
+                _imageQuad = new GameObject("NonsenseWaveImage");
                 _imageQuad.transform.SetParent(_panel.transform, false);
                 _imageQuad.AddComponent<MeshFilter>().sharedMesh = _mesh;
                 var renderer = _imageQuad.AddComponent<MeshRenderer>();
@@ -1113,7 +1113,7 @@ namespace CascadeMenu.Menu.Skins
         {
             if (_panel != null) return;
             _pixels = new WavePixels(TexW, TexH);
-            _panel = new GameObject("CascadeWaveMenu");
+            _panel = new GameObject("NonsenseWaveMenu");
             if (Plugin.Root != null) _panel.transform.SetParent(Plugin.Root.transform, false);
             _panel.AddComponent<MeshFilter>();
             var renderer = _panel.AddComponent<MeshRenderer>();
@@ -1122,7 +1122,7 @@ namespace CascadeMenu.Menu.Skins
             _material = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3100 };
             _material.mainTexture = _pixels.Texture;
             renderer.sharedMaterial = _material;
-            _mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Cascade Wave" };
+            _mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Nonsense Wave" };
             _mesh.vertices = new[]
             {
                 new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),

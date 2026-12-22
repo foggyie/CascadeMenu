@@ -1,10 +1,10 @@
 using System;
 using HarmonyLib;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
-    /// Installs and uninstalls all Harmony patches in <c>CascadeMenu.Patches</c>.
+    /// Installs and uninstalls all Harmony patches in <c>NonsenseMenu.Patches</c>.
     /// Each patch is applied individually with safe error handling so a game update
     /// affecting one target never breaks the rest of the menu.
     /// </summary>
@@ -22,7 +22,7 @@ namespace CascadeMenu.Patches
             catch (Exception exception)
             {
                 Plugin.Log?.LogWarning(
-                    "Cascade: " + feature + " patch skipped (" + exception.Message + ").");
+                    "Nonsense: " + feature + " patch skipped (" + exception.Message + ").");
                 return false;
             }
         }
@@ -70,8 +70,10 @@ namespace CascadeMenu.Patches
             // Safety / privacy: cap our own outgoing traffic; opt out of usage analytics.
             if (TryPatch(typeof(OutgoingEventLimiter), "outgoing event limiter")) installed++;
             if (TryPatch(typeof(AnalyticsOptOut), "analytics opt-out")) installed++;
+            // Menu name: show your own name instead of "Nonsense" on our text.
+            if (TryPatch(typeof(MenuBrandTextPatch), "menu name")) installed++;
 
-            Plugin.Log?.LogInfo("Cascade installed " + installed + " Harmony patches.");
+            Plugin.Log?.LogInfo("Nonsense installed " + installed + " Harmony patches.");
         }
 
         internal static void Uninstall()
@@ -87,7 +89,7 @@ namespace CascadeMenu.Patches
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade could not remove patches: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense could not remove patches: " + exception.Message);
             }
 
             _harmony = null;

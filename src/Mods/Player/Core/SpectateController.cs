@@ -1,16 +1,16 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Renders a live first- or third-person view of another player's rig into a
@@ -81,7 +81,7 @@ namespace CascadeMenu.Mods.Player
         {
             if (_instance != null) return _instance;
 
-            var go = new GameObject("CascadeSpectateFeed");
+            var go = new GameObject("NonsenseSpectateFeed");
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<SpectateController>();
             return _instance;
@@ -130,7 +130,7 @@ namespace CascadeMenu.Mods.Player
         {
             if (_camera != null) return;
 
-            var go = new GameObject("CascadeSpectateFeedCamera");
+            var go = new GameObject("NonsenseSpectateFeedCamera");
             go.transform.SetParent(transform, false);
 
             _camera = go.AddComponent<Camera>();
@@ -159,7 +159,7 @@ namespace CascadeMenu.Mods.Player
                 24,
                 RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.Default);
-            _texture.name = "CascadeSpectateFeed";
+            _texture.name = "NonsenseSpectateFeed";
             _texture.filterMode = FilterMode.Bilinear;
             _texture.wrapMode = TextureWrapMode.Clamp;
             _texture.antiAliasing = 2;
@@ -281,7 +281,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade spectate render failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense spectate render failed: " + exception.Message);
             }
             finally
             {

@@ -7,11 +7,11 @@ using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// A blurred copy of the scene for frosted glass (menu panels, HUDs and the
-    /// Glass chams look), shared as the global texture _CascadeGlassTex.
+    /// Glass chams look), shared as the global texture _NonsenseGlassTex.
     /// Runs only while something asked for it in the last couple of seconds
     /// (<see cref="Request"/>), so it costs nothing otherwise.
     /// Each camera gets its own copy, made before transparent things draw, so
@@ -25,9 +25,9 @@ namespace CascadeMenu.Mods.Visual.Shaders
         private static float _wantedUntil = -1f;
         private static bool _failedNotice;
 
-        internal static readonly int IdTex = Shader.PropertyToID("_CascadeGlassTex");
-        internal static readonly int IdReady = Shader.PropertyToID("_CascadeGlassReady");
-        internal static readonly int IdScreen = Shader.PropertyToID("_CascadeGlassScreen");
+        internal static readonly int IdTex = Shader.PropertyToID("_NonsenseGlassTex");
+        internal static readonly int IdReady = Shader.PropertyToID("_NonsenseGlassReady");
+        internal static readonly int IdScreen = Shader.PropertyToID("_NonsenseGlassScreen");
 
         /// <summary>True when the copy is being made (glass shows the blurred scene, not just a tint).</summary>
         internal static bool Live { get { return _hooked && Pass.Failure == null && Pass.Ready; } }
@@ -85,7 +85,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
     /// <summary>Scene color → quarter size → two Gaussian passes → the camera's glass texture.</summary>
     internal sealed class GlassPass : ScriptableRenderPass
     {
-        private const string StereoKeyword = "CASCADE_XR";
+        private const string StereoKeyword = "NONSENSE_XR";
         private static readonly int IdTexel = Shader.PropertyToID("_SourceTexel");
 
         private Material _down, _blurH1, _blurV1, _blurH2, _blurV2;
@@ -123,7 +123,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
         internal bool Init()
         {
             if (_down != null) return true;
-            Shader shader = PostShaders.Find("Hidden/Cascade/GlassBlur");
+            Shader shader = PostShaders.Find("Hidden/Nonsense/GlassBlur");
             if (shader == null) return false;
             _down = Make(shader);
             _blurH1 = Make(shader);
@@ -196,9 +196,9 @@ namespace CascadeMenu.Mods.Visual.Shaders
             d.bindTextureMS = false;
             d.filterMode = FilterMode.Bilinear;
             d.wrapMode = TextureWrapMode.Clamp;
-            d.name = "CascadeGlassA";
+            d.name = "NonsenseGlassA";
             TextureHandle a = renderGraph.CreateTexture(d);
-            d.name = "CascadeGlassB";
+            d.name = "NonsenseGlassB";
             TextureHandle b = renderGraph.CreateTexture(d);
 
             Target target = TargetFor(Camera, w, h, xr, full.format);
@@ -213,11 +213,11 @@ namespace CascadeMenu.Mods.Visual.Shaders
             _blurV2.SetVector(IdTexel, smallTexel * 2f);
 
             var screen = new Vector4(full.width, full.height, 1f / Mathf.Max(1, full.width), 1f / Mathf.Max(1, full.height));
-            Blit(renderGraph, "Cascade Glass Down", source, a, _down, 0, false, screen, -1);
-            Blit(renderGraph, "Cascade Glass Blur H", a, b, _blurH1, 1, false, screen, -1);
-            Blit(renderGraph, "Cascade Glass Blur V", b, a, _blurV1, 2, false, screen, -1);
-            Blit(renderGraph, "Cascade Glass Blur H2", a, b, _blurH2, 1, false, screen, -1);
-            Blit(renderGraph, "Cascade Glass Blur V2", b, output, _blurV2, 2, true, screen, GlassBackdrop.IdTex);
+            Blit(renderGraph, "Nonsense Glass Down", source, a, _down, 0, false, screen, -1);
+            Blit(renderGraph, "Nonsense Glass Blur H", a, b, _blurH1, 1, false, screen, -1);
+            Blit(renderGraph, "Nonsense Glass Blur V", b, a, _blurV1, 2, false, screen, -1);
+            Blit(renderGraph, "Nonsense Glass Blur H2", a, b, _blurH2, 1, false, screen, -1);
+            Blit(renderGraph, "Nonsense Glass Blur V2", b, output, _blurV2, 2, true, screen, GlassBackdrop.IdTex);
         }
 
         private Target TargetFor(Camera cam, int w, int h, bool array, GraphicsFormat format)
@@ -229,7 +229,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
             if (t != null && t.Handle != null) t.Handle.Release();
             t = new Target { Width = w, Height = h, Array = array, Format = format };
             t.Handle = RTHandles.Alloc(w, h, array ? 2 : 1, DepthBits.None, format, FilterMode.Bilinear, TextureWrapMode.Clamp,
-                array ? TextureDimension.Tex2DArray : TextureDimension.Tex2D, name: "CascadeGlass_" + key);
+                array ? TextureDimension.Tex2DArray : TextureDimension.Tex2D, name: "NonsenseGlass_" + key);
             _targets[key] = t;
             return t;
         }
@@ -248,7 +248,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
                 if (publish)
                 {
-                    // The finished copy becomes _CascadeGlassTex for everything drawn after it.
+                    // The finished copy becomes _NonsenseGlassTex for everything drawn after it.
                     builder.AllowGlobalStateModification(true);
                     builder.SetGlobalTextureAfterPass(destination, globalId);
                 }
@@ -275,12 +275,12 @@ namespace CascadeMenu.Mods.Visual.Shaders
         internal static Material For(Canvas canvas)
         {
             bool overlay = canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay;
-            Shader shader = PostShaders.Find("Cascade/UI/Glass");
+            Shader shader = PostShaders.Find("Nonsense/UI/Glass");
             if (shader == null) return null;
             if (_world == null)
             {
-                _world = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "CascadeGlassWorld" };
-                _overlay = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "CascadeGlassOverlay" };
+                _world = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "NonsenseGlassWorld" };
+                _overlay = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "NonsenseGlassOverlay" };
                 _overlay.SetFloat("_Overlay", 1f);
             }
             Material m = overlay ? _overlay : _world;
@@ -313,12 +313,12 @@ namespace CascadeMenu.Mods.Visual.Shaders
             bool xr = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.stereoRenderingMode != UnityEngine.XR.XRSettings.StereoRenderingMode.MultiPass;
             if (xr == _stereo) return;
             _stereo = xr;
-            if (_world != null) { if (xr) _world.EnableKeyword("CASCADE_XR"); else _world.DisableKeyword("CASCADE_XR"); }
+            if (_world != null) { if (xr) _world.EnableKeyword("NONSENSE_XR"); else _world.DisableKeyword("NONSENSE_XR"); }
         }
     }
 }
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// Player Chams looks from the shader bundle: 1 chrome, 2 glass, 3 glow
@@ -328,12 +328,12 @@ namespace CascadeMenu.Mods.Visual.Shaders
     {
         private static readonly string[] Shaders =
         {
-            null, "Cascade/Chams/Reflect", "Cascade/Chams/Glass", "Cascade/Chams/Fresnel", "Cascade/Chams/Hologram", "Cascade/Chams/Wireframe"
+            null, "Nonsense/Chams/Reflect", "Nonsense/Chams/Glass", "Nonsense/Chams/Fresnel", "Nonsense/Chams/Hologram", "Nonsense/Chams/Wireframe"
         };
 
         private static readonly HashSet<Material> Made = new HashSet<Material>();
 
-        internal static bool Available { get { return PostShaders.Find("Cascade/Chams/Reflect") != null; } }
+        internal static bool Available { get { return PostShaders.Find("Nonsense/Chams/Reflect") != null; } }
 
         internal static bool Owns(Material m)
         {
@@ -348,11 +348,11 @@ namespace CascadeMenu.Mods.Visual.Shaders
             if (look <= 0 || look >= Shaders.Length) return null;
             Shader shader = PostShaders.Find(Shaders[look]);
             if (shader == null) return null;
-            var m = new Material(shader) { hideFlags = HideFlags.DontSave, name = "CascadeChams_" + look };
+            var m = new Material(shader) { hideFlags = HideFlags.DontSave, name = "NonsenseChams_" + look };
             m.renderQueue = 3500;
             m.SetFloat("_ZTest", (float)(throughWalls ? CompareFunction.Always : CompareFunction.LessEqual));
             bool xr = UnityEngine.XR.XRSettings.isDeviceActive;
-            if (xr) m.EnableKeyword("CASCADE_XR");
+            if (xr) m.EnableKeyword("NONSENSE_XR");
             if (look == 2) GlassBackdrop.Request();
             SetColor(m, look, color);
             Made.Add(m);

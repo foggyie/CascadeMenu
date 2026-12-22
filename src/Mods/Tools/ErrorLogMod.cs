@@ -2,18 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
-    /// Error Log: Cascade's (and other mods' and the game's) warnings and
+    /// Error Log: Nonsense's (and other mods' and the game's) warnings and
     /// errors, readable in every menu style. Repeats fold into one line with a
     /// count. Copy them for a bug report, clear them, or open the full log
     /// file. Turned on, a small log window sits in your view (move and resize
@@ -25,7 +25,7 @@ namespace CascadeMenu.Mods.Tools
     {
         private const int Rows = 8;
         private static readonly string[] ShowNames = { "Errors and warnings", "Errors only" };
-        private static readonly string[] FromNames = { "Everything", "Cascade only", "Other mods and the game" };
+        private static readonly string[] FromNames = { "Everything", "Nonsense only", "Other mods and the game" };
 
         private int _show;
         private int _from;
@@ -54,13 +54,13 @@ namespace CascadeMenu.Mods.Tools
             isToggle = true;
 
             AddSetting(ModSetting.Info("summary", "Since the game started",
-                "How many errors and warnings were logged (by Cascade, other mods and the game)",
+                "How many errors and warnings were logged (by Nonsense, other mods and the game)",
                 Summary, () => Listener != null && Listener.ErrorCount > 0));
             AddSetting(ModSetting.Dropdown("show", "Show",
                 "Which lines to list", ShowNames,
                 () => _show, v => { _show = Mathf.Clamp(v, 0, 1); _stamp++; }));
             AddSetting(ModSetting.Dropdown("from", "From",
-                "Everything, only Cascade's own lines, or only other mods and the game", FromNames,
+                "Everything, only Nonsense's own lines, or only other mods and the game", FromNames,
                 () => _from, v => { _from = Mathf.Clamp(v, 0, 2); _stamp++; }));
             for (int i = 0; i < Rows; i++)
             {
@@ -111,8 +111,8 @@ namespace CascadeMenu.Mods.Tools
             {
                 DebugProblem p = all[i];
                 if (_show == 1 && !p.IsError) continue;
-                if (_from == 1 && !p.FromCascade) continue;
-                if (_from == 2 && p.FromCascade) continue;
+                if (_from == 1 && !p.FromNonsense) continue;
+                if (_from == 2 && p.FromNonsense) continue;
                 _view.Add(p);
             }
             return _view;
@@ -137,7 +137,7 @@ namespace CascadeMenu.Mods.Tools
         private static string Short(string source)
         {
             if (string.IsNullOrEmpty(source)) return "?";
-            if (source.IndexOf("Cascade", StringComparison.OrdinalIgnoreCase) >= 0) return "Cascade";
+            if (source.IndexOf("Nonsense", StringComparison.OrdinalIgnoreCase) >= 0) return "Nonsense";
             return source.Length > 24 ? source.Substring(0, 24) : source;
         }
 
@@ -194,7 +194,7 @@ namespace CascadeMenu.Mods.Tools
         {
             Popups();
 
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (_canvas == null || cam != _camera)
             {
                 if (_canvas != null) UnityEngine.Object.Destroy(_canvas.gameObject);
@@ -234,21 +234,21 @@ namespace CascadeMenu.Mods.Tools
         private void Build()
         {
             const float w = 720f, h = 330f;
-            _canvas = OverlayCanvas.Create("CascadeErrorLog", _camera, Plugin.Root != null ? Plugin.Root.transform : null, 205,
+            _canvas = OverlayCanvas.Create("NonsenseErrorLog", _camera, Plugin.Root != null ? Plugin.Root.transform : null, 205,
                 new Vector2(w, h), 0.0005f, new Vector3(0.02f, -0.14f, 0.6f), out _canvasRect, out _);
 
-            RectTransform bg = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(bg);
-            Image bgImage = CascadeUI.Panel(bg, new Color(0.035f, 0.04f, 0.05f, 0.86f), 10);
+            RectTransform bg = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(bg);
+            Image bgImage = NonsenseUI.Panel(bg, new Color(0.035f, 0.04f, 0.05f, 0.86f), 10);
             bgImage.raycastTarget = false;
-            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(bgImage, true);
-            RectTransform edge = CascadeUI.Rect("Edge", _canvasRect);
-            CascadeUI.Stretch(edge);
-            CascadeUI.Outline(edge, new Color(1f, 0.33f, 0.3f, 0.45f), 10).raycastTarget = false;
+            NonsenseMenu.Mods.Visual.Shaders.GlassTarget.Mark(bgImage, true);
+            RectTransform edge = NonsenseUI.Rect("Edge", _canvasRect);
+            NonsenseUI.Stretch(edge);
+            NonsenseUI.Outline(edge, new Color(1f, 0.33f, 0.3f, 0.45f), 10).raycastTarget = false;
 
-            RectTransform textRect = CascadeUI.Rect("Text", _canvasRect);
-            CascadeUI.Stretch(textRect, 14f, 14f, 10f, 10f);
-            _text = CascadeUI.Text(textRect, "", 18f, Color.white, TextAlignmentOptions.TopLeft, false);
+            RectTransform textRect = NonsenseUI.Rect("Text", _canvasRect);
+            NonsenseUI.Stretch(textRect, 14f, 14f, 10f, 10f);
+            _text = NonsenseUI.Text(textRect, "", 18f, Color.white, TextAlignmentOptions.TopLeft, false);
             _text.raycastTarget = false;
             _text.richText = true;
             _text.textWrappingMode = TextWrappingModes.NoWrap;

@@ -2,18 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using BepInEx.Logging;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     // -----------------------------------------------------------------------
     // Log filter
@@ -52,12 +52,12 @@ namespace CascadeMenu.Mods.Tools
         public int Count;
 
         public bool IsError { get { return Level == LogLevel.Error || Level == LogLevel.Fatal; } }
-        public bool FromCascade
+        public bool FromNonsense
         {
             get
             {
                 string src = Source ?? "";
-                return src.IndexOf("Cascade", StringComparison.OrdinalIgnoreCase) >= 0 || src.Contains(PluginInfo.NAME);
+                return src.IndexOf("Nonsense", StringComparison.OrdinalIgnoreCase) >= 0 || src.Contains(PluginInfo.NAME);
             }
         }
     }
@@ -243,7 +243,7 @@ namespace CascadeMenu.Mods.Tools
     internal static class DebugConsole
     {
         public const string PageTitle = "Debug Console";
-        public const string PageTag   = "cascade.debug.console";
+        public const string PageTag   = "nonsense.debug.console";
 
         private static DebugFilter _filter = DebugFilter.All;
         private static bool _onlyPlugin = false;
@@ -272,9 +272,9 @@ namespace CascadeMenu.Mods.Tools
         // -----------------------------------------------------------------------
         // Page builder — called from MenuApp.Build()
         // -----------------------------------------------------------------------
-        public static CascadePage BuildPage(CascadeMenuBehaviour menu, MenuConfig config)
+        public static NonsensePage BuildPage(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var page = new CascadePage(PageTitle, "Live in-game BepInEx console", CascadeIcon.Layers);
+            var page = new NonsensePage(PageTitle, "Live in-game BepInEx console", NonsenseIcon.Layers);
             page.Tag = PageTag;
 
             // ---- The black console box ----
@@ -322,7 +322,7 @@ namespace CascadeMenu.Mods.Tools
             return count + " of " + total;
         }
 
-        // Called to produce display text inside CascadeConsoleRow
+        // Called to produce display text inside NonsenseConsoleRow
         public static string BuildRichText()
         {
             var entries = DebugLogListener.Instance?.Snapshot();
@@ -353,8 +353,8 @@ namespace CascadeMenu.Mods.Tools
             if (_onlyPlugin)
             {
                 string src = e.Source ?? "";
-                if (!src.Equals("CascadeMenu", StringComparison.OrdinalIgnoreCase) &&
-                    !src.Contains("CascadeMenu") &&
+                if (!src.Equals("NonsenseMenu", StringComparison.OrdinalIgnoreCase) &&
+                    !src.Contains("NonsenseMenu") &&
                     !src.Contains(PluginInfo.NAME))
                 {
                     return false;
@@ -389,7 +389,7 @@ namespace CascadeMenu.Mods.Tools
             }
         }
 
-        private static void CopyLog(CascadeMenuBehaviour menu, bool visibleOnly)
+        private static void CopyLog(NonsenseMenuBehaviour menu, bool visibleOnly)
         {
             var entries = DebugLogListener.Instance?.Snapshot();
             if (entries == null || entries.Count == 0)

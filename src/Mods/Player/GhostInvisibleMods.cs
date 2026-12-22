@@ -1,11 +1,11 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Patches;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Patches;
+using NonsenseMenu.UI;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Shared rig state for Ghost and Invisible.

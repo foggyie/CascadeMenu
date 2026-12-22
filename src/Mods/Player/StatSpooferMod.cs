@@ -1,8 +1,8 @@
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Patches;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Patches;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Overrides the local FPS, Target FPS, and Ping values reported by GTPlayerStats.

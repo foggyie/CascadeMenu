@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Outline ESP: a glowing line around every other player, nothing else.
@@ -31,7 +31,7 @@ namespace CascadeMenu.Mods.Visual
         };
 
         private const int StencilBit = 64;
-        private const string ObjectName = "CascadeOutline";
+        private const string ObjectName = "NonsenseOutline";
 
         private int _color = 2;             // white
         private float _thickness = 0.8f;    // centimetres
@@ -150,7 +150,7 @@ namespace CascadeMenu.Mods.Visual
         public override void LateUpdate()
         {
             if (!EnsureMaterials()) return;
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
             Vector3 eye = camera.transform.position;
             float maxSq = _maxDistance * _maxDistance;
@@ -236,14 +236,14 @@ namespace CascadeMenu.Mods.Visual
             }
             if (bodies == 0) { _checkAt = now + 1f; return; } // nobody on screen yet: check again later
             _checked = true;
-            Debug.Log("[Cascade] Outline ESP: GPU outline " + (outlines > 0 ? "visible" : "NOT visible") +
+            Debug.Log("[Nonsense] Outline ESP: GPU outline " + (outlines > 0 ? "visible" : "NOT visible") +
                       " (" + outlines + "/" + bodies + "), body scale " + BodyScale().ToString("0.0000"));
             if (outlines == 0)
             {
                 _bakeMode = true;
                 foreach (KeyValuePair<VRRig, Ghost> pair in _ghosts) Free(pair.Value);
                 _ghosts.Clear();
-                Debug.LogWarning("[Cascade] Outline ESP: switched to baked outline.");
+                Debug.LogWarning("[Nonsense] Outline ESP: switched to baked outline.");
             }
         }
 
@@ -501,10 +501,10 @@ namespace CascadeMenu.Mods.Visual
             for (int v = 0; v < count; v++) shell.Height[v] = (Vector3.Dot(shell.Base[v], up) - low) / span;
 
             shell.Hull = Object.Instantiate(source);
-            shell.Hull.name = "Cascade Outline Shell";
+            shell.Hull.name = "Nonsense Outline Shell";
             shell.Hull.hideFlags = HideFlags.HideAndDontSave;
             shell.Glow = Object.Instantiate(source);
-            shell.Glow.name = "Cascade Outline Glow";
+            shell.Glow.name = "Nonsense Outline Glow";
             shell.Glow.hideFlags = HideFlags.HideAndDontSave;
             shell.Colors = new Color32[count];
             shell.GlowColors = new Color32[count];
@@ -611,7 +611,7 @@ namespace CascadeMenu.Mods.Visual
         private static void LogOnceWarn(string what, System.Exception exception)
         {
             if (!Logged.Add(what)) return;
-            Debug.LogWarning("[Cascade] Outline ESP " + what + ": " + exception.Message);
+            Debug.LogWarning("[Nonsense] Outline ESP " + what + ": " + exception.Message);
         }
 
         private static void Free(Ghost ghost)

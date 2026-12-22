@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Desktop
+namespace NonsenseMenu.Mods.Desktop
 {
     /// <summary>
     /// PC button clicker: left-click an in-game button (on the screen you see,
@@ -19,7 +19,7 @@ namespace CascadeMenu.Mods.Desktop
     ///   collider), so toggle buttons flipped and flipped back.
     /// - It presses with your real hand collider, the way the game expects.
     /// - Clicks only count while the game window is focused (it used to read
-    ///   clicks anywhere on the desktop), never while a Cascade menu is open,
+    ///   clicks anywhere on the desktop), never while a Nonsense menu is open,
     ///   and never through a wall.
     /// </summary>
     [ModCategory("Desktop")]
@@ -58,16 +58,16 @@ namespace CascadeMenu.Mods.Desktop
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || !Application.isFocused) return;
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null && menu.AnyMenuOpen) return;
             if (DesktopControls.InputBlocked) return;
             // A hand held out by Hand Touch / VR Simulation: left mouse is its trigger.
-            if (HandTouchMod.MouseBusy || VRSimMod.MouseBusy || CascadeMenu.Mods.Overlays.HudEditorMod.Editing) return;
+            if (HandTouchMod.MouseBusy || VRSimMod.MouseBusy || NonsenseMenu.Mods.Overlays.HudEditorMod.Editing) return;
             if (!mouse.leftButton.wasPressedThisFrame) return;
 
             try
             {
-                Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (cam == null) cam = Camera.main;
                 if (cam == null) return;
                 Ray ray = Cursor.lockState == CursorLockMode.Locked
@@ -78,7 +78,7 @@ namespace CascadeMenu.Mods.Desktop
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade PC Button Clicker: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense PC Button Clicker: " + exception.Message);
             }
         }
 
@@ -129,7 +129,7 @@ namespace CascadeMenu.Mods.Desktop
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade PC Button Clicker hand indicator failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense PC Button Clicker hand indicator failed: " + exception.Message);
             }
         }
 
@@ -217,7 +217,7 @@ namespace CascadeMenu.Mods.Desktop
         private static void EnsureRunner()
         {
             if (_runner != null) return;
-            var go = new GameObject("CascadeButtonPress");
+            var go = new GameObject("NonsenseButtonPress");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _runner = go.AddComponent<Runner>();
         }

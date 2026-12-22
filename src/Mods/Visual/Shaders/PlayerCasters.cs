@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// Sphere stand-ins for every player (body + both hands) that the screen
@@ -9,7 +9,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
     /// </summary>
     internal sealed class PlayerCasters
     {
-        internal const int Max = 48; // matches CASCADE_MAX_CASTERS in the shader (16 players x 3)
+        internal const int Max = 48; // matches NONSENSE_MAX_CASTERS in the shader (16 players x 3)
 
         /// <summary>xyz centre, w radius. Always Max long (the shader array size is fixed).</summary>
         internal readonly Vector4[] Spheres = new Vector4[Max];

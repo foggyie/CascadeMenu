@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using ExitGames.Client.Photon;
 using Photon.Pun;
 using Photon.Realtime;
@@ -11,7 +11,7 @@ using UnityEngine;
 // Event Monitor: counts the Photon events and RPCs that arrive in the room YOU are in,
 // with the game's own connection, so it works whether or not any bots are running.
 // Read only: it never sends anything.
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     [PluginToggleable]
     [ModCategory("PhotonBots")]

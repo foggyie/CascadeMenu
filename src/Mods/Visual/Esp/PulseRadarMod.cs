@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Pulse Radar: a sonar ping. Press the bind (or let it auto-ping) and a
@@ -209,7 +209,7 @@ namespace CascadeMenu.Mods.Visual
         private void Ensure()
         {
             if (_root != null) return;
-            _root = new GameObject("CascadePulseRadar");
+            _root = new GameObject("NonsensePulseRadar");
             if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
 
             // Through-walls lines: no depth test.

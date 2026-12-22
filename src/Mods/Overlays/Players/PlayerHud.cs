@@ -3,21 +3,21 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Display-only information cards above every other player.
@@ -41,7 +41,7 @@ namespace CascadeMenu.Mods.Overlays
     [ModCategory("Overlays")]
     public sealed class PlayerHud : Mod
     {
-        private const string CardName = "CascadePlayerHud";
+        private const string CardName = "NonsensePlayerHud";
         private const float CardPixelScale = 0.0016f;
         private const float RosterInterval = 0.5f;
         private const float TextInterval = 0.25f;
@@ -213,17 +213,17 @@ namespace CascadeMenu.Mods.Overlays
             EnsureMaterials();
             _cards.Clear();
             _nextRoster = 0f;
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             ProfilerStats.Register(ProfilerStats.PlayerHudKey, "Player HUD",
                 "Pooled per-player world-space cards");
-            Plugin.Log?.LogInfo("Cascade Player HUD active.");
+            Plugin.Log?.LogInfo("Nonsense Player HUD active.");
         }
 
         public override void OnDisable()
         {
             DestroyAll();
             ProfilerStats.Record(ProfilerStats.PlayerHudKey, 0.0, false);
-            Plugin.Log?.LogInfo("Cascade Player HUD stopped; every card removed.");
+            Plugin.Log?.LogInfo("Nonsense Player HUD stopped; every card removed.");
         }
 
         public override void Update()
@@ -231,7 +231,7 @@ namespace CascadeMenu.Mods.Overlays
             long start = ProfilerStats.Timestamp;
             float now = Time.unscaledTime;
 
-            if (_camera == null) _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            if (_camera == null) _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             UpdateFps(now);
 
             if (_styleDirty)
@@ -403,57 +403,57 @@ namespace CascadeMenu.Mods.Overlays
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            CascadeTheme theme = Theme;
+            NonsenseTheme theme = Theme;
             CascadingThemeFallbacks(theme, style, out Color shadow, out Color border, out Color background,
                 out Color accent, out Color text, out Color secondary);
 
             bool themeName = UsesThemeName(style);
             Color nameColor = themeName ? text : Color.white;
 
-            RectTransform shadowRect = CascadeUI.Rect("Shadow", rect);
-            CascadeUI.Stretch(shadowRect, -3f, -3f, 3f, -5f);
-            card.Shadow = ApplyImage(CascadeUI.Panel(shadowRect, shadow, style.CornerRadius + 2));
-            CascadeTheme.Bind(card.Shadow, CascadeRole.ShadowColor);
+            RectTransform shadowRect = NonsenseUI.Rect("Shadow", rect);
+            NonsenseUI.Stretch(shadowRect, -3f, -3f, 3f, -5f);
+            card.Shadow = ApplyImage(NonsenseUI.Panel(shadowRect, shadow, style.CornerRadius + 2));
+            NonsenseTheme.Bind(card.Shadow, NonsenseRole.ShadowColor);
             card.Shadow.gameObject.SetActive(style.ShowShadow);
 
-            RectTransform borderRect = CascadeUI.Rect("Border", rect);
-            CascadeUI.Stretch(borderRect);
-            card.Border = ApplyImage(CascadeUI.Panel(borderRect, border, style.CornerRadius + 1));
-            CascadeTheme.Bind(card.Border, CascadeRole.Accent, style.BorderAlpha);
+            RectTransform borderRect = NonsenseUI.Rect("Border", rect);
+            NonsenseUI.Stretch(borderRect);
+            card.Border = ApplyImage(NonsenseUI.Panel(borderRect, border, style.CornerRadius + 1));
+            NonsenseTheme.Bind(card.Border, NonsenseRole.Accent, style.BorderAlpha);
             card.Border.gameObject.SetActive(style.ShowBorder);
 
-            RectTransform backgroundRect = CascadeUI.Rect("Background", rect);
-            CascadeUI.Stretch(backgroundRect, 1.5f, 1.5f, 1.5f, 1.5f);
-            card.Background = ApplyImage(CascadeUI.Panel(backgroundRect, background, style.CornerRadius));
-            CascadeTheme.Bind(card.Background, CascadeRole.ContentBg, style.BackgroundAlpha);
+            RectTransform backgroundRect = NonsenseUI.Rect("Background", rect);
+            NonsenseUI.Stretch(backgroundRect, 1.5f, 1.5f, 1.5f, 1.5f);
+            card.Background = ApplyImage(NonsenseUI.Panel(backgroundRect, background, style.CornerRadius));
+            NonsenseTheme.Bind(card.Background, NonsenseRole.ContentBg, style.BackgroundAlpha);
             card.Background.gameObject.SetActive(style.ShowBackground);
 
-            RectTransform accentRect = CascadeUI.Rect("Accent", rect);
+            RectTransform accentRect = NonsenseUI.Rect("Accent", rect);
             accentRect.anchorMin = new Vector2(0f, 0f);
             accentRect.anchorMax = new Vector2(0f, 1f);
             accentRect.pivot = new Vector2(0f, 0.5f);
             accentRect.offsetMin = new Vector2(2f, 7f);
             accentRect.offsetMax = new Vector2(5f, -7f);
-            card.Accent = ApplyImage(CascadeUI.Panel(accentRect, accent, 2));
-            CascadeTheme.Bind(card.Accent, CascadeRole.Accent);
+            card.Accent = ApplyImage(NonsenseUI.Panel(accentRect, accent, 2));
+            NonsenseTheme.Bind(card.Accent, NonsenseRole.Accent);
             card.Accent.gameObject.SetActive(style.ShowAccent);
 
-            RectTransform titleRect = CascadeUI.TopLeft("Title", rect, 12f, 7f,
+            RectTransform titleRect = NonsenseUI.TopLeft("Title", rect, 12f, 7f,
                 style.CenterName ? width - 24f : width - 46f, 24f);
-            card.Title = CascadeUI.Text(titleRect, string.Empty, style.NameSize, nameColor,
+            card.Title = NonsenseUI.Text(titleRect, string.Empty, style.NameSize, nameColor,
                 style.CenterName ? TextAlignmentOptions.Center : TextAlignmentOptions.TopLeft,
                 style.BoldName, false);
             ApplyText(card.Title);
-            if (themeName) CascadeTheme.Bind(card.Title, CascadeRole.TextPrimary);
+            if (themeName) NonsenseTheme.Bind(card.Title, NonsenseRole.TextPrimary);
 
-            RectTransform swatchRect = CascadeUI.TopRight("Swatch", rect, 12f, 9f, 16f, 16f);
-            card.Swatch = ApplyImage(CascadeUI.Panel(swatchRect, Color.white, 4));
+            RectTransform swatchRect = NonsenseUI.TopRight("Swatch", rect, 12f, 9f, 16f, 16f);
+            card.Swatch = ApplyImage(NonsenseUI.Panel(swatchRect, Color.white, 4));
 
-            RectTransform bodyRect = CascadeUI.TopLeft("Body", rect, 12f, 32f, width - 24f, 30f);
-            card.Body = CascadeUI.Text(bodyRect, string.Empty, 12.5f, secondary,
+            RectTransform bodyRect = NonsenseUI.TopLeft("Body", rect, 12f, 32f, width - 24f, 30f);
+            card.Body = NonsenseUI.Text(bodyRect, string.Empty, 12.5f, secondary,
                 TextAlignmentOptions.TopLeft, false, false);
             ApplyText(card.Body);
-            CascadeTheme.Bind(card.Body, CascadeRole.TextSecondary);
+            NonsenseTheme.Bind(card.Body, NonsenseRole.TextSecondary);
 
             card.Width = width;
             card.DisplayName = null;
@@ -730,9 +730,9 @@ namespace CascadeMenu.Mods.Overlays
                    viewport.y > -0.05f && viewport.y < 1.05f;
         }
 
-        private static CascadeTheme Theme
+        private static NonsenseTheme Theme
         {
-            get { return CascadeTheme.Active; }
+            get { return NonsenseTheme.Active; }
         }
 
         /// <summary>True when the name should follow the live theme color.</summary>
@@ -762,7 +762,7 @@ namespace CascadeMenu.Mods.Overlays
         }
 
         private static void CascadingThemeFallbacks(
-            CascadeTheme theme,
+            NonsenseTheme theme,
             OverlayStyle style,
             out Color shadow,
             out Color border,
@@ -807,23 +807,23 @@ namespace CascadeMenu.Mods.Overlays
                 if (shader == null)
                 {
                     _materialsFailed = true;
-                    Plugin.Log?.LogWarning("Cascade Player HUD: no usable shader found.");
+                    Plugin.Log?.LogWarning("Nonsense Player HUD: no usable shader found.");
                     return;
                 }
 
                 _imageMaterial = new Material(shader) { color = Color.white };
                 ConfigureOverlay(_imageMaterial);
 
-                if (CascadeUI.Font != null && CascadeUI.Font.material != null)
+                if (NonsenseUI.Font != null && NonsenseUI.Font.material != null)
                 {
-                    _textMaterial = new Material(CascadeUI.Font.material);
+                    _textMaterial = new Material(NonsenseUI.Font.material);
                     ConfigureOverlay(_textMaterial);
                 }
             }
             catch (Exception exception)
             {
                 _materialsFailed = true;
-                Plugin.Log?.LogWarning("Cascade Player HUD material setup failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense Player HUD material setup failed: " + exception.Message);
             }
         }
 
@@ -925,7 +925,7 @@ namespace CascadeMenu.Mods.Overlays
         // ===============================================================
         /// <summary>
         /// Photon exposes player custom properties on Photon.Realtime.Player.
-        /// Cascade deliberately does not reference Photon, so every member is
+        /// Nonsense deliberately does not reference Photon, so every member is
         /// found by name and a missing member only hides this one line.
         /// UNVERIFIED: "Photon.Pun.PhotonNetwork.PlayerList" and
         /// "Photon.Realtime.Player.CustomProperties".
@@ -1154,7 +1154,7 @@ namespace CascadeMenu.Mods.Overlays
         {
             if (key == null) key = "Player HUD";
             if (!Keys.Add(key)) return;
-            Plugin.Log?.LogWarning("Cascade " + key + " failed: " + exception.Message);
+            Plugin.Log?.LogWarning("Nonsense " + key + " failed: " + exception.Message);
         }
     }
 }

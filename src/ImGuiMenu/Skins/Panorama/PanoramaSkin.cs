@@ -1,4 +1,4 @@
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     internal sealed partial class ImGuiSkin
     {

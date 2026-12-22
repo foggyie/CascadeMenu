@@ -1,26 +1,26 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     /// <summary>
-    /// HUD frame designs. Every one reuses the Cascade window / keyboard look:
+    /// HUD frame designs. Every one reuses the Nonsense window / keyboard look:
     /// soft drop shadow, rounded corners, thin border, macOS traffic lights
     /// and keycap-style plates, instead of a plain box with a line.
     /// </summary>
     public enum HudDesign
     {
-        /// <summary>Mini Cascade window: rounded body, titlebar with traffic lights.</summary>
+        /// <summary>Mini Nonsense window: rounded body, titlebar with traffic lights.</summary>
         WindowCard = 0,
 
         /// <summary>Fully round pill with a glowing circular icon disc.</summary>
@@ -84,12 +84,12 @@ namespace CascadeMenu.Mods.Core
             TextAlignmentOptions alignment,
             HudDesign design = HudDesign.WindowCard,
             Color? accentColor = null,
-            CascadeIcon icon = CascadeIcon.Sparkle,
+            NonsenseIcon icon = NonsenseIcon.Sparkle,
             string badgeTitle = null)
         {
             _distance = 0.6f;
             _design = design;
-            Color accent = accentColor ?? (CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.35f, 0.88f, 1f, 1f));
+            Color accent = accentColor ?? (NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.35f, 0.88f, 1f, 1f));
 
             Root = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             Canvas = Root.GetComponent<Canvas>();
@@ -125,14 +125,14 @@ namespace CascadeMenu.Mods.Core
                         int radius = Mathf.Clamp(Mathf.RoundToInt(height * 0.5f), 16, 34);
                         Background = BuildShell(width, height, radius, new Color(0.035f, 0.045f, 0.07f, 0.8f), accent, 0.42f);
 
-                        RectTransform disc = CascadeUI.TopLeft("BadgeDisc", Rect, 10f, (height - 36f) * 0.5f, 36f, 36f);
+                        RectTransform disc = NonsenseUI.TopLeft("BadgeDisc", Rect, 10f, (height - 36f) * 0.5f, 36f, 36f);
                         Color discBg = accent;
                         discBg.a = 0.2f;
-                        CascadeUI.Image(disc, CascadeSprites.Circle(), discBg, Image.Type.Simple);
-                        CascadeUI.Outline(disc, accent, 18);
+                        NonsenseUI.Image(disc, NonsenseSprites.Circle(), discBg, Image.Type.Simple);
+                        NonsenseUI.Outline(disc, accent, 18);
 
-                        RectTransform iconRect = CascadeUI.Center("Icon", disc, 0f, 0f, 18f, 18f);
-                        CascadeUI.Image(iconRect, CascadeIcons.Get(icon), accent, Image.Type.Simple);
+                        RectTransform iconRect = NonsenseUI.Center("Icon", disc, 0f, 0f, 18f, 18f);
+                        NonsenseUI.Image(iconRect, NonsenseIcons.Get(icon), accent, Image.Type.Simple);
 
                         leftPad = 56f;
                         rightPad = 18f;
@@ -146,23 +146,23 @@ namespace CascadeMenu.Mods.Core
                         // Keyboard look: dark rounded key base with a raised, lighter key plate.
                         Background = BuildShell(width, height, 14, new Color(0.02f, 0.025f, 0.04f, 0.88f), accent, 0.3f);
 
-                        RectTransform plate = CascadeUI.Rect("KeyPlate", Rect);
+                        RectTransform plate = NonsenseUI.Rect("KeyPlate", Rect);
                         plate.anchorMin = Vector2.zero;
                         plate.anchorMax = Vector2.one;
                         plate.offsetMin = new Vector2(5f, 9f);
                         plate.offsetMax = new Vector2(-5f, -4f);
-                        CascadeUI.Panel(plate, new Color(0.13f, 0.15f, 0.2f, 0.96f), 11);
+                        NonsenseUI.Panel(plate, new Color(0.13f, 0.15f, 0.2f, 0.96f), 11);
 
-                        RectTransform shine = CascadeUI.Rect("KeyShine", plate);
+                        RectTransform shine = NonsenseUI.Rect("KeyShine", plate);
                         shine.anchorMin = new Vector2(0f, 1f);
                         shine.anchorMax = new Vector2(1f, 1f);
                         shine.pivot = new Vector2(0.5f, 1f);
                         shine.offsetMin = new Vector2(8f, -3f);
                         shine.offsetMax = new Vector2(-8f, -1f);
-                        CascadeUI.Panel(shine, new Color(1f, 1f, 1f, 0.12f), 1);
+                        NonsenseUI.Panel(shine, new Color(1f, 1f, 1f, 0.12f), 1);
 
-                        RectTransform legend = CascadeUI.TopLeft("Legend", plate, 11f, 11f, 8f, 8f);
-                        CascadeUI.Image(legend, CascadeSprites.Circle(), accent, Image.Type.Simple);
+                        RectTransform legend = NonsenseUI.TopLeft("Legend", plate, 11f, 11f, 8f, 8f);
+                        NonsenseUI.Image(legend, NonsenseSprites.Circle(), accent, Image.Type.Simple);
 
                         leftPad = 26f;
                         rightPad = 16f;
@@ -184,16 +184,16 @@ namespace CascadeMenu.Mods.Core
                         Background = BuildShell(width, height, 14, new Color(0.04f, 0.048f, 0.07f, 0.8f), accent, 0.35f);
                         BuildTitleBar(width, accent, badgeTitle, new Color(1f, 1f, 1f, 0.05f));
 
-                        RectTransform track = CascadeUI.Rect("GaugeTrack", Rect);
+                        RectTransform track = NonsenseUI.Rect("GaugeTrack", Rect);
                         track.anchorMin = new Vector2(0f, 0f);
                         track.anchorMax = new Vector2(1f, 0f);
                         track.pivot = new Vector2(0.5f, 0f);
                         track.offsetMin = new Vector2(14f, 9f);
                         track.offsetMax = new Vector2(-14f, 17f);
-                        CascadeUI.Panel(track, new Color(1f, 1f, 1f, 0.12f), 4);
+                        NonsenseUI.Panel(track, new Color(1f, 1f, 1f, 0.12f), 4);
 
-                        GaugeFill = CascadeUI.TopLeft("GaugeFill", track, 0f, 0f, (width - 28f) * 0.45f, 8f);
-                        GaugeImage = CascadeUI.Panel(GaugeFill, accent, 4);
+                        GaugeFill = NonsenseUI.TopLeft("GaugeFill", track, 0f, 0f, (width - 28f) * 0.45f, 8f);
+                        GaugeImage = NonsenseUI.Panel(GaugeFill, accent, 4);
 
                         topPad = TitleBarHeight + 6f;
                         bottomPad = 24f;
@@ -210,9 +210,9 @@ namespace CascadeMenu.Mods.Core
                 }
             }
 
-            RectTransform labelRect = CascadeUI.Rect("Label", Rect);
-            CascadeUI.Stretch(labelRect, leftPad, rightPad, topPad, bottomPad);
-            Label = CascadeUI.Text(labelRect, string.Empty, fontSize, Color.white, alignment, true, false);
+            RectTransform labelRect = NonsenseUI.Rect("Label", Rect);
+            NonsenseUI.Stretch(labelRect, leftPad, rightPad, topPad, bottomPad);
+            Label = NonsenseUI.Text(labelRect, string.Empty, fontSize, Color.white, alignment, true, false);
             Label.textWrappingMode = TextWrappingModes.NoWrap;
             Label.overflowMode = TextOverflowModes.Overflow;
             Label.raycastTarget = false;
@@ -221,7 +221,7 @@ namespace CascadeMenu.Mods.Core
             {
                 Label.enableAutoSizing = true;
                 Label.fontSizeMin = 8f;
-                Label.fontSizeMax = fontSize * CascadeUI.FontScale;
+                Label.fontSizeMax = fontSize * NonsenseUI.FontScale;
             }
 
             Follow();
@@ -230,59 +230,59 @@ namespace CascadeMenu.Mods.Core
         /// <summary>Soft shadow, rounded body and a thin accent border (the window frame).</summary>
         private Image BuildShell(float width, float height, int radius, Color body, Color accent, float borderAlpha)
         {
-            RectTransform shadow = CascadeUI.Rect("Shadow", Rect);
-            CascadeUI.Stretch(shadow, -14f, -14f, -10f, -16f);
-            CascadeUI.Image(shadow, CascadeSprites.Shadow(22, 28), new Color(0f, 0f, 0f, 0.55f), Image.Type.Sliced);
+            RectTransform shadow = NonsenseUI.Rect("Shadow", Rect);
+            NonsenseUI.Stretch(shadow, -14f, -14f, -10f, -16f);
+            NonsenseUI.Image(shadow, NonsenseSprites.Shadow(22, 28), new Color(0f, 0f, 0f, 0.55f), Image.Type.Sliced);
 
-            RectTransform bg = CascadeUI.Rect("Body", Rect);
-            CascadeUI.Stretch(bg);
-            Image bodyImage = CascadeUI.Panel(bg, body, radius);
-            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(bodyImage, true);
+            RectTransform bg = NonsenseUI.Rect("Body", Rect);
+            NonsenseUI.Stretch(bg);
+            Image bodyImage = NonsenseUI.Panel(bg, body, radius);
+            NonsenseMenu.Mods.Visual.Shaders.GlassTarget.Mark(bodyImage, true);
 
-            RectTransform border = CascadeUI.Rect("Border", Rect);
-            CascadeUI.Stretch(border);
+            RectTransform border = NonsenseUI.Rect("Border", Rect);
+            NonsenseUI.Stretch(border);
             Color borderColor = accent;
             borderColor.a = borderAlpha;
-            CascadeUI.Outline(border, borderColor, radius);
+            NonsenseUI.Outline(border, borderColor, radius);
             return bodyImage;
         }
 
         /// <summary>macOS style titlebar: three traffic lights, a hairline and the title.</summary>
         private void BuildTitleBar(float width, Color accent, string title, Color barColor)
         {
-            RectTransform bar = CascadeUI.Rect("Titlebar", Rect);
+            RectTransform bar = NonsenseUI.Rect("Titlebar", Rect);
             bar.anchorMin = new Vector2(0f, 1f);
             bar.anchorMax = new Vector2(1f, 1f);
             bar.pivot = new Vector2(0.5f, 1f);
             bar.offsetMin = new Vector2(1.5f, -TitleBarHeight);
             bar.offsetMax = new Vector2(-1.5f, -1.5f);
-            Image barImage = CascadeUI.Image(bar, CascadeSprites.RoundedTop(12), barColor, Image.Type.Sliced);
+            Image barImage = NonsenseUI.Image(bar, NonsenseSprites.RoundedTop(12), barColor, Image.Type.Sliced);
             barImage.raycastTarget = false;
 
             AddDot(bar, 12f, TrafficRed);
             AddDot(bar, 26f, TrafficYellow);
             AddDot(bar, 40f, TrafficGreen);
 
-            RectTransform hairline = CascadeUI.Rect("Hairline", bar);
+            RectTransform hairline = NonsenseUI.Rect("Hairline", bar);
             hairline.anchorMin = new Vector2(0f, 0f);
             hairline.anchorMax = new Vector2(1f, 0f);
             hairline.pivot = new Vector2(0.5f, 0f);
             hairline.offsetMin = Vector2.zero;
             hairline.offsetMax = new Vector2(0f, 1f);
-            CascadeUI.Solid(hairline, new Color(1f, 1f, 1f, 0.09f));
+            NonsenseUI.Solid(hairline, new Color(1f, 1f, 1f, 0.09f));
 
             if (!string.IsNullOrEmpty(title))
             {
-                RectTransform titleRect = CascadeUI.TopLeft("Title", bar, 56f, 5f, width - 70f, 16f);
+                RectTransform titleRect = NonsenseUI.TopLeft("Title", bar, 56f, 5f, width - 70f, 16f);
                 Color titleColor = Color.Lerp(accent, Color.white, 0.35f);
-                CascadeUI.Text(titleRect, title, 10.5f, titleColor, TextAlignmentOptions.Left, true, false);
+                NonsenseUI.Text(titleRect, title, 10.5f, titleColor, TextAlignmentOptions.Left, true, false);
             }
         }
 
         private static void AddDot(RectTransform bar, float x, Color color)
         {
-            RectTransform dot = CascadeUI.TopLeft("Dot", bar, x, 8f, 9f, 9f);
-            CascadeUI.Image(dot, CascadeSprites.Circle(), color, Image.Type.Simple);
+            RectTransform dot = NonsenseUI.TopLeft("Dot", bar, x, 8f, 9f, 9f);
+            NonsenseUI.Image(dot, NonsenseSprites.Circle(), color, Image.Type.Simple);
         }
 
         /// <summary>Updates the optional gauge bar ratio (0..1) on GaugeWindow HUDs.</summary>
@@ -416,7 +416,7 @@ namespace CascadeMenu.Mods.Core
 
         protected HudDesign Design = HudDesign.WindowCard;
         protected Color AccentColor = new Color(0.35f, 0.88f, 1f, 1f);
-        internal CascadeIcon BadgeIcon = CascadeIcon.Sparkle;
+        internal NonsenseIcon BadgeIcon = NonsenseIcon.Sparkle;
         protected string BadgeTitle = null;
         protected float GaugeValue = -1f;
 
@@ -498,7 +498,7 @@ namespace CascadeMenu.Mods.Core
         private void CreateHudInstance()
         {
             Hud = new ModHud(
-                "CascadeHud_" + (string.IsNullOrEmpty(Name) ? "Widget" : Name.Replace(" ", "")),
+                "NonsenseHud_" + (string.IsNullOrEmpty(Name) ? "Widget" : Name.Replace(" ", "")),
                 SortingOrder,
                 CardWidth,
                 CardHeight + (NeedsTitleBar(Design) ? 26f : 0f),

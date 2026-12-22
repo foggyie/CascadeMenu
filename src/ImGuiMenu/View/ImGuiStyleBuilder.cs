@@ -1,16 +1,16 @@
-using CascadeMenu.Menu;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.UI;
 using ImGuiNET;
 using UnityEngine;
 using NVec2 = System.Numerics.Vector2;
 using NVec4 = System.Numerics.Vector4;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
     /// Builds the ImGui style from Settings → Dear ImGui: corner rounding
     /// (sharp to very round), opacity, and colors that either follow the
-    /// Cascade theme or come from one custom accent color.
+    /// Nonsense theme or come from one custom accent color.
     /// Only re-applied when one of those inputs changes.
     /// </summary>
     internal static class ImGuiStyleBuilder
@@ -32,7 +32,7 @@ namespace CascadeMenu.ImGuiMenu
                 Color custom;
                 if (ColorUtility.TryParseHtmlString(config.ImGuiAccent.Value, out custom)) return custom;
             }
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             return theme != null ? theme.Accent.Value : new Color(0.49f, 0.36f, 1f, 1f);
         }
 
@@ -47,7 +47,7 @@ namespace CascadeMenu.ImGuiMenu
         internal static void Apply(MenuConfig config)
         {
             if (config == null) return;
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             string key = config.ImGuiRounding.Value.ToString("0.0") + "|" + config.ImGuiColorMode.Value + "|" +
                          config.ImGuiAccent.Value + "|" + config.ImGuiOpacity.Value.ToString("0.00") + "|" +
                          (theme != null ? theme.Name + theme.Version : "none") + "|" + config.ImGuiDensity.Value + "|" + config.ImGuiBorders.Value +

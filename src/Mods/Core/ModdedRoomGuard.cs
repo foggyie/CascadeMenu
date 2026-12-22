@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     /// <summary>
     /// Modded Protection: one setting (Settings → Safety), off by default.
@@ -43,7 +43,7 @@ namespace CascadeMenu.Mods.Core
         {
             "Custom Property", "FPS & Ping Spoofer", "Follow Nearest Player", "Teleport Gun Enhanced",
             "Teleport To Nearest", "Teleport To Random", "Cycle Through Players", "Network Triggers Off",
-            "GunLib", "Object Enabler & Disabler", "CascadeConstruction",
+            "GunLib", "Object Enabler & Disabler", "NonsenseConstruction",
             "Ghost", "Invisible"
         };
 
@@ -64,7 +64,7 @@ namespace CascadeMenu.Mods.Core
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 return menu != null ? menu.Config : null;
             }
         }
@@ -245,7 +245,7 @@ namespace CascadeMenu.Mods.Core
         {
             try
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 if (menu != null) menu.ShowToast(title, message);
                 else ModKit.Notify(title, message);
             }

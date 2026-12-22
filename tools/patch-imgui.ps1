@@ -3,7 +3,7 @@
 # ImGui.NET (netstandard2.0) references System.Numerics.Vectors for Vector2/3/4,
 # which Gorilla Tag does not ship. Unity's netstandard.dll (2.1) already contains
 # those types, so this retargets the references to netstandard 2.1 and writes:
-#   libs\ImGui.NET.dll         (patched managed binding, embedded into CascadeMenu.dll)
+#   libs\ImGui.NET.dll         (patched managed binding, embedded into NonsenseMenu.dll)
 #   libs\native\cimgui.dll     (Dear ImGui native x64, embedded and extracted at runtime)
 #
 # Run once (or after changing the ImGui.NET version):

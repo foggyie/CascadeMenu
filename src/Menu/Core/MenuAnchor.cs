@@ -1,20 +1,20 @@
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Works out where the menu should sit in the world.
@@ -28,7 +28,7 @@ namespace CascadeMenu.Menu
     /// - After spawning it is a static world object. It is only re-spawned when
     ///   the player walks further away than the configured distance.
     ///
-    /// All the maths lives here so <see cref="CascadeMenuBehaviour"/> stays about
+    /// All the maths lives here so <see cref="NonsenseMenuBehaviour"/> stays about
     /// input and rebuilding.
     /// </summary>
     internal static class MenuAnchor

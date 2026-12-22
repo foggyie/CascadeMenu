@@ -3,10 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Spotify / Now Playing: shows the song your PC is playing and lets you
@@ -23,6 +23,8 @@ namespace CascadeMenu.Mods.Fun
         internal static SpotifyMod Instance;
         internal static string NowPlaying = "Nothing playing";
         internal static bool IsPlaying;
+        internal static string Title { get { return Instance != null ? Instance._title : string.Empty; } }
+        internal static string Artist { get { return Instance != null ? Instance._artist : string.Empty; } }
 
         private Process _helper;
         private float _nextRead;
@@ -55,7 +57,7 @@ namespace CascadeMenu.Mods.Fun
                 string root = !string.IsNullOrEmpty(Paths.ConfigPath)
                     ? Paths.ConfigPath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "config");
-                return Path.Combine(root, "CascadeMenu", "NowPlaying");
+                return Path.Combine(root, "NonsenseMenu", "NowPlaying");
             }
         }
 
@@ -82,7 +84,7 @@ namespace CascadeMenu.Mods.Fun
                     CreateNoWindow = true,
                 });
                 // Closes with the game, even on a crash (else Steam thinks the game is still running).
-                CascadeMenu.Mods.Util.ChildProcesses.Track(_helper);
+                NonsenseMenu.Mods.Util.ChildProcesses.Track(_helper);
             }
             catch (Exception e)
             {
@@ -119,7 +121,7 @@ namespace CascadeMenu.Mods.Fun
             catch { }
         }
 
-        private void Send(string command)
+        internal void Send(string command)
         {
             if (!Enabled) { ModKit.Notify("Now Playing", "Turn on Spotify / Now Playing first"); return; }
             try { File.WriteAllText(Path.Combine(Folder, "cmd_" + command + ".txt"), "1"); }

@@ -4,15 +4,15 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using BepInEx;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
-    /// Makes Dear ImGui available inside the single CascadeMenu.dll.
+    /// Makes Dear ImGui available inside the single NonsenseMenu.dll.
     ///
     ///  - ImGui.NET (managed binding) is embedded and served from memory
     ///    through AppDomain.AssemblyResolve, so nothing extra goes in plugins.
     ///  - cimgui.dll (the native Dear ImGui build) is embedded, extracted once
-    ///    to BepInEx\cache\CascadeMenu\, and loaded with LoadLibrary. ImGui.NET's
+    ///    to BepInEx\cache\NonsenseMenu\, and loaded with LoadLibrary. ImGui.NET's
     ///    [DllImport("cimgui")] then binds to the already-loaded module.
     ///
     /// This class must not touch any ImGuiNET type: it runs before the binding
@@ -21,8 +21,8 @@ namespace CascadeMenu.ImGuiMenu
     /// </summary>
     internal static class ImGuiRuntime
     {
-        private const string ManagedResource = "CascadeMenu.ImGui.NET.dll";
-        private const string NativeResource = "CascadeMenu.cimgui.dll";
+        private const string ManagedResource = "NonsenseMenu.ImGui.NET.dll";
+        private const string NativeResource = "NonsenseMenu.cimgui.dll";
 
         private static bool _tried;
         private static bool _ready;
@@ -127,7 +127,7 @@ namespace CascadeMenu.ImGuiMenu
                     return null;
                 }
 
-                string dir = Path.Combine(Paths.CachePath, "CascadeMenu");
+                string dir = Path.Combine(Paths.CachePath, "NonsenseMenu");
                 Directory.CreateDirectory(dir);
                 string path = Path.Combine(dir, "cimgui.dll");
 

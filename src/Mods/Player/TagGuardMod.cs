@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Anti Tag Cheats (defensive, fair): while you are the room's master
@@ -130,7 +130,7 @@ namespace CascadeMenu.Mods.Player
         private static void Patch()
         {
             if (_harmony != null) return;
-            _harmony = new Harmony("cascade.tagguard");
+            _harmony = new Harmony("nonsense.tagguard");
             // ReportTag(NetPlayer taggedPlayer, NetPlayer taggingPlayer) runs on the master client.
             foreach (Type type in new[] { typeof(GorillaGameManager), typeof(GorillaTagManager), typeof(GorillaHuntManager) })
             {

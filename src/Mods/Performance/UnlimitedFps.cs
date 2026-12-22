@@ -1,15 +1,15 @@
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Performance
+namespace NonsenseMenu.Mods.Performance
 {
     /// <summary>
     /// Removes VSync and raises the frame-rate cap. The previous values are
@@ -49,7 +49,7 @@ namespace CascadeMenu.Mods.Performance
             _previousVSync = QualitySettings.vSyncCount;
             _saved = true;
             ApplyTarget();
-            Plugin.Log?.LogInfo("Cascade Unlimited FPS active.");
+            Plugin.Log?.LogInfo("Nonsense Unlimited FPS active.");
         }
 
         public override void OnDisable()
@@ -65,7 +65,7 @@ namespace CascadeMenu.Mods.Performance
                 Application.targetFrameRate = -1;
                 QualitySettings.vSyncCount = 0;
             }
-            Plugin.Log?.LogInfo("Cascade Unlimited FPS stopped.");
+            Plugin.Log?.LogInfo("Nonsense Unlimited FPS stopped.");
         }
 
         private void ApplyTarget()

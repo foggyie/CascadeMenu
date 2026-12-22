@@ -1,10 +1,10 @@
 using System.Globalization;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Air Time: how long and how far each jump goes. Shows the jump in
@@ -29,7 +29,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 0;
             Design = HudDesign.KeyCap;
             AccentColor = new Color(0.45f, 0.75f, 1f, 1f);
-            BadgeIcon = CascadeIcon.ArrowUp;
+            BadgeIcon = NonsenseIcon.ArrowUp;
             CardWidth = 320f;
             CardHeight = 118f;
             FontSize = 17.5f;
@@ -130,7 +130,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 4;
             Design = HudDesign.GaugeWindow;
             AccentColor = new Color(1f, 0.45f, 0.35f, 1f);
-            BadgeIcon = CascadeIcon.Bolt;
+            BadgeIcon = NonsenseIcon.Bolt;
             CardWidth = 300f;
             CardHeight = 104f;
             FontSize = 18f;

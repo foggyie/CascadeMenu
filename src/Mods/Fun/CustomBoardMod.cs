@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Custom Board: recolours every board in the map and can swap what the
@@ -49,8 +49,8 @@ namespace CascadeMenu.Mods.Fun
         private float _fade = 0.35f;
         private int _which = 2;
         private int _content = 1;
-        private string _heading = "CASCADE";
-        private string _custom = "HELLO FROM CASCADE";
+        private string _heading = "NONSENSE";
+        private string _custom = "HELLO FROM NONSENSE";
 
         private static readonly AccessTools.FieldRef<PlayFabTitleDataTextDisplay, TextMeshPro> TextBoxRef =
             AccessTools.FieldRefAccess<PlayFabTitleDataTextDisplay, TextMeshPro>("textBox");
@@ -403,7 +403,7 @@ namespace CascadeMenu.Mods.Fun
                 if (w < 0.05f || h < 0.05f || w > 3.5f || h > 3.5f) continue;
 
                 GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "CascadeBoardPanel";
+                quad.name = "NonsenseBoardPanel";
                 UnityEngine.Object.Destroy(quad.GetComponent<Collider>());
                 quad.transform.rotation = anchor.rotation;
                 // Text is read from its -Z side, so "behind the text" is +Z.
@@ -424,7 +424,7 @@ namespace CascadeMenu.Mods.Fun
             if (_flat == null)
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                _flat = new Material(shader) { name = "Cascade Board" };
+                _flat = new Material(shader) { name = "Nonsense Board" };
                 SetFlat(_boardShown);
             }
             return _flat;
@@ -444,7 +444,7 @@ namespace CascadeMenu.Mods.Fun
                 if (panel == null) continue;
                 // Traced screens own their mesh; the fallback quads share Unity's built-in one.
                 MeshFilter filter = panel.GetComponent<MeshFilter>();
-                if (panel.name == "CascadeBoardScreen" && filter != null && filter.sharedMesh != null)
+                if (panel.name == "NonsenseBoardScreen" && filter != null && filter.sharedMesh != null)
                     UnityEngine.Object.Destroy(filter.sharedMesh);
                 UnityEngine.Object.Destroy(panel);
             }
@@ -559,7 +559,7 @@ namespace CascadeMenu.Mods.Fun
 
             if (saved.Instance == null && saved.Material != null)
             {
-                saved.Instance = new Material(saved.Material) { name = "Cascade Board Text" };
+                saved.Instance = new Material(saved.Material) { name = "Nonsense Board Text" };
                 if (saved.Instance.HasProperty(ShaderUtilities.ID_FaceColor)) saved.Instance.SetColor(ShaderUtilities.ID_FaceColor, Color.white);
             }
             if (saved.Instance != null && text.fontSharedMaterial != saved.Instance) text.fontSharedMaterial = saved.Instance;
@@ -632,7 +632,7 @@ namespace CascadeMenu.Mods.Fun
             {
                 VRRig rig = rigs[i];
                 if (rig == null) continue;
-                NetPlayer player = CascadeMenu.Mods.Tools.GunLibController.GetPlayerFromRig(rig);
+                NetPlayer player = NonsenseMenu.Mods.Tools.GunLibController.GetPlayerFromRig(rig);
                 string name = player != null ? PlayerActions.SafeName(player) : rig.playerNameVisible;
                 string hex = ColorUtility.ToHtmlStringRGB(PlayerActions.GetRigColor(rig));
                 sb.Append("<color=#").Append(hex).Append(">#</color> ").Append(name ?? "PLAYER").Append('\n');

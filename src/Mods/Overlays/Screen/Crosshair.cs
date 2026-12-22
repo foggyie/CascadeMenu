@@ -1,16 +1,16 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Camera-parented crosshair drawn at the centre of the view. Three plain
@@ -80,17 +80,17 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             CreateHud();
             ProfilerStats.Register("crosshair", "Crosshair",
                 "Centre-of-view overlay: dot, cross or ring");
-            Plugin.Log?.LogInfo("Cascade Crosshair active.");
+            Plugin.Log?.LogInfo("Nonsense Crosshair active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Crosshair stopped.");
+            Plugin.Log?.LogInfo("Nonsense Crosshair stopped.");
         }
 
         public override void LateUpdate()
@@ -101,7 +101,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -118,32 +118,32 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             Transform fallback = Plugin.Root != null ? Plugin.Root.transform : null;
-            _canvas = OverlayCanvas.Create("CascadeCrosshair", _camera, fallback, 230,
+            _canvas = OverlayCanvas.Create("NonsenseCrosshair", _camera, fallback, 230,
                 new Vector2(CanvasSize, CanvasSize), CanvasScale,
                 new Vector3(0f, 0f, ViewDistance), out _canvasRect, out _);
 
             _dotRect = Center("Dot", 8f, 8f);
-            _dotImage = CascadeUI.Image(_dotRect, CascadeSprites.Circle(), Color.white, Image.Type.Simple);
+            _dotImage = NonsenseUI.Image(_dotRect, NonsenseSprites.Circle(), Color.white, Image.Type.Simple);
 
             _crossHRect = Center("Cross H", 24f, 2f);
-            _crossHImage = CascadeUI.Solid(_crossHRect, Color.white);
+            _crossHImage = NonsenseUI.Solid(_crossHRect, Color.white);
 
             _crossVRect = Center("Cross V", 2f, 24f);
-            _crossVImage = CascadeUI.Solid(_crossVRect, Color.white);
+            _crossVImage = NonsenseUI.Solid(_crossVRect, Color.white);
 
             _ringRect = Center("Ring", 26f, 26f);
-            _ringImage = CascadeUI.Image(_ringRect, CascadeSprites.CircleRing(1.5f), Color.white, Image.Type.Simple);
+            _ringImage = NonsenseUI.Image(_ringRect, NonsenseSprites.CircleRing(1.5f), Color.white, Image.Type.Simple);
 
             ApplyStyle();
-            Plugin.Log?.LogInfo("Cascade Crosshair ready.");
+            Plugin.Log?.LogInfo("Nonsense Crosshair ready.");
         }
 
         private RectTransform Center(string name, float width, float height)
         {
-            RectTransform rect = CascadeUI.Rect(name, _canvasRect);
+            RectTransform rect = NonsenseUI.Rect(name, _canvasRect);
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;

@@ -3,21 +3,21 @@ using System.IO;
 using System.Reflection;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
-    /// Loads the compiled Cascade screen shader ("Hidden/Cascade/Post") from the
+    /// Loads the compiled Nonsense screen shader ("Hidden/Nonsense/Post") from the
     /// AssetBundle built by shaders\build-shaders.ps1. Looks for it embedded in
-    /// CascadeMenu.dll first, then as cascadepost.bundle next to the DLL.
+    /// NonsenseMenu.dll first, then as nonsensepost.bundle next to the DLL.
     /// Unity can't compile shaders at runtime, and Gorilla Tag ships without
     /// URP's own post-processing shaders, so this bundle is what makes real
     /// bloom, sharpening and tone mapping possible.
     /// </summary>
     internal static class PostShaders
     {
-        private const string ResourceName = "CascadeMenu.cascadepost.bundle";
-        private const string FileName = "cascadepost.bundle";
-        private const string ShaderName = "Hidden/Cascade/Post";
+        private const string ResourceName = "NonsenseMenu.nonsensepost.bundle";
+        private const string FileName = "nonsensepost.bundle";
+        private const string ShaderName = "Hidden/Nonsense/Post";
 
         private static bool _tried;
         private static AssetBundle _bundle;
@@ -26,8 +26,8 @@ namespace CascadeMenu.Mods.Visual.Shaders
             new System.Collections.Generic.Dictionary<string, Shader>();
 
         /// <summary>
-        /// Any shader from the bundle by name ("Cascade/Chams/Reflect",
-        /// "Cascade/UI/Glass", ...). Null when the bundle or that shader is
+        /// Any shader from the bundle by name ("Nonsense/Chams/Reflect",
+        /// "Nonsense/UI/Glass", ...). Null when the bundle or that shader is
         /// missing, or the GPU can't run it.
         /// </summary>
         internal static Shader Find(string name)
@@ -84,9 +84,9 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 if (_bundle == null)
                 {
                     if (bytes == null)
-                        Problem = "This CascadeMenu.dll has no shaders inside (" + self.Location + "). Rebuild Cascade with Unity 6000.2.9f1 installed and copy the new DLL.";
+                        Problem = "This NonsenseMenu.dll has no shaders inside (" + self.Location + "). Rebuild Nonsense with Unity 6000.2.9f1 installed and copy the new DLL.";
                     else
-                        Problem = "The shaders inside CascadeMenu.dll (" + bytes.Length + " bytes) could not be opened by the game. Restart the game; if it stays, rebuild them.";
+                        Problem = "The shaders inside NonsenseMenu.dll (" + bytes.Length + " bytes) could not be opened by the game. Restart the game; if it stays, rebuild them.";
                     Report();
                     return;
                 }
@@ -137,7 +137,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 if (bundle == null) continue;
                 foreach (string name in bundle.GetAllAssetNames())
                 {
-                    if (name.EndsWith("cascadepost.shader", StringComparison.OrdinalIgnoreCase)) return bundle;
+                    if (name.EndsWith("nonsensepost.shader", StringComparison.OrdinalIgnoreCase)) return bundle;
                 }
             }
             return null;

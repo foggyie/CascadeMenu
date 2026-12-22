@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// HUD Editor: move and resize every HUD that's on.
@@ -15,7 +15,7 @@ namespace CascadeMenu.Mods.Overlays
     /// corner) to resize, right-click to put it back, Esc when done.
     /// VR: point the right hand at a HUD, hold the trigger to move it, push
     /// the right stick up/down to resize, B puts it back.
-    /// Spots are saved (BepInEx/config/CascadeMenu.HudLayout.txt).
+    /// Spots are saved (BepInEx/config/NonsenseMenu.HudLayout.txt).
     /// </summary>
     [PluginToggleable]
     [ModCategory("Overlays")]
@@ -50,7 +50,7 @@ namespace CascadeMenu.Mods.Overlays
             isToggle = true;
             AddSetting(ModSetting.Info("how", "How",
                 "PC: drag a HUD to move it, scroll over it or drag its bottom-right corner to resize, right-click puts it back, Esc when done. VR: point your right hand at a HUD, hold the trigger to move it, right stick up/down resizes, B puts it back",
-                () => CascadeMenuBehaviour.IsVrActive() ? "Point · trigger move · stick resize · B reset" : "Drag · scroll resize · right-click reset · Esc"));
+                () => NonsenseMenuBehaviour.IsVrActive() ? "Point · trigger move · stick resize · B reset" : "Drag · scroll resize · right-click reset · Esc"));
             AddSetting(ModSetting.Info("count", "Moved HUDs",
                 "How many HUDs have their own spot or size",
                 () => HudLayoutStore.Count == 0 ? "None (all in their default spots)" : HudLayoutStore.Count + " HUD" + (HudLayoutStore.Count == 1 ? "" : "s")));
@@ -62,7 +62,7 @@ namespace CascadeMenu.Mods.Overlays
         public override void OnEnable()
         {
             Editing = true;
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null) menu.CloseAllMenus();
             if (!_cursorSaved)
             {
@@ -70,7 +70,7 @@ namespace CascadeMenu.Mods.Overlays
                 _savedLock = Cursor.lockState;
                 _savedVisible = Cursor.visible;
             }
-            ModKit.Notify("HUD Editor", CascadeMenuBehaviour.IsVrActive()
+            ModKit.Notify("HUD Editor", NonsenseMenuBehaviour.IsVrActive()
                 ? "Point at a HUD: trigger moves it, stick resizes, B resets. Turn HUD Editor off in the menu when done."
                 : "Drag HUDs to move them, scroll to resize, right-click to reset. Esc when done.");
         }
@@ -96,8 +96,8 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void LateUpdate()
         {
-            bool vr = CascadeMenuBehaviour.IsVrActive();
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             bool menuOpen = menu != null && menu.AnyMenuOpen;
 
             if (vr) VrFrame(menuOpen);
@@ -287,7 +287,7 @@ namespace CascadeMenu.Mods.Overlays
         {
             if (_laser == null)
             {
-                var go = new GameObject("CascadeHudEditorLaser");
+                var go = new GameObject("NonsenseHudEditorLaser");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _laser = go.AddComponent<LineRenderer>();
                 _laser.positionCount = 2;
@@ -331,7 +331,7 @@ namespace CascadeMenu.Mods.Overlays
         {
             if (h == null || h.Screen) return null;
             Camera cam = h.GetComponentInParent<Camera>();
-            if (cam == null || !cam.isActiveAndEnabled) cam = CascadeMenuBehaviour.ResolveViewCamera();
+            if (cam == null || !cam.isActiveAndEnabled) cam = NonsenseMenuBehaviour.ResolveViewCamera();
             return cam;
         }
 
@@ -425,26 +425,26 @@ namespace CascadeMenu.Mods.Overlays
 
         private static RectTransform BuildFrame(HudHandle h)
         {
-            RectTransform frame = CascadeUI.Rect("HudEditFrame", h.Rect);
-            CascadeUI.Stretch(frame, -4f, -4f, -4f, -4f);
+            RectTransform frame = NonsenseUI.Rect("HudEditFrame", h.Rect);
+            NonsenseUI.Stretch(frame, -4f, -4f, -4f, -4f);
             frame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            Image edge = CascadeUI.Outline(frame, FrameIdle, 8, 3);
+            Image edge = NonsenseUI.Outline(frame, FrameIdle, 8, 3);
             edge.raycastTarget = false;
 
             // Bottom-right resize grip.
-            RectTransform grip = CascadeUI.Rect("Grip", frame);
+            RectTransform grip = NonsenseUI.Rect("Grip", frame);
             grip.anchorMin = grip.anchorMax = grip.pivot = new Vector2(1f, 0f);
             grip.sizeDelta = new Vector2(14f, 14f);
             grip.anchoredPosition = Vector2.zero;
-            CascadeUI.Panel(grip, new Color(1f, 1f, 1f, 0.8f), 3).raycastTarget = false;
+            NonsenseUI.Panel(grip, new Color(1f, 1f, 1f, 0.8f), 3).raycastTarget = false;
 
-            RectTransform labelRect = CascadeUI.Rect("Name", frame);
+            RectTransform labelRect = NonsenseUI.Rect("Name", frame);
             labelRect.anchorMin = new Vector2(0f, 1f);
             labelRect.anchorMax = new Vector2(1f, 1f);
             labelRect.pivot = new Vector2(0f, 0f);
             labelRect.sizeDelta = new Vector2(0f, 26f);
             labelRect.anchoredPosition = new Vector2(2f, 2f);
-            TextMeshProUGUI label = CascadeUI.Text(labelRect, h.Title, 20f, Color.white, TextAlignmentOptions.BottomLeft, true);
+            TextMeshProUGUI label = NonsenseUI.Text(labelRect, h.Title, 20f, Color.white, TextAlignmentOptions.BottomLeft, true);
             label.raycastTarget = false;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Overflow;
@@ -461,7 +461,7 @@ namespace CascadeMenu.Mods.Overlays
             }
             if (_bannerRoot == null)
             {
-                _bannerRoot = new GameObject("CascadeHudEditorBanner", typeof(RectTransform), typeof(Canvas));
+                _bannerRoot = new GameObject("NonsenseHudEditorBanner", typeof(RectTransform), typeof(Canvas));
                 if (Plugin.Root != null) _bannerRoot.transform.SetParent(Plugin.Root.transform, false);
                 Canvas canvas = _bannerRoot.GetComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -470,14 +470,14 @@ namespace CascadeMenu.Mods.Overlays
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920f, 1080f);
                 scaler.matchWidthOrHeight = 1f;
-                RectTransform bar = CascadeUI.Rect("Bar", _bannerRoot.transform);
+                RectTransform bar = NonsenseUI.Rect("Bar", _bannerRoot.transform);
                 bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 1f);
                 bar.sizeDelta = new Vector2(980f, 46f);
                 bar.anchoredPosition = new Vector2(0f, -18f);
-                CascadeUI.Panel(bar, new Color(0.05f, 0.06f, 0.08f, 0.88f), 23).raycastTarget = false;
-                RectTransform textRect = CascadeUI.Rect("Text", bar);
-                CascadeUI.Stretch(textRect, 18f, 18f, 0f, 0f);
-                TextMeshProUGUI t = CascadeUI.Text(textRect,
+                NonsenseUI.Panel(bar, new Color(0.05f, 0.06f, 0.08f, 0.88f), 23).raycastTarget = false;
+                RectTransform textRect = NonsenseUI.Rect("Text", bar);
+                NonsenseUI.Stretch(textRect, 18f, 18f, 0f, 0f);
+                TextMeshProUGUI t = NonsenseUI.Text(textRect,
                     "<b>HUD Editor</b>   drag to move  ·  scroll or drag the corner to resize  ·  right-click resets  ·  <b>Esc</b> done",
                     20f, Color.white, TextAlignmentOptions.Center, false);
                 t.raycastTarget = false;

@@ -1,17 +1,17 @@
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Patches;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Flight;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Patches;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Flight;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// Installs the gameplay patches and creates the controller that runs the
@@ -46,7 +46,7 @@ namespace CascadeMenu.Mods.Game
 
             GunLibController gun = host.AddComponent<GunLibController>();
             gun.Initialize(config);
-            Plugin.Log?.LogInfo("Cascade gun library created (thin beam + target ring).");
+            Plugin.Log?.LogInfo("Nonsense gun library created (thin beam + target ring).");
 
             VisualsController visuals = host.AddComponent<VisualsController>();
             visuals.Initialize(config);
@@ -54,11 +54,11 @@ namespace CascadeMenu.Mods.Game
             // Drives every Mod subclass found by ModRegistry.
             host.AddComponent<ModHost>();
             ModRegistry.Initialize(config);
-            CascadeMenu.Menu.ConfigProfiles.Initialize(config);
-            CascadeMenu.Menu.Favorites.Initialize(config);
-            CascadeMenu.Menu.NotifyStyle.Config = config;
-            CascadeMenu.UI.CascadeFonts.MenuIndex = config.MenuFont.Value;
-            CascadeMenu.UI.CascadeFonts.VisualIndex = config.VisualFont.Value;
+            NonsenseMenu.Menu.ConfigProfiles.Initialize(config);
+            NonsenseMenu.Menu.Favorites.Initialize(config);
+            NonsenseMenu.Menu.NotifyStyle.Config = config;
+            NonsenseMenu.UI.NonsenseFonts.MenuIndex = config.MenuFont.Value;
+            NonsenseMenu.UI.NonsenseFonts.VisualIndex = config.VisualFont.Value;
 
             // The gun predates the mod system, so its thin Mod wrapper needs the
             // config after the registry created every mod instance.

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Step splashes: every time a gorilla's hand slaps a surface (yours and,
@@ -136,7 +136,7 @@ namespace CascadeMenu.Mods.Visual.World
         {
             try
             {
-                _root = new GameObject("CascadeStepSplashes");
+                _root = new GameObject("NonsenseStepSplashes");
                 if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
 
                 // Droplet orbs: glassy balls that fly up, fall and bounce on the ground.
@@ -242,7 +242,7 @@ namespace CascadeMenu.Mods.Visual.World
             const int size = 64;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "CascadeDroplet",
+                name = "NonsenseDroplet",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
@@ -278,7 +278,7 @@ namespace CascadeMenu.Mods.Visual.World
             const int size = 128;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "CascadeRipple",
+                name = "NonsenseRipple",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
@@ -305,10 +305,10 @@ namespace CascadeMenu.Mods.Visual.World
     }
 }
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     using System.Reflection;
-    using CascadeMenu.Mods.Visual.World;
+    using NonsenseMenu.Mods.Visual.World;
     using HarmonyLib;
     using UnityEngine;
 

@@ -1,8 +1,8 @@
-# Cascade Menu
+# Nonsense Menu
 
-A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **10 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **9 simple tabs**.
+A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **13 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **10 simple tabs**.
 
-Everything ships as one file: **`CascadeMenu.dll`** (version **1.3.0**).
+Everything ships as one file: **`NonsenseMenu.dll`** (version **1.4.x**: the last number goes up by itself with every update; the About page shows the exact one).
 
 ---
 
@@ -25,7 +25,7 @@ Everything ships as one file: **`CascadeMenu.dll`** (version **1.3.0**).
 ## Quick start
 
 1. Install **BepInEx 5 (x64)** in your Gorilla Tag folder.
-2. Copy `CascadeMenu.dll` into `<Gorilla Tag>\BepInEx\plugins\` (a subfolder such as `plugins\CascadeMenu\` also works).
+2. Copy `NonsenseMenu.dll` into `<Gorilla Tag>\BepInEx\plugins\` (a subfolder such as `plugins\NonsenseMenu\` also works).
 3. Start the game.
 4. Open the menu:
 
@@ -35,9 +35,9 @@ Everything ships as one file: **`CascadeMenu.dll`** (version **1.3.0**).
 | **VR** | **B / Y** (or stick click / A / X, set in Controls) |
 | **Gamepad** | **Back / View** (Create on PlayStation, − on Nintendo), with Controller Play on |
 
-On the first launch a **Welcome** screen asks which menu style you want. You can change it any time in **Settings → Appearance → Menu style**.
+On the first launch the **Setup guide** shows moving pictures of every menu. Pick one (Dear ImGui also asks for Simple mode or a skin), then on your hand or in the world, then where notifications go, and it gets everything ready. Open it again from **Settings → Appearance → Setup guide**. You can also change just the menu any time in **Settings → Appearance → Menu style**, or from the **Menu style** button / list that every style now has.
 
-Settings save automatically to `BepInEx\config\com.cascadeui.gorillatag.cfg`.
+Settings save automatically to `BepInEx\config\com.nonsenseui.gorillatag.cfg`.
 
 ---
 
@@ -47,7 +47,7 @@ Every style shows the same tabs, mods and settings. Only the look changes.
 
 | # | Style | What it looks like |
 | --- | --- | --- |
-| 0 | **Cascade Window** | A macOS-style glass window with a sidebar, traffic lights, search and toasts. It can be resized and goes 2 columns when wide. |
+| 0 | **Nonsense Window** | A macOS-style glass window with a sidebar, traffic lights, search and toasts. It can be resized and goes 2 columns when wide. |
 | 1 | **Glass Handheld** | A small menu on your wrist that you tap with your finger (VR). |
 | 2 | **Dear ImGui** | The classic ImGui window with tabs. See [Dear ImGui](#dear-imgui). |
 | 3 | **Wave** | A retro pixel panel with `NAME [ON]` lines. |
@@ -57,6 +57,9 @@ Every style shows the same tabs, mods and settings. Only the look changes.
 | 7 | **Click GUI** | Every tab is its own column side by side, like a block-game client. Groups fold open and shut, and each column scrolls. |
 | 8 | **Aura** | A dark menu with a soft gradient: an icon rail, big pill rows that fill with colour when on, and each mod's settings in a card beside it. |
 | 9 | **Orbit** | Cards that curve around you in VR, with a dock of tabs and a clock underneath. |
+| 10 | **Template** | The classic hand-held menu: italic title with the page number, eight long buttons, tall side page arrows, - / + value buttons, six colour themes and rainbow. |
+| 11 | **Synapse** | Held like the classic templates: hold the menu button and it sits on your hand, let go and it drops away (Hold to open, Drop on close). Touch buttons with your other finger (or turn on the laser). Disconnect / Return / search on top, big rounded rows with a star to pin mods to Favorites, < > on values, big page arrows, page number in the corner, six themes. Search floats a big keyboard in front of you. |
+| 12 | **Onyx** | A clean desktop-client window, dark or light: sidebar sections (Main / Core / Menu) with a profile card, a top bar with save, config and config-group dropdowns and search (suggested keywords from what you use most), and every sub-tab as a card with switches, slider tracks, dropdowns, colour pickers and a ⋯ button for a mod's settings. **Inventory**: wear any cosmetic on yourself (only you see it) with a live preview gorilla you can spin, and change your colour. **Configs**: create, save, rename, duplicate, delete, groups and share codes. **Menu**: raycast / cursor / touch pointer, float on hand / wrist / world panel, size and height with a ghost preview, render quality, auto hide, haptics and animations. |
 
 All styles work in both places:
 - **PC:** a window on your screen that you use with the mouse.
@@ -78,7 +81,7 @@ All of these are in **Settings → Dear ImGui**.
 
 ---
 
-## The 9 tabs
+## The 10 tabs
 
 | Tab | What's inside |
 | --- | --- |
@@ -88,7 +91,8 @@ All of these are in **Settings → Dear ImGui**.
 | **Player** | Your gorilla, game modes, size, gadgets, item spawners, cosmetics and shop |
 | **Room** | The player list: platform, FPS, ping, mute, report, teleport and follow |
 | **Fun** | Trails, particles, props, Construction, Snake, Custom Board, music player |
-| **Tools** | Utilities, GunLib, performance, debug (Error Log, console, profiler), Mothership and experiments |
+| **Guns** | Every gun mod in one place (player guns, world guns), plus GunLib's look and aim settings |
+| **Tools** | Utilities, performance, debug (Error Log, console, profiler), Mothership and experiments |
 | **Enabled** | Every mod that is on right now |
 | **Settings** | Appearance, themes, notifications, controls, background, safety and per-style options |
 
@@ -101,12 +105,21 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <details open>
 <summary><b>Interface and look</b></summary>
 
-- 10 menu styles (see above), all sharing the same pages.
+- 13 menu styles (see above), all sharing the same pages.
+- **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Nonsense".
+- **Menu font** applies to every menu style, HUD, notification and pop-up, Dear ImGui included (Wave keeps its pixel font).
 - Themes: dark, light and seasonal presets (Halloween, Christmas, Valentine's and more). You can make custom colours with a colour wheel, or turn on **RGB Rainbow** mode.
 - **Frosted Glass UI:** menu panels and HUD backgrounds show a real blur of the world behind them (needs the shader bundle, which is built in).
 - **Custom backgrounds:** use your own PNG/JPG as the menu wallpaper. Choose Frosted, Clear or Solid.
 - **Colour line**, orb glow behind the window, sub-tab bar styles and big easy-grab sliders.
-- Search and Disconnect in every style; on PC you can just start typing.
+- **Search everything** and **Disconnect** in every style; on PC you can just start typing (or press Ctrl+F or /).
+- **An on-screen keyboard in every style**, for search and for text boxes (menu name, room code and so on): type right there instead of being sent to another menu. Shift for capitals, a row of symbols, Done / Cancel. The PC keyboard works alongside it (Enter = Done, Esc = Cancel).
+- **Menu style list in every style**, so switching looks is one click from anywhere.
+- **Mod settings buttons:** a small gear on mods that have settings (Flow, search results) opens them right there.
+- **Hold in hand / Touch to press** for Click GUI, Aura, Orbit and Template: the menu rides your off hand and you can poke buttons with a finger.
+- **Steady Aim (for shaky hands)** in every style except Wave and Fateful: a steadier laser that still follows real moves, the aim holds still while you pull the trigger, buttons stay lit until you clearly move off them, clicks just outside a button still count, and a guard against double presses. One switch: Settings → Steady Aim → **Shaky hands mode**.
+- **Real dropdowns:** choices like Menu style open as one big list you tap once (Click GUI, Aura, Orbit, Template, Sketch, and Flow for long lists) instead of stepping through with ‹ ›.
+- **Right-click menu on PC** in almost every style (macOS, Dear ImGui, Flow, Sketch, Click GUI, Aura, Orbit). In Click GUI, right-click → Settings folds the mod's settings open under it.
 - Every sprite and icon is made at runtime: crisp text, no external UI files.
 - Menus shrink and come closer when your gorilla is small, so they stay in reach.
 </details>
@@ -119,6 +132,8 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Name Tags** and **Player HUD** cards above players, with Classic, VRChat, Fortnite, Minimal and Glass presets.
 - **Talking Players** strip, Nearby Players with arrows, Pulse Radar, crosshair, screen tint.
 - **Notifications** can pop up on screen or **on your pointer hand** in VR.
+- **Wrist Menu:** a watch on your wrist that opens when you look at it: time and date, room, your starred mods (tap to switch), the scoreboard with special badges, and music controls. On PC it sits in the bottom-left corner.
+- **Quest & Server Pop-ups:** a notification when you finish a quest or the game posts an announcement.
 </details>
 
 <details>
@@ -146,6 +161,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>World</b></summary>
 
 - **World FX:** time of day, weather, lightning, colour grading, wet streets, puddles, lamp glow, a "Rainy Night" look.
+- **Shaders (ReShade-style) lighting:** **diffuse lighting** (sun and sky shading on every surface, even on baked maps), **area lights** (glowing panels you place, lit with an exact rectangle-light formula, and the map's lamps as soft round lights), **subsurface scattering** (soft, warm-edged gorillas with light glowing through hands and ears, or on everything) and **global illumination** (one-bounce colour bleeding from the ray tracing). Screen-space, only you see it. Epic (RTX) turns them on.
 - Skip cutscenes, Shared Blocks tools (Block Gun as host, back to lobby), item spawners, size zones and Size Lock.
 - **Now Playing:** shows the song playing on your PC and lets you pause or skip it (Windows).
 </details>
@@ -164,9 +180,11 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>Fun</b></summary>
 
 - Trails, laser sight, orbs, party lights, fireflies, snow, rain, confetti, fireworks, Buddy pet, bubbles.
+- **Bundle Spawner:** put your own Unity asset bundles in `BepInEx/config/NonsenseMenu/Bundles`, then spawn their models at your right or left hand, in front of you, behind you or where you point (laser). They get real physics (gravity, bounce, weight), hit the map and each other, can be climbed, and can be grabbed with grip and thrown (PC: E to pick up, left click to throw, G to spawn). Only you see them. Bundles must be built with Unity 6000.2.
 - **Construction:** a local building kit with snapping blocks, bricks, planks, beams, textures, welding and a demolition gun.
 - **Snake** on the computer: auto play, auto restart, path view, stats.
 - **Media Player** (YouTube links through yt-dlp), custom menu sounds and hand taps, Snowball Color.
+- **Gorilla Legs:** your arms are drawn as legs (only the look; your hands and hit boxes stay put). Your hands go back to normal at the computer and wardrobe.
 </details>
 
 <details>
@@ -175,7 +193,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 - **Error Log:** the latest errors and warnings, with filters, "Copy for bug report", Clear, and an optional pop-up for new errors.
 - Debug console, profiler (per-feature frame cost), GunLib target gun.
 - Ruler, object info, beacon, clipboard helpers, screenshot, flashlight.
-- **Window Unlocker** (windowed, borderless, fullscreen, sizes, always on top), performance switches and FPS caps.
+- **Window Unlocker** (windowed, borderless, fullscreen, sizes, always on top), performance switches, FPS caps and **Performance Preset** (Lite / Normal / Aggressive).
 - Fly Brain Plays (experimental, private rooms only): a fruit fly brain model moves your gorilla. See `tools\flybrain\README.md`.
 </details>
 
@@ -196,11 +214,12 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 | Open / close | F1, Insert, Tab | B / Y (configurable) | Back / View |
 | Point | Mouse | Hand laser | D-pad moves the highlight |
 | Select | Left click | Trigger | A / Cross / B (Nintendo, settable) |
-| Back | Right click / Esc | — | B / Circle |
+| Back | Esc (or right-click → Back) | — | B / Circle |
+| **Right-click menu** | Right-click a mod, value or empty space: on/off, settings, bind a key, copy name, next/previous, recenter, close | — | — |
 | Scroll / turn pages | Mouse wheel | Stick up / down | Right stick |
 | Move the menu | Drag the title bar | Grip and move your hand | — |
 | Resize the menu | Drag the corner | Both grips, pull apart | — |
-| Bind a mod to a button | Key button on the mod's row (Cascade Window) | Controller bind in the mod's ⚙ settings: any button, trigger, grip, stick click or stick direction | — |
+| Bind a mod to a button | Key button on the mod's row (Nonsense Window) | Controller bind in the mod's ⚙ settings: any button, trigger, grip, stick click or stick direction | — |
 
 On the macOS window, the green light re-centres it and yellow or red closes it.
 
@@ -210,7 +229,10 @@ On the macOS window, the green light re-centres it and yellow or red closes it.
 
 | I want to… | Go to |
 | --- | --- |
-| Change the menu's look | Settings → Appearance → **Menu style** |
+| Change the menu's look | Settings → Appearance → **Menu style**, or the **Menu style** button in any style |
+| Make buttons easier to hit (shaky hands) | Settings → Steady Aim → **Shaky hands mode** |
+| Rename the menu (instead of "Nonsense") | Settings → Appearance → **Menu name** |
+| Change the font everywhere | Settings → Fonts → **Menu font** |
 | Move or resize HUDs | Visual → Overlays → **HUD Editor** |
 | Get notifications on my hand in VR | Settings → Notifications → **On hand (VR)** |
 | Make the menu glass | Visual → Interface → **Frosted Glass UI** |
@@ -232,6 +254,8 @@ A few things do use the game's networking:
 - **Room scanner** really joins lobbies (others see you join and leave).
 - **Block Gun** and **Spawn Resource** only work as host or with game authority.
 - **Tag All** tags through the game's own tag report.
+- **Gorilla Legs** with "Let others see mine" on sets a small player property, so players running GorillaLegs draw your legs too. Off by default.
+- **Ban risk:** players have reported bans for setting custom player properties. **Custom Property** and **Publish to room** warn you and need a second press; Gorilla Legs sharing warns you when it is on.
 
 ---
 
@@ -285,9 +309,11 @@ Only the Media Player goes online (yt-dlp downloads the video you asked for). Th
 dotnet build -c Release
 ```
 
-The output is `bin\Release\CascadeMenu.dll`.
+The output is `bin\Release\NonsenseMenu.dll`.
 
-When files under `shaders\CascadePost\Assets` change, the build reruns `shaders\build-shaders.ps1` and Unity rebuilds the bundle (chams looks, glass blur, UI glass).
+When files under `shaders\NonsensePost\Assets` change, the build reruns `shaders\build-shaders.ps1` and Unity rebuilds the bundle (chams looks, glass blur, UI glass).
+
+**Version numbers are automatic.** `version.txt` holds `MAJOR.MINOR` (now `1.4`). The build adds the last number: the commits since `version.txt` last changed, plus one while there are uncommitted changes. So it's `1.4.0` right after a bump, then `1.4.1`, `1.4.2` and so on with every commit. For a big release, change `version.txt` (e.g. to `1.5`). The build prints `NonsenseMenu version X.Y.Z`.
 </details>
 
 <details>
@@ -313,8 +339,8 @@ Game DLLs are not committed. Either:
 <summary><b>Project layout</b></summary>
 
 ```text
-CascadeMenu/
-  CascadeMenu.csproj
+NonsenseMenu/
+  NonsenseMenu.csproj
   libs/                 Local game + BepInEx references (ignored by git)
   shaders/              Unity project for the shader bundle + build script
   tools/                ImGui patcher, Fly Brain program
@@ -327,8 +353,8 @@ CascadeMenu/
       Input/            Keybinds, VR input, controller highlight navigation
       Pages/            Page builders, the 9 simple tabs, settings tidy-up, themes
       Skins/            One folder per menu style:
-        MacOS/ Handheld/ Wave/ Fateful/ Flow/ Sketch/
-        Panel/          Shared engine + Click GUI, Aura, Orbit
+        MacOS/ Handheld/ Wave/ Fateful/ Flow/ Sketch/ Synapse/ Onyx/
+        Panel/          Shared engine + Click GUI, Aura, Orbit, Template
         Shared/         Page lines, search, ESP preview
       Style/            Backgrounds, notification style
     ImGuiMenu/          Dear ImGui host, renderer, views, skins
@@ -375,14 +401,14 @@ public sealed class MyMod : Mod
 <summary><b>Adding a page</b></summary>
 
 ```csharp
-var page = new CascadePage("Example", "An example page", CascadeIcon.Home);
+var page = new NonsensePage("Example", "An example page", NonsenseIcon.Home);
 page.Section("General", "A short description.")
     .Toggle("Enable feature", "What it does", () => on, v => on = v)
     .Slider("Amount", "How much", 0f, 10f, () => amount, v => amount = v, v => v.ToString("0.0"))
     .Button("Do something", "Runs a callback", "Run", () => { /* ... */ });
 ```
 
-Row types live in `src/UI/Core/CascadeRows.cs`. Every menu style reads the same pages.
+Row types live in `src/UI/Core/NonsenseRows.cs`. Every menu style reads the same pages.
 </details>
 
 <details>
@@ -392,22 +418,27 @@ The easiest way is to extend `PanelSkin` (`src/Menu/Skins/Panel/`). It already h
 
 Then register it in:
 - `PanelSkin.CreateAll` and `StyleNames`
+- `MenuStyles.Names` in `src/Menu/Style/MenuStyles.cs` (feeds every style picker)
 - the `MenuStyle` range in `MenuConfig.cs`
-- the style name lists in `MenuApp.cs` (×2), `ImGuiCascadeView.Chrome.cs` and the welcome chooser in `CascadeMenuBehaviour.cs`
+- the style name lists in `MenuApp.cs` (×2), `ImGuiNonsenseView.Chrome.cs` and the welcome chooser in `NonsenseMenuBehaviour.cs`
 </details>
 
 <details>
 <summary><b>Theming</b></summary>
 
-`CascadeTheme.cs` builds every colour from a 17-colour palette, and presets live in `CascadeThemePreset.All`. A theme change repaints the menu in place without rebuilding it. Auto seasonal theme uses the real date.
+`NonsenseTheme.cs` builds every colour from a 17-colour palette, and presets live in `NonsenseThemePreset.All`. A theme change repaints the menu in place without rebuilding it. Auto seasonal theme uses the real date.
 </details>
 
 ---
 
 ## Credits
 
-- **foggyie**: maintainer of Cascade Menu.
-- **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
+- **foggyie**: maintainer of Nonsense Menu (called Cascade Menu before).
+- **Cascade UI** (https://github.com/cascadeui/Cascade): the original Luau interface library the macOS window recreates.
+- **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit, Template, Synapse, Onyx), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
 - **OpenCode**: help with the theme system, mod lifecycle, settings panels and docs.
 - **ii's Stupid Menu** (GPL-3.0): some defensive methods (such as anti-crash) were adapted from it. Credit is kept in the source files.
+- **GorillaLegs** by PurpleMoonieee (GPL-3.0): the method behind Gorilla Legs. Credit is kept in the source file.
+- **StupidTemplate** by ZlothY29IQ (Apache-2.0, from iiTemplate): the layout and themes the Template style is modelled on, and the holding, dropping, open/close animation, touch-to-press and floating search keyboard of the Synapse style.
+- **SpUtilities** by Spanky (MIT): the idea for the Wrist Menu and the quest/announcement pop-ups.
 - **FlyWire / Shiu et al. 2024**: the fruit fly connectome model used by Fly Brain Plays.

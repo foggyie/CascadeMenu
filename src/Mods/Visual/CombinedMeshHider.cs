@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using GorillaTag.Rendering;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Gorilla Tag merges map pieces into big combined meshes (one per

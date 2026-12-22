@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaTagScripts;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// Block Gun (Monke Blocks / Shared Blocks): hold grip to aim the GunLib
@@ -61,13 +61,13 @@ namespace CascadeMenu.Mods.Game
 
         public override void Update()
         {
-            CascadeMenu.Mods.Tools.GunLib.Update(_fire, 0.35f);
+            NonsenseMenu.Mods.Tools.GunLib.Update(_fire, 0.35f);
             FinishDrop();
         }
 
         public override void OnDisable()
         {
-            CascadeMenu.Mods.Tools.GunLib.Cleanup();
+            NonsenseMenu.Mods.Tools.GunLib.Cleanup();
             _pending = null;
         }
 

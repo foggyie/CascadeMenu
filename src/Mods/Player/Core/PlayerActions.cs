@@ -5,17 +5,17 @@ using System.Reflection;
 using GorillaLocomotion;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Live room player list and the client-side actions attached to each player.
@@ -24,10 +24,10 @@ namespace CascadeMenu.Mods.Player
     /// </summary>
     internal static class PlayerActions
     {
-        internal const string PlayersTag = "cascade.players";
-        internal const string PlayerTagPrefix = "cascade.player.";
-        internal const string ReportTagPrefix = "cascade.report.";
-        internal const string CustomPropsTagPrefix = "cascade.props.";
+        internal const string PlayersTag = "nonsense.players";
+        internal const string PlayerTagPrefix = "nonsense.player.";
+        internal const string ReportTagPrefix = "nonsense.report.";
+        internal const string CustomPropsTagPrefix = "nonsense.props.";
 
         internal static string PlayerTag(string userId)
         {
@@ -44,12 +44,12 @@ namespace CascadeMenu.Mods.Player
             return CustomPropsTagPrefix + (userId ?? "unknown");
         }
 
-        internal static bool IsPlayerListPage(CascadePage page)
+        internal static bool IsPlayerListPage(NonsensePage page)
         {
             return page != null && (page.Tag as string) == PlayersTag;
         }
 
-        internal static bool IsPlayerPage(CascadePage page, out string userId)
+        internal static bool IsPlayerPage(NonsensePage page, out string userId)
         {
             userId = null;
             string tag = page != null ? page.Tag as string : null;
@@ -814,7 +814,7 @@ namespace CascadeMenu.Mods.Player
             }
 
             GameObject prop = GameObject.CreatePrimitive(shape);
-            prop.name = "CascadeCustomProp";
+            prop.name = "NonsenseCustomProp";
             prop.transform.SetParent(hand, false);
             prop.transform.localPosition = new Vector3(0f, 0.07f, 0.05f);
             prop.transform.localRotation = Quaternion.identity;
@@ -1187,7 +1187,7 @@ namespace CascadeMenu.Mods.Player
 
         private static string KnownModsJsonPath()
         {
-            return System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "CascadeMenu_KnownMods.json");
+            return System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "NonsenseMenu_KnownMods.json");
         }
 
         private static void EnsureKnownModsJsonLoaded()
@@ -1449,7 +1449,7 @@ namespace CascadeMenu.Mods.Player
 
         /// <summary>
         /// Reads the Gorilla Tag map/zone a player's VRRig is currently inside
-        /// (shown only in Cascade's Player List, never modifying the game leaderboard).
+        /// (shown only in Nonsense's Player List, never modifying the game leaderboard).
         /// </summary>
         internal static string GetPlayerZone(NetPlayer player)
         {
@@ -1522,7 +1522,7 @@ namespace CascadeMenu.Mods.Player
         /// Compact live summary shown under each player's name in Player List:
         /// Actor #, Zone, FPS, Color Code (0-9), Speaking, Custom Props, Master & Platform.
         /// </summary>
-        private static string RowSubtitle(CascadeMenuBehaviour menu, NetPlayer player)
+        private static string RowSubtitle(NonsenseMenuBehaviour menu, NetPlayer player)
         {
             var parts = new List<string>(8);
 
@@ -1607,7 +1607,7 @@ namespace CascadeMenu.Mods.Player
         }
 
         /// <summary>Adds the live room card to a page (the Home tab).</summary>
-        internal static void AppendRoomSection(CascadePage page)
+        internal static void AppendRoomSection(NonsensePage page)
         {
             RoomSnapshot room = ReadRoomSnapshot();
             page.Section("Room", "Live lobby information")
@@ -1624,9 +1624,9 @@ namespace CascadeMenu.Mods.Player
                 .Label("Custom props", "Room custom properties", room.CustomProps);
         }
 
-        internal static CascadePage BuildPlayersPage(CascadeMenuBehaviour menu)
+        internal static NonsensePage BuildPlayersPage(NonsenseMenuBehaviour menu)
         {
-            var page = new CascadePage("Player List", "Sorted by Actor # (lowest first) · FPS, Color, Speaking & Props", CascadeIcon.Person);
+            var page = new NonsensePage("Player List", "Sorted by Actor # (lowest first) · FPS, Color, Speaking & Props", NonsenseIcon.Person);
             page.Tag = PlayersTag;
 
             NetPlayer local = LocalPlayer();
@@ -1668,7 +1668,7 @@ namespace CascadeMenu.Mods.Player
                     ? " player in room (lowest Actor # at top). Tap to open actions."
                     : " players in room (lowest Actor # at top). Tap to open actions.");
 
-            CascadeSection list = page.Section("Player List", description);
+            NonsenseSection list = page.Section("Player List", description);
             if (players.Count == 0)
             {
                 list.Label("No players", "Nothing to list yet", "0");
@@ -1682,7 +1682,7 @@ namespace CascadeMenu.Mods.Player
                     string id = player != null && !string.IsNullOrEmpty(player.UserId) ? player.UserId : "unknown";
                     int actor = player != null ? player.ActorNumber : 0;
 
-                    list.Player(new CascadePlayerRow(
+                    list.Player(new NonsensePlayerRow(
                         "#" + actor + "  " + name,
                         RowSubtitle(menu, player),
                         id,
@@ -1704,7 +1704,7 @@ namespace CascadeMenu.Mods.Player
                 }
             }
 
-            CascadeSection scanner = page.Section("Room scanner", "Not a hidden scan: it really joins each lobby for a moment to see how many players are in it and who (they will see you join and leave), then brings you back");
+            NonsenseSection scanner = page.Section("Room scanner", "Not a hidden scan: it really joins each lobby for a moment to see how many players are in it and who (they will see you join and leave), then brings you back");
             scanner.LiveLabel("Note", RoomScanner.Notice, () => "Joins lobbies for real", () => true);
             scanner.TextField("Codes to scan", "One or more room codes, split by spaces or commas", "MOD PBBV JMAN", 80,
                     () => RoomScanner.Typed,
@@ -1721,7 +1721,7 @@ namespace CascadeMenu.Mods.Player
                     () => index < RoomScanner.Results.Count && RoomScanner.Results[index].Players > 0);
             }
 
-            CascadeSection lobbyList = page.Section("Live room list", "Photon's public room list without joining anything: code, players and max. Names only exist inside a room, so use the scanner above for those");
+            NonsenseSection lobbyList = page.Section("Live room list", "Photon's public room list without joining anything: code, players and max. Names only exist inside a room, so use the scanner above for those");
             lobbyList
                 .Button("List public rooms", "Read the Photon lobby's room list (no room is joined, and you must not be in one)", "List", RoomScanner.ListLobby, true)
                 .Button("Stop listing", "Stop the live room-list updates", "Stop", RoomScanner.StopLobby, false)
@@ -1764,7 +1764,7 @@ namespace CascadeMenu.Mods.Player
             return id.Length <= 12 ? id : id.Substring(0, 8) + "..." + id.Substring(id.Length - 3);
         }
 
-        internal static CascadePage BuildPlayerPage(CascadeMenuBehaviour menu, NetPlayer player)
+        internal static NonsensePage BuildPlayerPage(NonsenseMenuBehaviour menu, NetPlayer player)
         {
             string name = SafeName(player);
             string id = player != null && !string.IsNullOrEmpty(player.UserId) ? player.UserId : "unknown";
@@ -1777,7 +1777,7 @@ namespace CascadeMenu.Mods.Player
             string propStatus = CustomPropStatus(player);
             Color rigColor = GetPlayerColor(player);
 
-            var page = new CascadePage(name, "Player actions", CascadeIcon.Person);
+            var page = new NonsensePage(name, "Player actions", NonsenseIcon.Person);
             page.Tag = PlayerTag(id);
             page.HiddenFromSidebar = true;
 
@@ -1853,7 +1853,7 @@ namespace CascadeMenu.Mods.Player
                 .Label("Hands", "Live hand-tap state", IsHandTapping(player) ? "Tapping" : "Idle")
                 .Label("Selected", "Highlighted in Player List", IsSelected(player) ? "Yes" : "No");
 
-            CascadeSection actions = page.Section("Player actions", "Client-side tools aimed at this player");
+            NonsenseSection actions = page.Section("Player actions", "Client-side tools aimed at this player");
             actions.Button("Spectate player", "Live first- or third-person view of their gorilla", "Spectate",
                 () => menu.StartSpectating(player), false);
             actions.Button("Teleport to player", "Move next to them without disabling collisions", "Teleport",
@@ -1954,7 +1954,7 @@ namespace CascadeMenu.Mods.Player
         /// Dedicated Custom Properties viewer UI for any player.
         /// Shows detected mods and every custom property in clean "key : value" format.
         /// </summary>
-        internal static CascadePage BuildCustomPropsPage(CascadeMenuBehaviour menu, NetPlayer player)
+        internal static NonsensePage BuildCustomPropsPage(NonsenseMenuBehaviour menu, NetPlayer player)
         {
             string name = SafeName(player);
             string id = player != null && !string.IsNullOrEmpty(player.UserId) ? player.UserId : "unknown";
@@ -1964,18 +1964,18 @@ namespace CascadeMenu.Mods.Player
             List<string> illegalMods = GetIllegalModsForPlayer(player, false);
             List<string> legalMods = GetLegalModsForPlayer(player, false);
 
-            var page = new CascadePage("Custom Properties", name + " (#" + actor + ") · " + entries.Count + " properties", CascadeIcon.Sliders);
+            var page = new NonsensePage("Custom Properties", name + " (#" + actor + ") · " + entries.Count + " properties", NonsenseIcon.Sliders);
             page.Tag = CustomPropsTag(id);
             page.HiddenFromSidebar = true;
 
-            page.Section("Navigation", "Saved mod database: BepInEx/config/CascadeMenu_KnownMods.json")
+            page.Section("Navigation", "Saved mod database: BepInEx/config/NonsenseMenu_KnownMods.json")
                 .Button("Back", "Return to previous page", "Back", () => menu.GoBack(), false)
                 .Button("Refresh properties", "Re-read live Photon custom properties", "Refresh",
                     () => menu.OpenPlayerCustomPropsPage(player), true)
-                .Button("Save database to JSON", "Write known & illegal mod keys to CascadeMenu_KnownMods.json", "Save JSON", () =>
+                .Button("Save database to JSON", "Write known & illegal mod keys to NonsenseMenu_KnownMods.json", "Save JSON", () =>
                 {
                     SaveKnownModsJson();
-                    menu.ShowToast("Saved", "BepInEx/config/CascadeMenu_KnownMods.json updated.");
+                    menu.ShowToast("Saved", "BepInEx/config/NonsenseMenu_KnownMods.json updated.");
                 }, false)
                 .Button("Copy all raw properties", "Copy every key : value line to clipboard", "Copy All", () =>
                 {
@@ -1993,7 +1993,7 @@ namespace CascadeMenu.Mods.Player
                     menu.ShowToast("Custom Properties", "Copied " + entries.Count + " entries.");
                 }, false);
 
-            CascadeSection illegalSec = page.Section("Illegal / Cheat Menus (" + illegalMods.Count + ")",
+            NonsenseSection illegalSec = page.Section("Illegal / Cheat Menus (" + illegalMods.Count + ")",
                 "Flagged menus: Void, Orbit, Vivid, Atlas, Obsidian, Genesis, etc.");
             if (illegalMods.Count == 0)
             {
@@ -2007,7 +2007,7 @@ namespace CascadeMenu.Mods.Player
                 }
             }
 
-            CascadeSection legalSec = page.Section("Known Mods (" + legalMods.Count + ")",
+            NonsenseSection legalSec = page.Section("Known Mods (" + legalMods.Count + ")",
                 "Recognized Gorilla Tag community mods");
             if (legalMods.Count == 0)
             {
@@ -2021,7 +2021,7 @@ namespace CascadeMenu.Mods.Player
                 }
             }
 
-            CascadeSection allSec = page.Section("All Raw Custom Properties (" + entries.Count + ")",
+            NonsenseSection allSec = page.Section("All Raw Custom Properties (" + entries.Count + ")",
                 "Every raw key : value pair (unknown keys can be saved to JSON)");
             if (entries.Count == 0)
             {
@@ -2044,7 +2044,7 @@ namespace CascadeMenu.Mods.Player
                         allSec.Button(e.Key + " : " + shortVal, desc + " — tap Save to add to JSON", "Save", () =>
                         {
                             SaveCustomPropToJson(e.Key, e.Key, false);
-                            menu.ShowToast("Saved to JSON", e.Key + " added to CascadeMenu_KnownMods.json");
+                            menu.ShowToast("Saved to JSON", e.Key + " added to NonsenseMenu_KnownMods.json");
                             menu.OpenPlayerCustomPropsPage(player);
                         }, false);
                     }
@@ -2067,12 +2067,12 @@ namespace CascadeMenu.Mods.Player
         /// read-only: the game only tells us the item names in each slot, so
         /// "spoof" means unknown, duplicated or in the wrong slot.
         /// </summary>
-        private static void BuildCosmeticSection(CascadeMenuBehaviour menu, CascadePage page, NetPlayer player)
+        private static void BuildCosmeticSection(NonsenseMenuBehaviour menu, NonsensePage page, NetPlayer player)
         {
             VRRig rig = FindRigObject(player);
             CosmeticChecker.Report report = CosmeticChecker.Inspect(rig);
 
-            CascadeSection section = page.Section("Cosmetics", "Worn items, categories and local spoof check");
+            NonsenseSection section = page.Section("Cosmetics", "Worn items, categories and local spoof check");
             section.Label("Spoof check", "Unknown, duplicated or misplaced cosmetics", report.Summary);
 
             if (!report.Available)
@@ -2111,12 +2111,12 @@ namespace CascadeMenu.Mods.Player
                 }, false);
         }
 
-        internal static CascadePage BuildReportPage(CascadeMenuBehaviour menu, NetPlayer player)
+        internal static NonsensePage BuildReportPage(NonsenseMenuBehaviour menu, NetPlayer player)
         {
             string name = SafeName(player);
             string id = player != null && !string.IsNullOrEmpty(player.UserId) ? player.UserId : "unknown";
 
-            var page = new CascadePage("Report " + name, "Choose a reason", CascadeIcon.Info);
+            var page = new NonsensePage("Report " + name, "Choose a reason", NonsenseIcon.Info);
             page.Tag = ReportTag(id);
             page.HiddenFromSidebar = true;
 
@@ -2138,7 +2138,7 @@ namespace CascadeMenu.Mods.Player
         }
 
         private static void Submit(
-            CascadeMenuBehaviour menu,
+            NonsenseMenuBehaviour menu,
             NetPlayer player,
             GorillaPlayerLineButton.ButtonType reason)
         {
@@ -2149,7 +2149,7 @@ namespace CascadeMenu.Mods.Player
         }
 
         private static void SubmitReport(
-            CascadeMenuBehaviour menu,
+            NonsenseMenuBehaviour menu,
             NetPlayer player,
             GorillaPlayerLineButton.ButtonType reason)
         {

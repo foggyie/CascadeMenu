@@ -1,27 +1,27 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// The appearance tab. Every preset is one row; adding a season to
-    /// <see cref="CascadeThemePreset.All"/> makes it appear here automatically.
+    /// <see cref="NonsenseThemePreset.All"/> makes it appear here automatically.
     ///
     /// The custom picker edits the live theme in place: moving a slider or
     /// typing a hex value immediately repaints every open window, player list,
@@ -30,7 +30,7 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class ThemesPage
     {
-        internal const string Tag = "cascade.themes";
+        internal const string Tag = "nonsense.themes";
 
         // Quick picks for the selected palette slot. These are deliberately
         // plain colors so they can be used against any background.
@@ -48,9 +48,9 @@ namespace CascadeMenu.Menu
             new Color(1f, 0.45f, 0.75f, 1f)
         };
 
-        internal static CascadePage Build(CascadeMenuBehaviour menu)
+        internal static NonsensePage Build(NonsenseMenuBehaviour menu)
         {
-            var page = new CascadePage("Themes", "Seasonal presets, custom colors and a live preview", CascadeIcon.Sparkle);
+            var page = new NonsensePage("Themes", "Seasonal presets, custom colors and a live preview", NonsenseIcon.Sparkle);
             page.Tag = Tag;
 
             BuildPresets(page, menu);
@@ -59,13 +59,13 @@ namespace CascadeMenu.Menu
             return page;
         }
 
-        private static void BuildPresets(CascadePage page, CascadeMenuBehaviour menu)
+        private static void BuildPresets(NonsensePage page, NonsenseMenuBehaviour menu)
         {
-            CascadeSection section = page.Section("Presets", "Tap a row to apply it immediately");
+            NonsenseSection section = page.Section("Presets", "Tap a row to apply it immediately");
 
             section
                 .Toggle("Auto seasonal theme",
-                    "Pick a theme from today's date when Cascade starts and whenever the menu opens",
+                    "Pick a theme from today's date when Nonsense starts and whenever the menu opens",
                     () => menu.ThemeAuto,
                     menu.SetThemeAuto)
                 .Label("Today's pick",
@@ -73,9 +73,9 @@ namespace CascadeMenu.Menu
                     DescribeDate(DateTime.Now))
                 .LiveLabel("Current theme", "Saved to the config file", () => menu.Theme.Name, () => true);
 
-            for (int i = 0; i < CascadeThemePreset.All.Length; i++)
+            for (int i = 0; i < NonsenseThemePreset.All.Length; i++)
             {
-                CascadeThemePreset preset = CascadeThemePreset.All[i];
+                NonsenseThemePreset preset = NonsenseThemePreset.All[i];
                 string description = preset.Seasonal
                     ? "Seasonal - " + DescribeRange(preset)
                     : "Available all year";
@@ -89,9 +89,9 @@ namespace CascadeMenu.Menu
             }
         }
 
-        private static void BuildCustom(CascadePage page, CascadeMenuBehaviour menu)
+        private static void BuildCustom(NonsensePage page, NonsenseMenuBehaviour menu)
         {
-            string[] names = CascadeThemePalette.Names;
+            string[] names = NonsenseThemePalette.Names;
 
             page.Section("Custom colors",
                     "Drag the circular color wheel or sliders below. Edits apply live.")
@@ -100,12 +100,12 @@ namespace CascadeMenu.Menu
                     () => menu.CustomColorIndex,
                     index => menu.CustomColorIndex = index)
                 .LiveLabel("What it changes", "Live UI area affected by the selected color role",
-                    () => CascadeThemePalette.Names[menu.CustomColorIndex] + " · " + menu.CustomHex(menu.CustomColorIndex),
+                    () => NonsenseThemePalette.Names[menu.CustomColorIndex] + " · " + menu.CustomHex(menu.CustomColorIndex),
                     () => true)
                 .ColorWheel("Circular RGB color palette", "Drag anywhere on the color wheel for Hue/Saturation and use the bar for Brightness",
                     () => menu.CustomColor(menu.CustomColorIndex),
                     color => menu.SetCustomColor(menu.CustomColorIndex, color),
-                    () => "Editing: " + CascadeThemePalette.Names[menu.CustomColorIndex])
+                    () => "Editing: " + NonsenseThemePalette.Names[menu.CustomColorIndex])
                 .Toggle("RGB Rainbow Mode", "Smoothly cycle your menu accent, outer glow, and sub-tab bar through RGB",
                     () => menu.RgbAccentEnabled,
                     menu.SetRgbAccentEnabled)
@@ -142,7 +142,7 @@ namespace CascadeMenu.Menu
                 .ThemePreview("Live UI Preview & Selected Target", "Left: live mini UI · Right: exact element & color being changed");
         }
 
-        private static void BuildActions(CascadePage page, CascadeMenuBehaviour menu)
+        private static void BuildActions(NonsensePage page, NonsenseMenuBehaviour menu)
         {
             page.Section("Manage", "Your custom palette is stored in the config file")
                 .Button("Save as Custom", "Make the edited palette the active theme and save it",
@@ -160,11 +160,11 @@ namespace CascadeMenu.Menu
 
         private static string DescribeDate(DateTime date)
         {
-            CascadeThemePreset seasonal = CascadeThemePreset.ForDate(date);
+            NonsenseThemePreset seasonal = NonsenseThemePreset.ForDate(date);
             return seasonal != null ? seasonal.Name : "No seasonal match - Default";
         }
 
-        private static string DescribeRange(CascadeThemePreset preset)
+        private static string DescribeRange(NonsenseThemePreset preset)
         {
             return MonthDay(preset.StartMonth, preset.StartDay) + " to " +
                    MonthDay(preset.EndMonth, preset.EndDay);

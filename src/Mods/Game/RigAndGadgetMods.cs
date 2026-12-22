@@ -1,7 +1,7 @@
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Patches;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Patches;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// Keeps the local VRRig alive and prevents PostTick from running while

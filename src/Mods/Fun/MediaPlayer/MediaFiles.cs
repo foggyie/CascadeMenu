@@ -8,13 +8,13 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.Video;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     // =====================================================================
     // Files: PC picker, yt-dlp
@@ -35,7 +35,7 @@ namespace CascadeMenu.Mods.Fun
                 string root = !string.IsNullOrEmpty(Paths.ConfigPath)
                     ? Paths.ConfigPath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "config");
-                return Path.Combine(root, "CascadeMenu", "Media");
+                return Path.Combine(root, "NonsenseMenu", "Media");
             }
         }
 
@@ -358,7 +358,7 @@ namespace CascadeMenu.Mods.Fun
                         process.OutputDataReceived += onLine;
                         process.ErrorDataReceived += onLine;
                         process.Start();
-                        CascadeMenu.Mods.Util.ChildProcesses.Track(process);
+                        NonsenseMenu.Mods.Util.ChildProcesses.Track(process);
                         process.BeginOutputReadLine();
                         process.BeginErrorReadLine();
                         if (!process.WaitForExit(10 * 60 * 1000))

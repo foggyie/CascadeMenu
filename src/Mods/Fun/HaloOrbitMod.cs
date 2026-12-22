@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Floating glowing crystal shards orbiting smoothly around your Gorilla.
@@ -40,7 +40,7 @@ namespace CascadeMenu.Mods.Fun
                 0.3f, 5.0f, () => _speed, v => _speed = v, v => v.ToString("0.0") + "x"));
 
             AddSetting(ModSetting.Toggle("rainbow", "Rainbow glow",
-                "Cycle rainbow hues across the crystals (OFF uses your Cascade theme accent)",
+                "Cycle rainbow hues across the crystals (OFF uses your Nonsense theme accent)",
                 () => _rainbow, v => _rainbow = v));
         }
 
@@ -77,7 +77,7 @@ namespace CascadeMenu.Mods.Fun
                 {
                     Color c = _rainbow
                         ? Color.HSVToRGB(Mathf.Repeat(Time.time * 0.22f + i / (float)_shards.Count, 1f), 0.85f, 1f)
-                        : (CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.3f, 0.7f, 1f));
+                        : (NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.3f, 0.7f, 1f));
                     _mats[i].color = c;
                 }
             }
@@ -86,7 +86,7 @@ namespace CascadeMenu.Mods.Fun
         private void RebuildShards()
         {
             ClearShards();
-            _root = new GameObject("CascadeOrbitHaloRoot");
+            _root = new GameObject("NonsenseOrbitHaloRoot");
             if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
 
             Shader sh = Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default") ?? Shader.Find("Standard");

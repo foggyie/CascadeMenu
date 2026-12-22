@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Fateful's colour tokens, copied from the original IndigoDark theme

@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>Which kind of controller is plugged in (for button names and the on-screen pad).</summary>
     internal enum PadFamily { Xbox360, XboxOne, PlayStation, Nintendo, Generic }

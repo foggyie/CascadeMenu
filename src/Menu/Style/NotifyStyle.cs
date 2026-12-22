@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// One look for every notification (Dear ImGui, the 3D card shown while the

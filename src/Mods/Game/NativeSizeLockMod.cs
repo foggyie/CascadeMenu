@@ -1,11 +1,11 @@
 using System;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using GorillaLocomotion;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// The game's new size zones and size buttons (NativeSizeChanger) shrink or

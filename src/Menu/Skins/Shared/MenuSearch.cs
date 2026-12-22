@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine.InputSystem;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Search for the simple menus (Wave, handheld): finds every mod and
@@ -19,7 +19,7 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>The rows of the on-menu keyboard.</summary>
         internal static readonly string[] KeyRows = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
 
-        internal static void Find(List<CascadePage> pages, string query, List<PageLine> into)
+        internal static void Find(List<NonsensePage> pages, string query, List<PageLine> into)
         {
             if (pages == null || string.IsNullOrEmpty(query)) return;
             string q = query.Trim();
@@ -27,7 +27,7 @@ namespace CascadeMenu.Menu.Skins
             var scratch = new List<PageLine>(64);
             var seen = new HashSet<string>();
             int found = 0;
-            foreach (CascadePage page in pages)
+            foreach (NonsensePage page in pages)
             {
                 if (page == null || page.HiddenFromSidebar) continue;
                 scratch.Clear();

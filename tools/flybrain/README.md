@@ -56,7 +56,7 @@ Whichever brain is in control still does the steering and the escape jump. The d
 
 **Starting the program:** with **Start the brain program for me** on (default), the mod runs `python flybrain.py --mode connectome` in its own window when the fly needs it, and closes it when you turn the fly off.
 
-> **Note:** Fly Brain uses **Python** (3.x) and opens it in a **cmd** window titled "Cascade Fly Brain (Python)". Keep that window open while the fly plays. If Python fails, the window stays open with the error. It tries `python` first, then the `py -3` launcher. It finds the script through `BepInEx\plugins\flybrain.path` (a text file holding this folder's path), `BepInEx\plugins\flybrain\` or `<game>\flybrain\`.
+> **Note:** Fly Brain uses **Python** (3.x) and opens it in a **cmd** window titled "Nonsense Fly Brain (Python)". Keep that window open while the fly plays. If Python fails, the window stays open with the error. It tries `python` first, then the `py -3` launcher. It finds the script through `BepInEx\plugins\flybrain.path` (a text file holding this folder's path), `BepInEx\plugins\flybrain\` or `<game>\flybrain\`.
 
 By hand:
 

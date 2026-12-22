@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 
-namespace CascadeMenu.Mods.Sandbox
+namespace NonsenseMenu.Mods.Sandbox
 {
     public enum SandboxToolMode
     {
@@ -833,7 +833,7 @@ namespace CascadeMenu.Mods.Sandbox
         {
             if (ControllerInputPoller.instance != null && ControllerInputPoller.instance.rightControllerPrimaryButton)
                 return true;
-            if (CascadeMenu.Mods.Core.ModKit.Keys != null && CascadeMenu.Mods.Core.ModKit.Keys.fKey.isPressed)
+            if (NonsenseMenu.Mods.Core.ModKit.Keys != null && NonsenseMenu.Mods.Core.ModKit.Keys.fKey.isPressed)
                 return true;
             return false;
         }

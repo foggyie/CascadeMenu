@@ -2,16 +2,16 @@ using System;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// One-shot action that writes a PNG next to the game's persistent data.
@@ -26,7 +26,7 @@ namespace CascadeMenu.Mods.Tools
     [ModCategory("Tools")]
     public sealed class Screenshot : Mod
     {
-        private const string FolderName = "CascadeScreenshots";
+        private const string FolderName = "NonsenseScreenshots";
 
         private bool _supersize;
 
@@ -49,29 +49,29 @@ namespace CascadeMenu.Mods.Tools
 
                 string file = Path.Combine(
                     folder,
-                    "cascade_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png");
+                    "nonsense_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png");
 
                 if (!Capture(file, _supersize ? 2 : 1))
                 {
                     Plugin.Log?.LogWarning(
-                        "Cascade screenshot failed: UnityEngine.ScreenCapture is unavailable.");
+                        "Nonsense screenshot failed: UnityEngine.ScreenCapture is unavailable.");
                     ShowToast("Screenshot", "Capture unavailable.");
                     return;
                 }
 
-                Plugin.Log?.LogInfo("Cascade screenshot saved to " + file);
+                Plugin.Log?.LogInfo("Nonsense screenshot saved to " + file);
                 ShowToast("Screenshot", "Saved to " + FolderName);
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade screenshot failed: " + exception);
+                Plugin.Log?.LogError("Nonsense screenshot failed: " + exception);
                 ShowToast("Screenshot", "Capture failed.");
             }
         }
 
         private static void ShowToast(string title, string message)
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null)
             {
                 menu.ShowToast(title, message);
@@ -113,7 +113,7 @@ namespace CascadeMenu.Mods.Tools
             catch (Exception exception)
             {
                 Plugin.Log?.LogWarning(
-                    "Cascade screenshot capture failed: " + exception.Message);
+                    "Nonsense screenshot capture failed: " + exception.Message);
                 return false;
             }
         }

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Client-side personal space & view-clearing mod.

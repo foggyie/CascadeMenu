@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using UnityEngine;
 using UnityEngine.Playables;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// The December 2026 item spawners (GlobalGameEntitySpawner): stations that

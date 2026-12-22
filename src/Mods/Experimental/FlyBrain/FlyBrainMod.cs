@@ -4,12 +4,12 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// Fly Brain Plays: a fruit fly's brain drives your gorilla.

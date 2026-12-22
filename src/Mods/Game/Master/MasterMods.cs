@@ -1,9 +1,9 @@
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     // ---------------------------------------------------------------------
     // Master client: only the room's host can run these (the game itself
@@ -69,7 +69,7 @@ namespace CascadeMenu.Mods.Game
             {
                 if (player == null || game.IsInfected(player)) continue;
                 try { game.AddInfectedPlayer(player, false); count++; }
-                catch (System.Exception e) { Debug.LogWarning("[Cascade] Tag everyone: " + e.Message); }
+                catch (System.Exception e) { Debug.LogWarning("[Nonsense] Tag everyone: " + e.Message); }
             }
             ModKit.Notify("Tag Everyone", "Infected " + count + " player(s)");
         }
@@ -96,7 +96,7 @@ namespace CascadeMenu.Mods.Game
                 game.ResetGame();
                 ModKit.Notify("Restart Round", "New round started");
             }
-            catch (System.Exception e) { Debug.LogWarning("[Cascade] Restart round: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Nonsense] Restart round: " + e.Message); }
         }
     }
 
@@ -122,7 +122,7 @@ namespace CascadeMenu.Mods.Game
                 game.SetisCurrentlyTag(toTag);
                 ModKit.Notify("Switch Mode", "Now playing " + (toTag ? "Tag (rock)" : "Infection"));
             }
-            catch (System.Exception e) { Debug.LogWarning("[Cascade] Switch mode: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Nonsense] Switch mode: " + e.Message); }
         }
     }
 
@@ -157,12 +157,12 @@ namespace CascadeMenu.Mods.Game
 
         public override void Update()
         {
-            CascadeMenu.Mods.Tools.GunLib.Update(_fire, 0.3f);
+            NonsenseMenu.Mods.Tools.GunLib.Update(_fire, 0.3f);
         }
 
         public override void OnDisable()
         {
-            CascadeMenu.Mods.Tools.GunLib.Cleanup();
+            NonsenseMenu.Mods.Tools.GunLib.Cleanup();
         }
 
         private void Fire(RaycastHit hit, VRRig rig, NetPlayer player)
@@ -208,7 +208,7 @@ namespace CascadeMenu.Mods.Game
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning("[Cascade] Tag target: " + e.Message);
+                Debug.LogWarning("[Nonsense] Tag target: " + e.Message);
             }
         }
     }
@@ -245,7 +245,7 @@ namespace CascadeMenu.Mods.Game
                 game.UpdateInfectionState();
                 ModKit.Notify("Untag Everyone", "Cured " + cured + " player(s); you are the only one tagged");
             }
-            catch (System.Exception e) { Debug.LogWarning("[Cascade] Untag everyone: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Nonsense] Untag everyone: " + e.Message); }
         }
     }
 
@@ -282,7 +282,7 @@ namespace CascadeMenu.Mods.Game
             AddSetting(ModSetting.Toggle("lock", "Lock score", "Keep every target on that score (hits do not change it)",
                 () => _lock, v => _lock = v));
             AddSetting(ModSetting.Toggle("gun", "Hit gun", "Aim the gun at a target and fire to hit it",
-                () => _gun, v => { _gun = v; if (!v) CascadeMenu.Mods.Tools.GunLib.Cleanup(); }));
+                () => _gun, v => { _gun = v; if (!v) NonsenseMenu.Mods.Tools.GunLib.Cleanup(); }));
         }
 
         private static HitTargetNetworkState[] _cache = new HitTargetNetworkState[0];
@@ -338,7 +338,7 @@ namespace CascadeMenu.Mods.Game
                     s.Value = score;
                     n++;
                 }
-                catch (System.Exception e) { Debug.LogWarning("[Cascade] Hit target score: " + e.Message); }
+                catch (System.Exception e) { Debug.LogWarning("[Nonsense] Hit target score: " + e.Message); }
             }
             ModKit.Notify("Hit Targets", "Set " + n + " target(s) to " + score);
         }
@@ -357,7 +357,7 @@ namespace CascadeMenu.Mods.Game
             for (int i = 0; i < all.Length; i++)
             {
                 try { Hit(all[i]); }
-                catch (System.Exception e) { Debug.LogWarning("[Cascade] Hit target: " + e.Message); }
+                catch (System.Exception e) { Debug.LogWarning("[Nonsense] Hit target: " + e.Message); }
             }
             ModKit.Notify("Hit Targets", "Hit " + all.Length + " target(s)");
         }
@@ -383,12 +383,12 @@ namespace CascadeMenu.Mods.Game
                 GorillaTag.WatchableIntSO s = Score(t);
                 ModKit.Notify("Hit Targets", "Hit! Score " + (s != null ? s.Value.ToString() : "?"));
             }
-            catch (System.Exception e) { Debug.LogWarning("[Cascade] Hit target gun: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Nonsense] Hit target gun: " + e.Message); }
         }
 
         public override void Update()
         {
-            if (_gun) CascadeMenu.Mods.Tools.GunLib.Update(_fire, 0.15f);
+            if (_gun) NonsenseMenu.Mods.Tools.GunLib.Update(_fire, 0.15f);
             if (!_lock || !Master.IsMaster) return;
             int score = Mathf.RoundToInt(_score);
             foreach (HitTargetNetworkState t in Targets())
@@ -400,7 +400,7 @@ namespace CascadeMenu.Mods.Game
 
         public override void OnDisable()
         {
-            if (_gun) CascadeMenu.Mods.Tools.GunLib.Cleanup();
+            if (_gun) NonsenseMenu.Mods.Tools.GunLib.Cleanup();
         }
     }
 

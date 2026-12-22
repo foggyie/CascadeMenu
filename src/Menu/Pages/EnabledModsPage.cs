@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.UI;
 using UnityEngine;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// The "Enabled Mods" tab: everything that is on right now, grouped by
@@ -13,14 +13,14 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class EnabledModsPage
     {
-        internal const string Tag = "cascade.enabled";
+        internal const string Tag = "nonsense.enabled";
         internal const string Title = "Enabled Mods";
 
         private static int _builtVersion = -1;
 
-        internal static CascadePage Build(CascadeMenuBehaviour menu)
+        internal static NonsensePage Build(NonsenseMenuBehaviour menu)
         {
-            var page = new CascadePage(Title, "Everything that is on right now", CascadeIcon.Check);
+            var page = new NonsensePage(Title, "Everything that is on right now", NonsenseIcon.Check);
             page.Tag = Tag;
             _builtVersion = ArrayListData.Version;
 
@@ -66,7 +66,7 @@ namespace CascadeMenu.Menu
                 .Toggle("ArrayList on screen", "Show this list in the corner of your screen",
                     () => menu.Config != null && menu.Config.ArrayListOn.Value,
                     value => { if (menu.Config != null) menu.Config.ArrayListOn.Value = value; })
-                .Toggle("Watermark on screen", "Show Cascade, version, FPS, ping and time",
+                .Toggle("Watermark on screen", "Show Nonsense, version, FPS, ping and time",
                     () => menu.Config != null && menu.Config.WatermarkOn.Value,
                     value => { if (menu.Config != null) menu.Config.WatermarkOn.Value = value; });
 
@@ -81,20 +81,20 @@ namespace CascadeMenu.Menu
             for (int c = 0; c < order.Count; c++)
             {
                 List<Mod> list = byCategory[order[c]];
-                CascadeSection section = page.Section(ModRegistry.DisplayName(order[c]), list.Count + " on");
+                NonsenseSection section = page.Section(ModRegistry.DisplayName(order[c]), list.Count + " on");
                 for (int i = 0; i < list.Count; i++) ModRegistry.AppendModRow(section, menu, list[i]);
             }
 
             if (builtIn.Count > 0)
             {
-                CascadeSection section = page.Section("Built-in", builtIn.Count + " on (change them on their own tabs)");
+                NonsenseSection section = page.Section("Built-in", builtIn.Count + " on (change them on their own tabs)");
                 for (int i = 0; i < builtIn.Count; i++) section.Label(builtIn[i].Name, builtIn[i].Category, "on");
             }
             return page;
         }
 
         /// <summary>While this tab is open, rebuild it when something is switched on or off.</summary>
-        internal static void Tick(CascadeMenuBehaviour menu, MenuConfig config)
+        internal static void Tick(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             if (menu == null || config == null || config.LastPageTag.Value != Tag) return;
             if (ArrayListData.Version == _builtVersion) return;
@@ -112,9 +112,9 @@ namespace CascadeMenu.Menu
             public float Time;
         }
 
-        private static readonly Dictionary<CascadePage, Cached> Cache = new Dictionary<CascadePage, Cached>();
+        private static readonly Dictionary<NonsensePage, Cached> Cache = new Dictionary<NonsensePage, Cached>();
 
-        internal static int EnabledCount(CascadePage page)
+        internal static int EnabledCount(NonsensePage page)
         {
             if (page == null || page.Tag as string == EnabledModsPage.Tag) return 0;
             Cached cached;
@@ -124,10 +124,10 @@ namespace CascadeMenu.Menu
             int count = 0;
             for (int s = 0; s < page.Sections.Count; s++)
             {
-                List<CascadeRow> rows = page.Sections[s].Rows;
+                List<NonsenseRow> rows = page.Sections[s].Rows;
                 for (int r = 0; r < rows.Count; r++)
                 {
-                    CascadeModRow mod = rows[r] as CascadeModRow;
+                    NonsenseModRow mod = rows[r] as NonsenseModRow;
                     if (mod == null || !mod.IsToggle || mod.GetEnabled == null) continue;
                     try { if (mod.GetEnabled()) count++; }
                     catch { }

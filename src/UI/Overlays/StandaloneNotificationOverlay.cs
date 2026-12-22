@@ -1,14 +1,16 @@
 using System.Collections.Generic;
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.UI
+namespace NonsenseMenu.UI
 {
     /// <summary>
-    /// Cascade notifications while the menu is closed: a small canvas held in
-    /// front of your view. Its look follows Settings → Notifications (shared
+    /// Nonsense's one notification system, for every menu style. On a PC the
+    /// cards are drawn straight on the screen (always visible, whatever camera
+    /// the game shows). In VR they float in front of your eyes (drawn on top
+    /// of walls, so they never hide inside one) or sit on your hand. Its look follows Settings → Notifications (shared
     /// with Dear ImGui and the macOS window): any of 9 spots, Card / Compact /
     /// Minimal / Glass, your colors, size, duration, icon, timer bar and
     /// slide / fade / pop animation.
@@ -19,7 +21,7 @@ namespace CascadeMenu.UI
         private readonly List<StandaloneNotificationCard> _cards = new List<StandaloneNotificationCard>();
         private RectTransform _canvasRect;
         private MenuConfig _config;
-        private CascadeTheme _theme;
+        private NonsenseTheme _theme;
         private int _lastPlace = -1;
 
         private const float CanvasWidth = 900f;
@@ -28,6 +30,10 @@ namespace CascadeMenu.UI
         private const float VrCanvasWidth = 620f;
         private const float VrCanvasHeight = 400f;
         private bool _vrLayout;
+        private bool _screenMode;
+        private Canvas _canvas;
+        private CanvasScaler _scaler;
+        private static Material _onTopUi;
         private const float Margin = 14f;
         private const float Gap = 6f;
 
@@ -39,34 +45,98 @@ namespace CascadeMenu.UI
 
             // The menu owns the live theme instance. Sharing it means a toast
             // created after a live theme switch already has the new colors.
-            _theme = CascadeTheme.Active ?? CascadeTheme.FromConfig(config);
+            _theme = NonsenseTheme.Active ?? NonsenseTheme.FromConfig(config);
 
-            var canvasObject = new GameObject("CascadeNotifications", typeof(RectTransform), typeof(Canvas));
+            var canvasObject = new GameObject("NonsenseNotifications", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             DontDestroyOnLoad(canvasObject);
             _canvasRect = (RectTransform)canvasObject.transform;
             _canvasRect.sizeDelta = new Vector2(CanvasWidth, CanvasHeight);
             _canvasRect.localScale = Vector3.one * 0.00072f;
 
-            Canvas canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 160;
+            _canvas = canvasObject.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.WorldSpace;
+            _canvas.sortingOrder = 32000;
+            _scaler = canvasObject.GetComponent<CanvasScaler>();
+            _scaler.enabled = false;
+            SetScreenMode(!NonsenseMenuBehaviour.IsVrActive());
+        }
+
+        /// <summary>PC: a screen overlay. VR: a world canvas placed each frame.</summary>
+        private void SetScreenMode(bool screen)
+        {
+            if (_canvas == null) return;
+            _screenMode = screen;
+            if (screen)
+            {
+                _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                _canvas.worldCamera = null;
+                _scaler.enabled = true;
+                _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+                _scaler.scaleFactor = ScreenScale;
+                _canvasRect.localScale = Vector3.one;
+                _handLayout = false;
+            }
+            else
+            {
+                _scaler.enabled = false;
+                _canvas.renderMode = RenderMode.WorldSpace;
+                _canvasRect.sizeDelta = new Vector2(VrCanvasWidth, VrCanvasHeight);
+                _vrLayout = true;
+            }
+            _lastPlace = -1;
+        }
+
+        private static float ScreenScale
+        {
+            get { return Mathf.Clamp(Screen.height / 1080f, 0.6f, 3f) * 1.3f; }
+        }
+
+        /// <summary>UI material that draws over walls (for the VR cards).</summary>
+        private static Material OnTopUi
+        {
+            get
+            {
+                if (_onTopUi != null) return _onTopUi;
+                Shader shader = Shader.Find("UI/Default");
+                if (shader == null) return null;
+                _onTopUi = new Material(shader) { name = "NonsenseNotifyOnTop", renderQueue = 4020 };
+                if (_onTopUi.HasProperty("unity_GUIZTestMode")) _onTopUi.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+                return _onTopUi;
+            }
+        }
+
+        private static void DrawOnTop(GameObject card)
+        {
+            Material ui = OnTopUi;
+            foreach (Graphic g in card.GetComponentsInChildren<Graphic>(true))
+            {
+                var tmp = g as TMP_Text;
+                if (tmp != null)
+                {
+                    Material m = tmp.fontMaterial;   // its own copy
+                    if (m != null && m.HasProperty("unity_GUIZTestMode")) m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+                    if (m != null) m.renderQueue = 4021;
+                }
+                else if (ui != null) g.material = ui;
+            }
         }
 
         internal static void Notify(string title, string message)
         {
+            if (string.IsNullOrEmpty(title) && string.IsNullOrEmpty(message)) return;
             // On a hand in VR: always the 3D cards, whatever the menu style.
             if (_instance != null && OnHand) { _instance.Show(title, message); return; }
             // Wave style: [TAG] TEXT pixel lines.
-            if (CascadeMenu.Menu.Skins.WaveNotify.Show(title, message)) return;
+            if (NonsenseMenu.Menu.Skins.WaveNotify.Show(title, message)) return;
             // Settings → Dear ImGui → ImGui Notifications.
-            if (CascadeMenu.ImGuiMenu.ImGuiBridge.Notify(title, message)) return;
+            if (NonsenseMenu.ImGuiMenu.ImGuiBridge.Notify(title, message)) return;
             if (_instance != null) _instance.Show(title, message);
         }
 
         /// <summary>VR with "On hand" set: cards stack above that hand.</summary>
         private static bool OnHand
         {
-            get { return NotifyStyle.Hand != 0 && CascadeMenuBehaviour.IsVrActive() && GorillaTagger.Instance != null; }
+            get { return NotifyStyle.Hand != 0 && NonsenseMenuBehaviour.IsVrActive() && GorillaTagger.Instance != null; }
         }
 
         private bool _handLayout;
@@ -76,16 +146,30 @@ namespace CascadeMenu.UI
         private void LateUpdate()
         {
             if (_canvasRect == null) return;
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            bool vrNow = NonsenseMenuBehaviour.IsVrActive();
+            if (vrNow == _screenMode) SetScreenMode(!vrNow);
+            if (_screenMode)
+            {
+                float sf = ScreenScale;
+                if (!Mathf.Approximately(_scaler.scaleFactor, sf)) _scaler.scaleFactor = sf;
+                if (NotifyStyle.Place != _lastPlace)
+                {
+                    _lastPlace = NotifyStyle.Place;
+                    RefreshPositions();
+                }
+                if (NonsenseTheme.Active != null) _theme = NonsenseTheme.Active;
+                return;
+            }
+
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
-            Canvas canvas = _canvasRect.GetComponent<Canvas>();
-            if (canvas != null) canvas.worldCamera = camera;
+            if (_canvas != null) _canvas.worldCamera = camera;
 
             if (OnHand && PlaceOnHand(camera)) return;
             if (_handLayout)
             {
                 _handLayout = false;
-                _vrLayout = !CascadeMenuBehaviour.IsVrActive(); // force the size below to reapply
+                _vrLayout = !NonsenseMenuBehaviour.IsVrActive(); // force the size below to reapply
                 _lastPlace = -1;
             }
 
@@ -93,7 +177,7 @@ namespace CascadeMenu.UI
             _canvasRect.position = camera.transform.position + camera.transform.forward * 0.8f;
             _canvasRect.rotation = Quaternion.LookRotation(camera.transform.forward, camera.transform.up);
 
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             if (vr != _vrLayout)
             {
                 _vrLayout = vr;
@@ -110,7 +194,7 @@ namespace CascadeMenu.UI
                 _lastPlace = NotifyStyle.Place;
                 RefreshPositions();
             }
-            if (CascadeTheme.Active != null) _theme = CascadeTheme.Active;
+            if (NonsenseTheme.Active != null) _theme = NonsenseTheme.Active;
         }
 
         private void Show(string title, string message)
@@ -135,77 +219,78 @@ namespace CascadeMenu.UI
             Color dim = new Color(text.r, text.g, text.b, 0.72f);
             int radius = compact ? Mathf.RoundToInt(height * 0.5f) : 10;
 
-            RectTransform card = CascadeUI.Rect("Notification", _canvasRect);
+            RectTransform card = NonsenseUI.Rect("Notification", _canvasRect);
             card.sizeDelta = new Vector2(width, height);
             CanvasGroup group = card.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
 
-            Image background = CascadeUI.Panel(card, bg, radius);
+            Image background = NonsenseUI.Panel(card, bg, radius);
             background.raycastTarget = false;
             if (look != NotifyStyle.Minimal)
             {
-                RectTransform border = CascadeUI.Rect("Border", card);
-                CascadeUI.Stretch(border);
+                RectTransform border = NonsenseUI.Rect("Border", card);
+                NonsenseUI.Stretch(border);
                 Color borderColor = look == NotifyStyle.Glass ? new Color(1f, 1f, 1f, 0.25f) : new Color(accent.r, accent.g, accent.b, 0.35f);
-                CascadeUI.Outline(border, borderColor, radius).raycastTarget = false;
+                NonsenseUI.Outline(border, borderColor, radius).raycastTarget = false;
             }
             else
             {
-                RectTransform bar = CascadeUI.Rect("AccentBar", card);
+                RectTransform bar = NonsenseUI.Rect("AccentBar", card);
                 bar.anchorMin = new Vector2(0f, 0f);
                 bar.anchorMax = new Vector2(0f, 1f);
                 bar.pivot = new Vector2(0f, 0.5f);
                 bar.offsetMin = new Vector2(0f, 4f);
                 bar.offsetMax = new Vector2(4f, -4f);
-                CascadeUI.Panel(bar, accent, 2).raycastTarget = false;
+                NonsenseUI.Panel(bar, accent, 2).raycastTarget = false;
             }
 
             float textLeft = 14f * scale;
             if (NotifyStyle.Icon && look != NotifyStyle.Minimal)
             {
                 float size = (compact ? 16f : 26f) * scale;
-                RectTransform iconRect = CascadeUI.Rect("Icon", card);
+                RectTransform iconRect = NonsenseUI.Rect("Icon", card);
                 iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
                 iconRect.pivot = new Vector2(0f, 0.5f);
                 iconRect.anchoredPosition = new Vector2(12f * scale, 0f);
                 iconRect.sizeDelta = new Vector2(size, size);
-                CascadeUI.Image(iconRect, CascadeSprites.Circle(), accent, Image.Type.Simple);
+                NonsenseUI.Image(iconRect, NonsenseSprites.Circle(), accent, Image.Type.Simple);
                 if (!compact)
                 {
-                    RectTransform glyph = CascadeUI.Center("Glyph", iconRect, 0f, 0f, 13f * scale, 13f * scale);
-                    CascadeUI.Image(glyph, CascadeIcons.Get(CascadeIcon.Check), Color.white, Image.Type.Simple);
+                    RectTransform glyph = NonsenseUI.Center("Glyph", iconRect, 0f, 0f, 13f * scale, 13f * scale);
+                    NonsenseUI.Image(glyph, NonsenseIcons.Get(NonsenseIcon.Check), Color.white, Image.Type.Simple);
                 }
                 textLeft = 12f * scale + size + 10f * scale;
             }
 
             if (compact)
             {
-                RectTransform lineRect = CascadeUI.Rect("Line", card);
-                CascadeUI.Stretch(lineRect, textLeft, 14f * scale, 0f, 0f);
-                string line = "<b>" + title + "</b>" + (string.IsNullOrEmpty(message) ? string.Empty : "  <alpha=#B8>" + CascadeUI.Truncate(message.Replace('\n', ' '), 60));
-                CascadeUI.Text(lineRect, line, 11.5f * scale, text, TextAlignmentOptions.Left);
+                RectTransform lineRect = NonsenseUI.Rect("Line", card);
+                NonsenseUI.Stretch(lineRect, textLeft, 14f * scale, 0f, 0f);
+                string line = "<b>" + title + "</b>" + (string.IsNullOrEmpty(message) ? string.Empty : "  <alpha=#B8>" + NonsenseUI.Truncate(message.Replace('\n', ' '), 60));
+                NonsenseUI.Text(lineRect, line, 11.5f * scale, text, TextAlignmentOptions.Left);
             }
             else
             {
                 RectTransform titleRect = LineRect("Title", card, textLeft, 16f, 8f * scale, 21f * scale);
-                CascadeUI.Text(titleRect, title, 12f * scale, text, TextAlignmentOptions.Left, true);
+                NonsenseUI.Text(titleRect, title, 12f * scale, text, TextAlignmentOptions.Left, true);
                 RectTransform messageRect = LineRect("Message", card, textLeft, 16f, 28f * scale, 20f * scale);
-                CascadeUI.Text(messageRect, CascadeUI.Truncate(message, 60), 10.5f * scale, dim, TextAlignmentOptions.Left);
+                NonsenseUI.Text(messageRect, NonsenseUI.Truncate(message, 60), 10.5f * scale, dim, TextAlignmentOptions.Left);
             }
 
             RectTransform timer = null;
             if (NotifyStyle.Timer)
             {
-                timer = CascadeUI.Rect("Timer", card);
+                timer = NonsenseUI.Rect("Timer", card);
                 timer.anchorMin = new Vector2(0f, 0f);
                 timer.anchorMax = new Vector2(1f, 0f);
                 timer.pivot = new Vector2(0f, 0f);
                 float inset = compact ? height * 0.5f : 10f;
                 timer.offsetMin = new Vector2(inset, 2f);
                 timer.offsetMax = new Vector2(-inset, 4f);
-                CascadeUI.Panel(timer, new Color(accent.r, accent.g, accent.b, 0.9f), 1).raycastTarget = false;
+                NonsenseUI.Panel(timer, new Color(accent.r, accent.g, accent.b, 0.9f), 1).raycastTarget = false;
             }
 
+            DrawOnTop(card.gameObject);
             StandaloneNotificationCard view = card.gameObject.AddComponent<StandaloneNotificationCard>();
             view.Initialize(this, group, timer, NotifyStyle.Duration, NotifyStyle.Animation, NotifyStyle.SlideFrom);
             _cards.Add(view);
@@ -214,7 +299,7 @@ namespace CascadeMenu.UI
 
         private static RectTransform LineRect(string name, Transform parent, float left, float right, float top, float height)
         {
-            RectTransform rect = CascadeUI.Rect(name, parent);
+            RectTransform rect = NonsenseUI.Rect(name, parent);
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
@@ -263,7 +348,7 @@ namespace CascadeMenu.UI
                 _lastPlace = -2;
                 RefreshPositions();
             }
-            if (CascadeTheme.Active != null) _theme = CascadeTheme.Active;
+            if (NonsenseTheme.Active != null) _theme = NonsenseTheme.Active;
             return true;
         }
 

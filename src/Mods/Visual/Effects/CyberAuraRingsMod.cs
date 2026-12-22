@@ -1,16 +1,16 @@
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     // -------------------------------------------------------------------------
     // Cyber Aura Rings (Visual)
@@ -87,7 +87,7 @@ namespace CascadeMenu.Mods.Visual
             {
                 _material = new Material(sh) { color = Color.white, renderQueue = 4200 };
             }
-            Plugin.Log?.LogInfo("Cascade Cyber Aura Rings active.");
+            Plugin.Log?.LogInfo("Nonsense Cyber Aura Rings active.");
         }
 
         public override void OnDisable()
@@ -169,7 +169,7 @@ namespace CascadeMenu.Mods.Visual
             switch (_colorMode)
             {
                 case 1:
-                    c = CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.35f, 0.85f, 1f, 1f);
+                    c = NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.35f, 0.85f, 1f, 1f);
                     break;
                 case 2:
                     c = Color.HSVToRGB(Mathf.Repeat(time * 0.25f + seed * 0.12f, 1f), 0.85f, 1f);
@@ -210,7 +210,7 @@ namespace CascadeMenu.Mods.Visual
             while (_slots.Count <= index)
             {
                 var slot = new AuraSlot();
-                slot.Root = new GameObject("CascadeAura_" + _slots.Count);
+                slot.Root = new GameObject("NonsenseAura_" + _slots.Count);
                 if (Plugin.Root != null) slot.Root.transform.SetParent(Plugin.Root.transform, false);
                 slot.BaseRing = MakeLoop(slot.Root.transform, "BaseRing");
                 slot.OrbitRing = MakeLoop(slot.Root.transform, "OrbitRing");

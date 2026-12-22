@@ -2,9 +2,9 @@ using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Press A / Primary button (VR) or Space (PC) in mid-air for an instant
@@ -50,9 +50,9 @@ namespace CascadeMenu.Mods.Movement
             {
                 pressed = ControllerInputPoller.instance.rightControllerPrimaryButton;
             }
-            else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
+            else if (NonsenseMenu.Mods.Core.ModKit.Keys != null)
             {
-                pressed = CascadeMenu.Mods.Core.ModKit.Keys.spaceKey.isPressed;
+                pressed = NonsenseMenu.Mods.Core.ModKit.Keys.spaceKey.isPressed;
             }
 
             bool justPressed = pressed && !_wasPressed;
@@ -154,8 +154,8 @@ namespace CascadeMenu.Mods.Movement
             {
                 if (XRSettings.isDeviceActive && ControllerInputPoller.instance != null)
                     active = ControllerInputPoller.instance.leftControllerGripFloat > 0.6f;
-                else if (CascadeMenu.Mods.Core.ModKit.Keys != null)
-                    active = CascadeMenu.Mods.Core.ModKit.Keys.leftAltKey.isPressed;
+                else if (NonsenseMenu.Mods.Core.ModKit.Keys != null)
+                    active = NonsenseMenu.Mods.Core.ModKit.Keys.leftAltKey.isPressed;
             }
 
             if (!active)

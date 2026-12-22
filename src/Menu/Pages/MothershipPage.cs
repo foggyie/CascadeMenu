@@ -1,7 +1,7 @@
-using CascadeMenu.Mods.Player;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Mothership tab: the game's own backend (AA.Mothership.dll). It shows who
@@ -14,11 +14,11 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class MothershipPage
     {
-        internal static CascadePage Build()
+        internal static NonsensePage Build()
         {
-            var page = new CascadePage("Mothership",
+            var page = new NonsensePage("Mothership",
                 "Gorilla Tag's own account service: identity, inventory and user data",
-                CascadeIcon.Cube);
+                NonsenseIcon.Cube);
 
             page.Section("Connection", "AA.Mothership is the backend the game uses for accounts, inventory and progression")
                 .InTab("Overview")
@@ -137,7 +137,7 @@ namespace CascadeMenu.Menu
 
             page.Section("Share Mothership ID", "Your player's own mothershipId property")
                 .InTab("Network")
-                .Toggle("Publish to room", "Sets mothershipId on your Photon player; every client can read it",
+                .Toggle("Publish to room", NonsenseMenu.Mods.BanWarning.Short + " Sets mothershipId on your Photon player",
                     () => SpoofState.ShareIdToRoom, MothershipActions.SetShareId)
                 .Button("Publish now", "Re-send after joining a room", "Publish",
                     MothershipActions.RepublishShareId, false)

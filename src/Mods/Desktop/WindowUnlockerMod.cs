@@ -2,9 +2,9 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
-namespace CascadeMenu.Mods.Desktop
+namespace NonsenseMenu.Mods.Desktop
 {
     /// <summary>
     /// Window unlocker: takes the PC game window out of fullscreen and makes it
@@ -221,7 +221,7 @@ namespace CascadeMenu.Mods.Desktop
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade Window Unlocker restore failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense Window Unlocker restore failed: " + exception.Message);
             }
         }
 
@@ -289,7 +289,7 @@ namespace CascadeMenu.Mods.Desktop
             catch (Exception exception)
             {
                 _status = "failed: " + exception.Message;
-                Plugin.Log?.LogWarning("Cascade Window Unlocker failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense Window Unlocker failed: " + exception.Message);
                 ModKit.Notify("Window Unlocker", "Couldn't change the window: " + exception.Message);
             }
         }
@@ -327,7 +327,7 @@ namespace CascadeMenu.Mods.Desktop
             int h = Mathf.Clamp(_wantH > 0 ? _wantH : 900, 360, Mathf.Max(360, screenH));
             SetWindowPos(hwnd, IntPtr.Zero, Mathf.Max(0, (screenW - w) / 2), Mathf.Max(0, (screenH - h) / 2), w, h,
                 SWP_NOZORDER | SWP_FRAMECHANGED);
-            Plugin.Log?.LogInfo("Cascade Window Unlocker: Unity stayed fullscreen, forced a normal window " + w + " x " + h + ".");
+            Plugin.Log?.LogInfo("Nonsense Window Unlocker: Unity stayed fullscreen, forced a normal window " + w + " x " + h + ".");
         }
 
         private void Report()
@@ -337,7 +337,7 @@ namespace CascadeMenu.Mods.Desktop
             string text = ok ? ModeNames[_mode] + "  " + Screen.width + " x " + Screen.height
                              : "The game stayed fullscreen. Try Apply again, or press Alt+Enter.";
             ModKit.Notify("Window Unlocker", text);
-            Plugin.Log?.LogInfo("Cascade Window Unlocker: " + _status + " (" + Screen.fullScreenMode + " " + Screen.width + "x" + Screen.height + ").");
+            Plugin.Log?.LogInfo("Nonsense Window Unlocker: " + _status + " (" + Screen.fullScreenMode + " " + Screen.width + "x" + Screen.height + ").");
         }
 
         private void WindowSize(int screenW, int screenH, out int w, out int h)
@@ -421,7 +421,7 @@ namespace CascadeMenu.Mods.Desktop
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade Window Unlocker: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense Window Unlocker: " + exception.Message);
             }
         }
 

@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// CS:GO ESP: the old-school flat box around every other player (a thin
@@ -65,7 +65,7 @@ namespace CascadeMenu.Mods.Visual
         {
             if (_root == null)
             {
-                _root = new GameObject("CascadeCsgoEsp");
+                _root = new GameObject("NonsenseCsgoEsp");
                 Object.DontDestroyOnLoad(_root);
             }
         }
@@ -281,7 +281,7 @@ namespace CascadeMenu.Mods.Visual
                 var go = new GameObject(name);
                 go.transform.SetParent(parent.transform, false);
                 TextMeshPro text = go.AddComponent<TextMeshPro>();
-                if (CascadeFonts.Visual != null) text.font = CascadeFonts.Visual;
+                if (NonsenseFonts.Visual != null) text.font = NonsenseFonts.Visual;
                 text.fontSize = 18f;
                 text.alignment = align;
                 text.textWrappingMode = TextWrappingModes.NoWrap;

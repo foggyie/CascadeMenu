@@ -4,16 +4,16 @@ using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Util
+namespace NonsenseMenu.Mods.Util
 {
     /// <summary>
     /// Helpers for locating and editing BepInEx's own config file
@@ -120,13 +120,13 @@ namespace CascadeMenu.Mods.Util
                 };
 
                 Process.Start(info);
-                Plugin.Log?.LogInfo("Cascade restarting Gorilla Tag" + (withConsole ? " with the console enabled" : "") + ".");
+                Plugin.Log?.LogInfo("Nonsense restarting Gorilla Tag" + (withConsole ? " with the console enabled" : "") + ".");
                 Application.Quit();
                 return true;
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade restart failed: " + exception);
+                Plugin.Log?.LogError("Nonsense restart failed: " + exception);
                 return false;
             }
         }

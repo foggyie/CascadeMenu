@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// Fly Brain Plays, the body side:
@@ -255,7 +255,7 @@ namespace CascadeMenu.Mods.Experimental
             arm.Saved = map.overrideTarget;
             if (arm.Target == null)
             {
-                var go = new GameObject("CascadeFly_" + (arm.Left ? "LeftHand" : "RightHand"));
+                var go = new GameObject("NonsenseFly_" + (arm.Left ? "LeftHand" : "RightHand"));
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 arm.Target = go.transform;
             }
@@ -509,11 +509,11 @@ namespace CascadeMenu.Mods.Experimental
                 // Same as the gun beam: shaders that take the line's own colour.
                 Shader shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Hidden/Internal-Colored") ??
                                 Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-                _lineMaterial = new Material(shader) { name = "Cascade Fly Sight" };
+                _lineMaterial = new Material(shader) { name = "Nonsense Fly Sight" };
             }
-            while (_sightRays.Count < Sectors) _sightRays.Add(NewLine("CascadeFly_Ray" + _sightRays.Count, 0.012f));
-            if (_targetLine == null) _targetLine = NewLine("CascadeFly_Target", 0.02f);
-            if (_headingLine == null) _headingLine = NewLine("CascadeFly_Heading", 0.03f);
+            while (_sightRays.Count < Sectors) _sightRays.Add(NewLine("NonsenseFly_Ray" + _sightRays.Count, 0.012f));
+            if (_targetLine == null) _targetLine = NewLine("NonsenseFly_Target", 0.02f);
+            if (_headingLine == null) _headingLine = NewLine("NonsenseFly_Heading", 0.03f);
 
             Transform headT = GorillaHead;
             Vector3 eye = (headT != null ? headT.position : player.transform.position) - Vector3.up * 0.15f;

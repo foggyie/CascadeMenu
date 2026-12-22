@@ -18,11 +18,11 @@ libs/
 backup/
 
 # Unity shader project: generated/cache folders
-shaders/CascadePost/Library/
-shaders/CascadePost/Temp/
-shaders/CascadePost/Logs/
-shaders/CascadePost/UserSettings/
-shaders/CascadePost/obj/
+shaders/NonsensePost/Library/
+shaders/NonsensePost/Temp/
+shaders/NonsensePost/Logs/
+shaders/NonsensePost/UserSettings/
+shaders/NonsensePost/obj/
 
 # Fly brain data (downloaded, ~130 MB)
 tools/flybrain/data/

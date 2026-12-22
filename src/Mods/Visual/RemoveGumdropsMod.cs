@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Removes the gumdrops of the 2026 holiday forest (Winter1 and the rest of

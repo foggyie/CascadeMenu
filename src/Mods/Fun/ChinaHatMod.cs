@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// China Hat: a cone hat floating above the head, with its colour,
@@ -213,7 +213,7 @@ namespace CascadeMenu.Mods.Fun
                 triangles.Add(baseIndex + 1);
             }
 
-            _mesh = new Mesh { name = "Cascade China Hat", hideFlags = HideFlags.HideAndDontSave };
+            _mesh = new Mesh { name = "Nonsense China Hat", hideFlags = HideFlags.HideAndDontSave };
             _mesh.SetVertices(vertices);
             _mesh.SetColors(colors);
             _mesh.SetTriangles(triangles, 0);
@@ -243,7 +243,7 @@ namespace CascadeMenu.Mods.Fun
 
         private Hat Create()
         {
-            var root = new GameObject("CascadeChinaHat");
+            var root = new GameObject("NonsenseChinaHat");
             if (Plugin.Root != null) root.transform.SetParent(Plugin.Root.transform, false);
             root.AddComponent<MeshFilter>().sharedMesh = _mesh;
             var renderer = root.AddComponent<MeshRenderer>();

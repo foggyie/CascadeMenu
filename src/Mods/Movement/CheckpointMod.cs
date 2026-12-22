@@ -1,10 +1,10 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Checkpoint: one button, two actions.
@@ -74,7 +74,7 @@ namespace CascadeMenu.Mods.Movement
             }
 
             // Keyboard.
-            Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
+            Keyboard kb = NonsenseMenu.Mods.Core.ModKit.Keys;
             if (kb != null && kb.f8Key.wasPressedThisFrame && !DesktopControls.InputBlocked)
             {
                 if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) Save();
@@ -126,7 +126,7 @@ namespace CascadeMenu.Mods.Movement
 
             if (_marker == null)
             {
-                _marker = new GameObject("CascadeCheckpoint");
+                _marker = new GameObject("NonsenseCheckpoint");
                 if (Plugin.Root != null) _marker.transform.SetParent(Plugin.Root.transform, false);
                 _ring = ModKit.Line("Ring", _marker.transform, 30, 0.03f, true);
                 _ring.positionCount = RingPoints;

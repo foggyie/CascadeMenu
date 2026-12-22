@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
     /// Frosted glass like a Windows window: a blurred copy of the game behind
@@ -61,8 +61,8 @@ namespace CascadeMenu.ImGuiMenu
 
             int w = Mathf.Max(16, UnityEngine.Screen.width / 2);
             int h = Mathf.Max(16, UnityEngine.Screen.height / 2);
-            Ensure(ref _grab, w, h, "Cascade Glass Grab");
-            if (_commands == null) _commands = new CommandBuffer { name = "Cascade Glass" };
+            Ensure(ref _grab, w, h, "Nonsense Glass Grab");
+            if (_commands == null) _commands = new CommandBuffer { name = "Nonsense Glass" };
             _commands.Clear();
             _commands.Blit(BuiltinRenderTextureType.CameraTarget, _grab);
             _result = BlurInto(_commands, _grab, w, h, Levels(_strength));
@@ -100,7 +100,7 @@ namespace CascadeMenu.ImGuiMenu
         {
             while (Chain.Count <= index) Chain.Add(null);
             RenderTexture rt = Chain[index];
-            Ensure(ref rt, w, h, "Cascade Glass Blur " + index);
+            Ensure(ref rt, w, h, "Nonsense Glass Blur " + index);
             Chain[index] = rt;
             return rt;
         }
@@ -156,14 +156,14 @@ namespace CascadeMenu.ImGuiMenu
             float fit = Mathf.Min(1f, 1024f / Mathf.Max(image.width, image.height));
             int w = Mathf.Max(16, Mathf.RoundToInt(image.width * fit));
             int h = Mathf.Max(16, Mathf.RoundToInt(image.height * fit));
-            Ensure(ref _imageBase, w, h, "Cascade Image Frost");
+            Ensure(ref _imageBase, w, h, "Nonsense Image Frost");
             Graphics.Blit(image, _imageBase);
             RenderTexture current = _imageBase;
             for (int i = 0; i < levels; i++)
             {
                 while (ImageChain.Count <= i) ImageChain.Add(null);
                 RenderTexture next = ImageChain[i];
-                Ensure(ref next, Mathf.Max(8, w >> (i + 1)), Mathf.Max(8, h >> (i + 1)), "Cascade Image Frost " + i);
+                Ensure(ref next, Mathf.Max(8, w >> (i + 1)), Mathf.Max(8, h >> (i + 1)), "Nonsense Image Frost " + i);
                 ImageChain[i] = next;
                 Graphics.Blit(current, next);
                 current = next;

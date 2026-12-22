@@ -7,7 +7,7 @@ using System.Text;
 using BepInEx.Configuration;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Every value the World FX page edits. Public fields only: the store

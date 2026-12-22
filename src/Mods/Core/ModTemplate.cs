@@ -1,19 +1,19 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     // =========================================================================
-    // CASCADE MENU — MOD AUTHORING TEMPLATE (FORK & EXTENSION GUIDE)
+    // NONSENSE MENU — MOD AUTHORING TEMPLATE (FORK & EXTENSION GUIDE)
     // =========================================================================
     //
     // How the Mod System Works:
@@ -98,7 +98,7 @@ namespace CascadeMenu.Mods.Core
             // Choose from: WindowCard, Capsule, GaugeWindow, KeyCap, TerminalWindow
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.35f, 0.90f, 1f, 1f);
-            BadgeIcon = CascadeIcon.Bolt;
+            BadgeIcon = NonsenseIcon.Bolt;
             CardWidth = 310f;
             CardHeight = 104f;
             RefreshInterval = 0.2f;

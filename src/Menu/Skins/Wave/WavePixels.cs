@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// The Wave menu's picture: a texture drawn by hand with a chunky 5×7 pixel
@@ -27,7 +27,7 @@ namespace CascadeMenu.Menu.Skins
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
                 hideFlags = HideFlags.HideAndDontSave,
-                name = "Cascade Wave"
+                name = "Nonsense Wave"
             };
         }
 
@@ -190,6 +190,8 @@ namespace CascadeMenu.Menu.Skins
         internal int Text(string text, int x, int y, int scale, Color32 from, Color32 to)
         {
             if (string.IsNullOrEmpty(text)) return 0;
+            if (NonsenseMenu.Menu.MenuBrand.Custom)
+                text = NonsenseMenu.Menu.MenuBrand.Rename(text).Replace("NONSENSE", NonsenseMenu.Menu.MenuBrand.Name.ToUpperInvariant());
             int width = TextWidth(text, scale);
             int shadow = Mathf.Max(1, scale / 2 + 1);
             var dark = new Color32(0, 0, 0, (byte)Mathf.Min(220, from.a));

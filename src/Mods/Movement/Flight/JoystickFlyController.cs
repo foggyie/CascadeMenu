@@ -3,19 +3,19 @@ using GorillaLocomotion;
 using GorillaTag.Gravity;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Menu;
-using CascadeMenu.Patches;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Game;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Patches;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Game;
 
-namespace CascadeMenu.Mods.Flight
+namespace NonsenseMenu.Mods.Flight
 {
     /// <summary>
     /// Runs the real gameplay features:
@@ -52,7 +52,7 @@ namespace CascadeMenu.Mods.Flight
         {
             if (_instance == null || _instance._config == null)
             {
-                Plugin.Log?.LogInfo("Cascade fly: controller is not ready yet.");
+                Plugin.Log?.LogInfo("Nonsense fly: controller is not ready yet.");
                 return false;
             }
 
@@ -82,7 +82,7 @@ namespace CascadeMenu.Mods.Flight
             HandleDirectionHotkeys();
             HandleHandLinkSetting();
 
-            if (!_config.JoystickFly.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
+            if (!_config.JoystickFly.Value || NonsenseMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 // Always restore gravity/physics when the switch is off, even
                 // if a previous state left a gravity multiplier at zero.
@@ -103,7 +103,7 @@ namespace CascadeMenu.Mods.Flight
 
         private void FixedUpdate()
         {
-            if (_config == null || !_config.JoystickFly.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
+            if (_config == null || !_config.JoystickFly.Value || NonsenseMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 StopFlying();
                 return;
@@ -117,7 +117,7 @@ namespace CascadeMenu.Mods.Flight
         /// </summary>
         private void HandleDirectionHotkeys()
         {
-            Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
+            Keyboard keyboard = NonsenseMenu.Mods.Core.ModKit.Keys;
             if (keyboard == null) return;
 
             if (keyboard.f5Key.wasPressedThisFrame)
@@ -147,16 +147,16 @@ namespace CascadeMenu.Mods.Flight
             {
                 _config.FlyDirection.Value = _config.FlyDirection.Value == 1 ? 0 : 1;
                 string message = _config.FlyDirection.Value == 1 ? "right controller direction" : "head/camera direction";
-                Plugin.Log?.LogInfo("Cascade fly direction: " + message);
-                CascadeMenuBehaviour.Instance?.ShowToast("Fly direction", message);
+                Plugin.Log?.LogInfo("Nonsense fly direction: " + message);
+                NonsenseMenuBehaviour.Instance?.ShowToast("Fly direction", message);
             }
         }
 
         private void AnnounceAxis(string axis, bool inverted)
         {
             string message = inverted ? "reversed" : "normal";
-            Plugin.Log?.LogInfo("Cascade fly " + axis + ": " + message);
-            CascadeMenuBehaviour.Instance?.ShowToast("Fly " + axis, message);
+            Plugin.Log?.LogInfo("Nonsense fly " + axis + ": " + message);
+            NonsenseMenuBehaviour.Instance?.ShowToast("Fly " + axis, message);
         }
 
         private void HandleHandLinkSetting()
@@ -165,7 +165,7 @@ namespace CascadeMenu.Mods.Flight
             if (HandLinkBlockPatch.Enabled != enabled)
             {
                 HandLinkBlockPatch.Enabled = enabled;
-                Plugin.Log?.LogInfo("Cascade hand-link block " + (enabled ? "enabled." : "disabled."));
+                Plugin.Log?.LogInfo("Nonsense hand-link block " + (enabled ? "enabled." : "disabled."));
             }
         }
 
@@ -188,7 +188,7 @@ namespace CascadeMenu.Mods.Flight
             {
                 if (!_missingPlayerLogged)
                 {
-                    Plugin.Log?.LogInfo("Cascade fly is waiting for the local GTPlayer.");
+                    Plugin.Log?.LogInfo("Nonsense fly is waiting for the local GTPlayer.");
                     _missingPlayerLogged = true;
                 }
 
@@ -222,7 +222,7 @@ namespace CascadeMenu.Mods.Flight
         {
             // Hover in place while the menu is open so the sticks are free for
             // the UI (scrolling, selection).
-            if (CascadeMenuBehaviour.IsMenuOpen)
+            if (NonsenseMenuBehaviour.IsMenuOpen)
             {
                 return Vector3.zero;
             }
@@ -314,7 +314,7 @@ namespace CascadeMenu.Mods.Flight
 
             _lastStickLogTime = Time.unscaledTime;
             Plugin.Log?.LogInfo(string.Format(
-                "Cascade fly stick L=({0:0.00},{1:0.00}) R=({2:0.00},{3:0.00}) -> vel=({4:0.00},{5:0.00},{6:0.00})",
+                "Nonsense fly stick L=({0:0.00},{1:0.00}) R=({2:0.00},{3:0.00}) -> vel=({4:0.00},{5:0.00},{6:0.00})",
                 left.x, left.y, right.x, right.y, velocity.x, velocity.y, velocity.z));
         }
 
@@ -329,7 +329,7 @@ namespace CascadeMenu.Mods.Flight
         {
             if (player == null || player.playerRigidBody == null)
             {
-                Plugin.Log?.LogWarning("Cascade fly: GTPlayer is not ready.");
+                Plugin.Log?.LogWarning("Nonsense fly: GTPlayer is not ready.");
                 IsFlying = false;
                 return;
             }
@@ -351,11 +351,11 @@ namespace CascadeMenu.Mods.Flight
             _currentFlightVelocity = Vector3.zero;
             player.SetPlayerVelocity(Vector3.zero);
             Buzz();
-            Plugin.Log?.LogInfo("Cascade joystick fly started.");
+            Plugin.Log?.LogInfo("Nonsense joystick fly started.");
             if (_config != null)
             {
                 Plugin.Log?.LogInfo(
-                    "Cascade fly mapping: direction=" + _config.FlyDirection.Value +
+                    "Nonsense fly mapping: direction=" + _config.FlyDirection.Value +
                     " acceleration=" + _config.FlyAcceleration.Value +
                     " deadzone=" + _config.FlyDeadzone.Value +
                     " invertV=" + _config.FlyInvertVertical.Value +
@@ -374,7 +374,7 @@ namespace CascadeMenu.Mods.Flight
             if (wasFlying)
             {
                 Buzz();
-                Plugin.Log?.LogInfo("Cascade joystick fly stopped.");
+                Plugin.Log?.LogInfo("Nonsense joystick fly stopped.");
             }
 
             // Restore gravity even if the flying flag was already cleared by a
@@ -420,7 +420,7 @@ namespace CascadeMenu.Mods.Flight
 
             if (_gravityControllers.Count == 0)
             {
-                Plugin.Log?.LogWarning("Cascade fly: no MonkeGravityController found; using force-skip patch only.");
+                Plugin.Log?.LogWarning("Nonsense fly: no MonkeGravityController found; using force-skip patch only.");
             }
         }
 

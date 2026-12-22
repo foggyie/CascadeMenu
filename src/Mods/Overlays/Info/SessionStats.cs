@@ -1,19 +1,19 @@
 using System;
 using System.Text;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Camera-parented session card in the top-left of the view. It shows the
@@ -94,20 +94,20 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             _startedAt = Time.unscaledTime;
             _nextStats = 0f;
             _lastLines = -1;
             CreateHud();
             ProfilerStats.Register("sessionstats", "Session Stats",
                 "FPS, room, players and uptime card");
-            Plugin.Log?.LogInfo("Cascade Session Stats active.");
+            Plugin.Log?.LogInfo("Nonsense Session Stats active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Session Stats stopped.");
+            Plugin.Log?.LogInfo("Nonsense Session Stats stopped.");
         }
 
         public override void LateUpdate()
@@ -118,7 +118,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -151,9 +151,9 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
-            GameObject root = new GameObject("CascadeSessionStats",
+            GameObject root = new GameObject("NonsenseSessionStats",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             Transform parent = _camera != null
                 ? _camera.transform
@@ -178,17 +178,17 @@ namespace CascadeMenu.Mods.Overlays
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            _panelRect = CascadeUI.Rect("Background", _canvasRect);
+            _panelRect = NonsenseUI.Rect("Background", _canvasRect);
             _panelRect.anchorMin = new Vector2(0f, 1f);
             _panelRect.anchorMax = new Vector2(0f, 1f);
             _panelRect.pivot = new Vector2(0f, 1f);
             _panelRect.anchoredPosition = Vector2.zero;
             _panelRect.sizeDelta = new Vector2(CanvasWidth, CanvasHeight);
-            _panel = CascadeUI.Panel(_panelRect, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
+            _panel = NonsenseUI.Panel(_panelRect, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
 
-            RectTransform labelRect = CascadeUI.Rect("Text", _panelRect);
-            CascadeUI.Stretch(labelRect, Padding, Padding, Padding, Padding);
-            _label = CascadeUI.Text(labelRect, string.Empty, 19f, Color.white,
+            RectTransform labelRect = NonsenseUI.Rect("Text", _panelRect);
+            NonsenseUI.Stretch(labelRect, Padding, Padding, Padding, Padding);
+            _label = NonsenseUI.Text(labelRect, string.Empty, 19f, Color.white,
                 TextAlignmentOptions.TopLeft, false, false);
 
             ApplyOpacity();

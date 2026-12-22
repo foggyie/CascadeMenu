@@ -1,8 +1,8 @@
 using System;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Master switch for the World tab: time and season, ambient light, fog,
@@ -87,7 +87,7 @@ namespace CascadeMenu.Mods.Visual.World
                 LastError = what + ": " + exception.GetType().Name + " " + exception.Message;
                 if (Time.unscaledTime < _nextErrorLog) return;
                 _nextErrorLog = Time.unscaledTime + 5f;
-                Debug.LogWarning("[Cascade World FX] " + what + " failed: " + exception);
+                Debug.LogWarning("[Nonsense World FX] " + what + " failed: " + exception);
             }
         }
 
@@ -252,11 +252,11 @@ namespace CascadeMenu.Mods.Visual.World
                     s.SeasonOverride = true; s.Season = 0;
                     s.Vignette = true; s.VignetteIntensity = 0.3f;
                     // The real shaders have the matching look (bloom, sharpening, depth fog).
-                    if (CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance != null &&
-                        CascadeMenu.Mods.Visual.Shaders.PostShaders.Shader != null)
+                    if (NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.Instance != null &&
+                        NonsenseMenu.Mods.Visual.Shaders.PostShaders.Shader != null)
                     {
-                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.SetOn(true);
-                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.ChoosePreset(1);
+                        NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.SetOn(true);
+                        NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.Instance.ChoosePreset(1);
                     }
                     break;
                 case 11: // Rainy Night (RTX): GTA-style wet night streets
@@ -268,16 +268,16 @@ namespace CascadeMenu.Mods.Visual.World
                     s.WindStrength = 1.5f; s.WindAngle = 40f; s.HideGameRain = true;
                     s.StepSplashes = true; s.SplashWhen = 0; s.SplashEveryone = true; s.SplashRipples = true;
                     s.Vignette = true; s.VignetteIntensity = 0.3f;
-                    if (CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance != null &&
-                        CascadeMenu.Mods.Visual.Shaders.PostShaders.Shader != null)
+                    if (NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.Instance != null &&
+                        NonsenseMenu.Mods.Visual.Shaders.PostShaders.Shader != null)
                     {
-                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.SetOn(true);
-                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.ChoosePreset(7);
-                        var look = CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.Look;
+                        NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.SetOn(true);
+                        NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.Instance.ChoosePreset(7);
+                        var look = NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.Instance.Look;
                         look.LightGlow = 0.6f; look.LightSmoke = 0.65f;
                         look.WetInRain = true; look.Puddles = 0.7f; look.Ripples = true;
                         look.SunRays = 0f; look.Clouds = 0.7f;
-                        CascadeMenu.Mods.Visual.Shaders.PostShadersMod.Instance.SaveNow();
+                        NonsenseMenu.Mods.Visual.Shaders.PostShadersMod.Instance.SaveNow();
                     }
                     break;
             }

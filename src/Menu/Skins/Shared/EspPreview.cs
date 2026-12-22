@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// ESP preview: a camera that films your real gorilla (or the nearest
@@ -125,7 +125,7 @@ namespace CascadeMenu.Menu.Skins
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 return menu != null ? menu.Config : null;
             }
         }
@@ -138,13 +138,13 @@ namespace CascadeMenu.Menu.Skins
         {
             _rt = new RenderTexture(RtW, RtH, 24, RenderTextureFormat.ARGB32)
             {
-                name = "Cascade ESP Preview",
+                name = "Nonsense ESP Preview",
                 hideFlags = HideFlags.HideAndDontSave,
                 antiAliasing = 2
             };
             _rt.Create();
 
-            var camObject = new GameObject("CascadeEspPreviewCamera");
+            var camObject = new GameObject("NonsenseEspPreviewCamera");
             DontDestroyOnLoad(camObject);
             _cam = camObject.AddComponent<Camera>();
             _cam.targetTexture = _rt;
@@ -186,7 +186,7 @@ namespace CascadeMenu.Menu.Skins
                 HideLayerFromOtherCameras();
             }
 
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             if (Detached && vr)
             {
                 EnsurePanel();
@@ -209,7 +209,7 @@ namespace CascadeMenu.Menu.Skins
             if (any) return;
             config.EspEnabled.Value = true;
             config.EspNames.Value = true;
-            CascadeMenu.Mods.Core.ModKit.Notify("ESP Preview", "Turned on Player Boxes and Names so the preview has something to show.");
+            NonsenseMenu.Mods.Core.ModKit.Notify("ESP Preview", "Turned on Player Boxes and Names so the preview has something to show.");
         }
 
         private VRRig PickRig()
@@ -257,7 +257,7 @@ namespace CascadeMenu.Menu.Skins
             }
             else
             {
-                Camera main = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera main = NonsenseMenuBehaviour.ResolveViewCamera();
                 mask = (main != null && main != _cam ? main.cullingMask : ~0) | RigLayers(rig) | (1 << Layer);
                 _cam.clearFlags = CameraClearFlags.Skybox;
             }
@@ -357,7 +357,7 @@ namespace CascadeMenu.Menu.Skins
         {
             for (int depth = 0; t != null && depth < 6; depth++, t = t.parent)
             {
-                if (t.name.StartsWith("CascadeEsp_", System.StringComparison.Ordinal)) return true;
+                if (t.name.StartsWith("NonsenseEsp_", System.StringComparison.Ordinal)) return true;
             }
             return false;
         }
@@ -368,7 +368,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void OnGUI()
         {
-            if (!_live || !Detached || CascadeMenuBehaviour.IsVrActive()) return;
+            if (!_live || !Detached || NonsenseMenuBehaviour.IsVrActive()) return;
 
             const float bar = 24f;
             _window.height = _window.width / Aspect + bar;
@@ -421,7 +421,7 @@ namespace CascadeMenu.Menu.Skins
         private void EnsurePanel()
         {
             if (_panel != null) return;
-            _quadMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Cascade ESP Preview Quad" };
+            _quadMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Nonsense ESP Preview Quad" };
             _quadMesh.vertices = new[]
             {
                 new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
@@ -432,7 +432,7 @@ namespace CascadeMenu.Menu.Skins
             _quadMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
             _quadMesh.RecalculateBounds();
 
-            _panel = new GameObject("CascadeEspPreviewPanel");
+            _panel = new GameObject("NonsenseEspPreviewPanel");
             if (Plugin.Root != null) _panel.transform.SetParent(Plugin.Root.transform, false);
             _panel.AddComponent<MeshFilter>().sharedMesh = _quadMesh;
             var renderer = _panel.AddComponent<MeshRenderer>();
@@ -447,7 +447,7 @@ namespace CascadeMenu.Menu.Skins
         private void PlacePanel()
         {
             if (_panel == null) return;
-            Camera eye = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera eye = NonsenseMenuBehaviour.ResolveViewCamera();
             if (eye == null) return;
             Vector3 forward = eye.transform.forward;
             forward.y = 0f;

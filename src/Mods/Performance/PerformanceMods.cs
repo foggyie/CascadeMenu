@@ -1,16 +1,16 @@
 using GorillaLocomotion;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Performance
+namespace NonsenseMenu.Mods.Performance
 {
     /// <summary>Disables real-time shadows.</summary>
     [PluginToggleable]
@@ -99,7 +99,7 @@ namespace CascadeMenu.Mods.Performance
 
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = Cap;
-            Plugin.Log?.LogInfo("Cascade " + Name + " active at " + Cap + " FPS.");
+            Plugin.Log?.LogInfo("Nonsense " + Name + " active at " + Cap + " FPS.");
         }
 
         public override void OnDisable()
@@ -172,13 +172,13 @@ namespace CascadeMenu.Mods.Performance
         public override void OnEnable()
         {
             Apply();
-            Plugin.Log?.LogInfo("Cascade Player Culling active.");
+            Plugin.Log?.LogInfo("Nonsense Player Culling active.");
         }
 
         public override void OnDisable()
         {
             SetVisible(true);
-            Plugin.Log?.LogInfo("Cascade Player Culling stopped.");
+            Plugin.Log?.LogInfo("Nonsense Player Culling stopped.");
         }
 
         public override void Update()

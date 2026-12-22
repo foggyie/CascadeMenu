@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace CascadeMenu.Mods.Util
+namespace NonsenseMenu.Mods.Util
 {
     /// <summary>
     /// Programs the mod starts that must not outlive the game (the Fly Brain

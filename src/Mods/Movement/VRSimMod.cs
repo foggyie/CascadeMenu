@@ -1,12 +1,12 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// VR Simulation: the Xbox pad (or keyboard and mouse) pretends to be a
@@ -296,8 +296,8 @@ namespace CascadeMenu.Mods.Movement
                 DesktopControls.ToggleFly();
             }
 
-            bool keyReachL = !typing && kb != null && kb.qKey.isPressed && !CascadeMenuBehaviour.IsMenuOpen;
-            bool keyReachR = !typing && kb != null && kb.eKey.isPressed && !CascadeMenuBehaviour.IsMenuOpen;
+            bool keyReachL = !typing && kb != null && kb.qKey.isPressed && !NonsenseMenuBehaviour.IsMenuOpen;
+            bool keyReachR = !typing && kb != null && kb.eKey.isPressed && !NonsenseMenuBehaviour.IsMenuOpen;
             _l.Reaching = keyReachL || (padFree && PadHeld(_map[CtlReachL]));
             _r.Reaching = keyReachR || (padFree && PadHeld(_map[CtlReachR]));
             Aiming = Driving && (_l.Reaching || _r.Reaching);
@@ -747,7 +747,7 @@ namespace CascadeMenu.Mods.Movement
             hand.SavedOverride = map.overrideTarget;
             if (hand.Visual == null)
             {
-                var go = new GameObject("CascadeVRSim_" + (hand.Left ? "LeftHand" : "RightHand"));
+                var go = new GameObject("NonsenseVRSim_" + (hand.Left ? "LeftHand" : "RightHand"));
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 hand.Visual = go.transform;
             }
@@ -788,9 +788,9 @@ namespace CascadeMenu.Mods.Movement
     }
 }
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
-    using CascadeMenu.Mods.Movement;
+    using NonsenseMenu.Mods.Movement;
     using GorillaLocomotion;
 
     /// <summary>VR Simulation writes the hands right before Gorilla Tag moves the player from them.</summary>

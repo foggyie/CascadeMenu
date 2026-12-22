@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using GorillaLocomotion;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Fixed-capacity particle list drawn by one <see cref="BillboardCloud"/>.
@@ -154,7 +154,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _line = ModKit.Line("CascadeMotionTrail", null, 238, 0.06f);
+            _line = ModKit.Line("NonsenseMotionTrail", null, 238, 0.06f);
             _line.startColor = new Color(0.4f, 0.85f, 1f, 0.75f);
             _line.endColor = new Color(0.4f, 0.85f, 1f, 0f);
             _filled = 0;
@@ -222,8 +222,8 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _leftLine = ModKit.Line("CascadeHandTrailL", null, 238, _width);
-            _rightLine = ModKit.Line("CascadeHandTrailR", null, 238, _width);
+            _leftLine = ModKit.Line("NonsenseHandTrailL", null, 238, _width);
+            _rightLine = ModKit.Line("NonsenseHandTrailR", null, 238, _width);
             _leftLine.startColor = new Color(0.45f, 1f, 0.6f, 0.85f);
             _leftLine.endColor = new Color(0.45f, 1f, 0.6f, 0f);
             _rightLine.startColor = new Color(1f, 0.55f, 0.5f, 0.85f);
@@ -289,7 +289,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _line = ModKit.Line("CascadeRainbowTrail", null, 238, 0.075f);
+            _line = ModKit.Line("NonsenseRainbowTrail", null, 238, 0.075f);
             _line.colorGradient = _gradient;
 
             _alphaKeys[0] = new GradientAlphaKey(0.8f, 0f);
@@ -361,12 +361,12 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _line = ModKit.Line("CascadeLaser", null, 239, 0.012f);
+            _line = ModKit.Line("NonsenseLaser", null, 239, 0.012f);
             _line.positionCount = 2;
             _line.startColor = new Color(1f, 0.18f, 0.18f, 0.9f);
             _line.endColor = new Color(1f, 0.4f, 0.3f, 0.25f);
 
-            _dot = new BillboardCloud("CascadeLaserDot", 2, true);
+            _dot = new BillboardCloud("NonsenseLaserDot", 2, true);
         }
 
         public override void OnDisable()
@@ -453,7 +453,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeOrbs", Count, true);
+            _cloud = new BillboardCloud("NonsenseOrbs", Count, true);
         }
 
         public override void OnDisable()
@@ -543,7 +543,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadePartyLights", Count, true);
+            _cloud = new BillboardCloud("NonsensePartyLights", Count, true);
         }
 
         public override void OnDisable()
@@ -625,7 +625,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeFireflies", Count, true);
+            _cloud = new BillboardCloud("NonsenseFireflies", Count, true);
             for (int i = 0; i < Count; i++)
             {
                 _seeds[i] = new Vector3(
@@ -731,7 +731,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeSnow", MaxCount, true);
+            _cloud = new BillboardCloud("NonsenseSnow", MaxCount, true);
             _seeded = false;
         }
 
@@ -892,7 +892,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeRain", MaxCount, false);
+            _cloud = new BillboardCloud("NonsenseRain", MaxCount, false);
             _seeded = false;
         }
 
@@ -997,7 +997,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _particles = new ParticlePool("CascadeConfetti", 260, false, 7f);
+            _particles = new ParticlePool("NonsenseConfetti", 260, false, 7f);
             _nextBurst = 0f;
         }
 
@@ -1107,7 +1107,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _particles = new ParticlePool("CascadeFireworks", 360, true, 2.5f);
+            _particles = new ParticlePool("NonsenseFireworks", 360, true, 2.5f);
             _nextBurst = 0f;
         }
 
@@ -1216,7 +1216,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _ring = ModKit.Line("CascadeGroundRing", null, 238, 0.03f, true);
+            _ring = ModKit.Line("NonsenseGroundRing", null, 238, 0.03f, true);
             _ring.positionCount = Segments;
             _ring.startColor = new Color(0.45f, 0.9f, 1f, 0.8f);
             _ring.endColor = _ring.startColor;
@@ -1295,7 +1295,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeBeaconLight", Count, true);
+            _cloud = new BillboardCloud("NonsenseBeaconLight", Count, true);
         }
 
         public override void OnDisable()
@@ -1358,7 +1358,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeBreadcrumbs", MaxPoints, true);
+            _cloud = new BillboardCloud("NonsenseBreadcrumbs", MaxPoints, true);
             _points.Clear();
             _hasLast = false;
         }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Line icons for the Flow skin. The UI font has no symbol glyphs (they
@@ -32,6 +32,7 @@ namespace CascadeMenu.Menu.Skins
                 case "settings": return "gear";
                 case "mothership": return "ufo";
                 case "experimental": return "flask";
+                case "guns": return "target";
                 default: return "dot";
             }
         }

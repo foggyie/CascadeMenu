@@ -1,17 +1,17 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Camera-parented speed readout at the bottom of the view. Speed is the
@@ -89,20 +89,20 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             _hasLast = false;
             _speed = 0f;
             _smoothed = 0f;
             _maxSpeed = 0f;
             CreateHud();
             ProfilerStats.Register("speedometer", "Speedometer", "Local movement speed card");
-            Plugin.Log?.LogInfo("Cascade Speedometer active.");
+            Plugin.Log?.LogInfo("Nonsense Speedometer active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Speedometer stopped.");
+            Plugin.Log?.LogInfo("Nonsense Speedometer stopped.");
         }
 
         public override void LateUpdate()
@@ -113,7 +113,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -138,9 +138,9 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
-            GameObject root = new GameObject("CascadeSpeedometer",
+            GameObject root = new GameObject("NonsenseSpeedometer",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             Transform parent = _camera != null
                 ? _camera.transform
@@ -165,35 +165,35 @@ namespace CascadeMenu.Mods.Overlays
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            RectTransform background = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(background);
-            _panel = CascadeUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
+            RectTransform background = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(background);
+            _panel = NonsenseUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
 
-            RectTransform caption = CascadeUI.TopLeft("Caption", _canvasRect, 14f, 8f, 110f, 16f);
-            CascadeUI.Text(caption, "SPEED", 11f, new Color(0.72f, 0.78f, 0.86f, 1f),
+            RectTransform caption = NonsenseUI.TopLeft("Caption", _canvasRect, 14f, 8f, 110f, 16f);
+            NonsenseUI.Text(caption, "SPEED", 11f, new Color(0.72f, 0.78f, 0.86f, 1f),
                 TextAlignmentOptions.Left, true, false);
 
-            RectTransform maxRect = CascadeUI.Rect("Max", _canvasRect);
+            RectTransform maxRect = NonsenseUI.Rect("Max", _canvasRect);
             maxRect.anchorMin = maxRect.anchorMax = new Vector2(1f, 1f);
             maxRect.pivot = new Vector2(1f, 1f);
             maxRect.anchoredPosition = new Vector2(-14f, -8f);
             maxRect.sizeDelta = new Vector2(100f, 16f);
-            _maxLabel = CascadeUI.Text(maxRect, string.Empty, 11f,
+            _maxLabel = NonsenseUI.Text(maxRect, string.Empty, 11f,
                 new Color(0.72f, 0.78f, 0.86f, 1f), TextAlignmentOptions.Right, false, false);
 
-            RectTransform valueRect = CascadeUI.TopLeft("Value", _canvasRect, 14f, 24f, 130f, 38f);
-            _valueLabel = CascadeUI.Text(valueRect, "0.0", 32f, Color.white,
+            RectTransform valueRect = NonsenseUI.TopLeft("Value", _canvasRect, 14f, 24f, 130f, 38f);
+            _valueLabel = NonsenseUI.Text(valueRect, "0.0", 32f, Color.white,
                 TextAlignmentOptions.Left, true, false);
 
-            RectTransform unitRect = CascadeUI.TopLeft("Unit", _canvasRect, 138f, 34f, 70f, 20f);
-            _unitLabel = CascadeUI.Text(unitRect, UnitNames[_unit], 15f,
+            RectTransform unitRect = NonsenseUI.TopLeft("Unit", _canvasRect, 138f, 34f, 70f, 20f);
+            _unitLabel = NonsenseUI.Text(unitRect, UnitNames[_unit], 15f,
                 new Color(0.72f, 0.78f, 0.86f, 1f), TextAlignmentOptions.Left, false, false);
 
-            RectTransform barBackground = CascadeUI.TopLeft("Bar", _canvasRect, 14f, 68f, BarWidth, 8f);
-            CascadeUI.Panel(barBackground, new Color(1f, 1f, 1f, 0.12f), 4);
+            RectTransform barBackground = NonsenseUI.TopLeft("Bar", _canvasRect, 14f, 68f, BarWidth, 8f);
+            NonsenseUI.Panel(barBackground, new Color(1f, 1f, 1f, 0.12f), 4);
 
-            _fillRect = CascadeUI.TopLeft("Fill", barBackground, 0f, 0f, 0f, 8f);
-            _fill = CascadeUI.Panel(_fillRect, new Color(0.35f, 0.9f, 1f, 0.95f), 4);
+            _fillRect = NonsenseUI.TopLeft("Fill", barBackground, 0f, 0f, 0f, 8f);
+            _fill = NonsenseUI.Panel(_fillRect, new Color(0.35f, 0.9f, 1f, 0.95f), 4);
 
             UpdateText();
         }

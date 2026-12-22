@@ -1,10 +1,10 @@
 using System;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// Real screen shaders, like ReShade: bloom, sharpening, color grading,
@@ -156,6 +156,60 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 () => _look.RayLength, v => _look.RayLength = v, v => v.ToString("0.0") + " m"));
             AddSetting(ModSetting.Slider("ps_sunrays", "Sun rays", "Light shafts streaming from the sun past trees and buildings", 0f, 1f,
                 () => _look.SunRays, v => _look.SunRays = v, Pct));
+
+            // Lighting: global illumination, diffuse light, area lights, subsurface scattering.
+            AddSetting(ModSetting.Toggle("ps_gi", "Global illumination", "Light bounces off surfaces and tints what is near them (one-bounce GI from the ray tracing). Turns ray tracing on",
+                () => _look.RayTracing && _look.RayBounce > 0.01f,
+                v =>
+                {
+                    if (v) { _look.RayTracing = true; if (_look.RayBounce < 0.3f) _look.RayBounce = 1f; }
+                    else _look.RayBounce = 0f;
+                }));
+            AddSetting(ModSetting.Slider("ps_diffuse", "Diffuse lighting", "Real sun and sky shading on every surface: sides facing the sun brighten, the others fall into soft shade (0 = off)", 0f, 1f,
+                () => _look.Diffuse, v => _look.Diffuse = v, Pct));
+            AddSetting(ModSetting.Slider("ps_diffuse_soft", "Light softness", "Hard edge between light and shade, or a soft, wrapped one", 0f, 1f,
+                () => _look.DiffuseSoftness, v => _look.DiffuseSoftness = v, Pct));
+            AddSetting(ModSetting.Slider("ps_sky_fill", "Sky light", "Cool light from the sky above that fills in the shade", 0f, 1f,
+                () => _look.SkyFill, v => _look.SkyFill = v, Pct));
+
+            AddSetting(ModSetting.Slider("ps_area", "Area lights", "Soft light from glowing panels you place (below) and, if on, from the map's lamps (0 = off)", 0f, 2f,
+                () => _look.AreaLights, v => _look.AreaLights = v, Pct));
+            AddSetting(ModSetting.Toggle("ps_area_lamps", "Lamps as area lights", "The map's lamps light the walls and floor around them as round area lights",
+                () => _look.LampAreaLights, v => _look.LampAreaLights = v));
+            AddSetting(ModSetting.Slider("ps_area_lamp_size", "Lamp size", "Bigger = softer, wider light from each lamp", 0.05f, 1f,
+                () => _look.LampSize, v => _look.LampSize = v, v => Mathf.RoundToInt(v * 100f) + " cm"));
+            AddSetting(ModSetting.Button("ps_area_add", "Place area light", "A glowing panel at your right hand, shining where your hand points (PC: in front of you). Up to " + AreaLights.Max + "; the oldest goes",
+                "Place", () => { AreaLights.AddAtHand(); if (_look.AreaLights < 0.01f) _look.AreaLights = 1f; }));
+            AddSetting(ModSetting.Dropdown("ps_area_color", "Panel color", "Color of the next panel (Update applies it to the newest)",
+                AreaLights.ColorNames, () => AreaLights.NewColor, v => AreaLights.NewColor = Mathf.Clamp(v, 0, AreaLights.ColorNames.Length - 1)));
+            AddSetting(ModSetting.Color("ps_area_custom", "Custom panel color", "Used when Panel color is Custom",
+                () => AreaLights.CustomColor, v => AreaLights.CustomColor = v));
+            AddSetting(ModSetting.Slider("ps_area_w", "Panel width", "Width of the next panel", 0.1f, 4f,
+                () => AreaLights.NewWidth, v => AreaLights.NewWidth = v, v => v.ToString("0.0") + " m"));
+            AddSetting(ModSetting.Slider("ps_area_h", "Panel height", "Height of the next panel", 0.1f, 4f,
+                () => AreaLights.NewHeight, v => AreaLights.NewHeight = v, v => v.ToString("0.0") + " m"));
+            AddSetting(ModSetting.Slider("ps_area_bright", "Panel brightness", "How bright the next panel is", 0.2f, 6f,
+                () => AreaLights.NewBrightness, v => AreaLights.NewBrightness = v, F2));
+            AddSetting(ModSetting.Toggle("ps_area_two", "Shine both ways", "The panel lights both sides (off: only the side it faces)",
+                () => AreaLights.NewTwoSided, v => AreaLights.NewTwoSided = v));
+            AddSetting(ModSetting.Toggle("ps_area_show", "Show the panels", "Draw the glowing panels themselves (off: only their light)",
+                () => AreaLights.ShowPanels, v => { AreaLights.ShowPanels = v; AreaLights.Refresh(); }));
+            AddSetting(ModSetting.Button("ps_area_update", "Update newest panel", "Give the newest panel the color, size and brightness above", "Update",
+                AreaLights.UpdateLast));
+            AddSetting(ModSetting.Button("ps_area_undo", "Remove last panel", "Takes away the newest area light", "Remove", AreaLights.RemoveLast));
+            AddSetting(ModSetting.Button("ps_area_clear", "Remove all panels", "Takes away every area light you placed", "Clear", AreaLights.RemoveAll));
+            AddSetting(ModSetting.Info("ps_area_count", "Area lights placed", "Panels in the world right now", () => AreaLights.Count + " / " + AreaLights.Max));
+
+            AddSetting(ModSetting.Slider("ps_sss", "Subsurface scattering", "Light soaks into skin and fur: softer shading, a warm glow at the shadow edge and light shining through thin parts (0 = off)", 0f, 1f,
+                () => _look.Subsurface, v => _look.Subsurface = v, Pct));
+            AddSetting(ModSetting.Toggle("ps_sss_players", "Only on players", "On: gorillas only (bodies and hands). Off: every surface (snow, leaves, wax look)",
+                () => _look.SubsurfacePlayersOnly, v => _look.SubsurfacePlayersOnly = v));
+            AddSetting(ModSetting.Slider("ps_sss_radius", "Scatter distance", "How far light spreads under the surface", 0f, 1f,
+                () => _look.SubsurfaceRadius, v => _look.SubsurfaceRadius = v, Pct));
+            AddSetting(ModSetting.Slider("ps_sss_trans", "Translucency", "The sun glowing through ears, hands and leaves when it is behind them", 0f, 1f,
+                () => _look.Translucency, v => _look.Translucency = v, Pct));
+            AddSetting(ModSetting.Color("ps_sss_color", "Scatter color", "The color light takes on under the surface (warm red for skin)",
+                () => _look.SubsurfaceColor, v => _look.SubsurfaceColor = v));
 
             // Player shadows and depth of field.
             AddSetting(ModSetting.Slider("ps_pshadow", "Player shadows", "Soft shadows under every player's body and hands, falling from the sun when there is one", 0f, 1f,
@@ -374,6 +428,10 @@ namespace CascadeMenu.Mods.Visual.Shaders
                     l.PlayerShadows = 0.9f; l.ShadowSoftness = 0.45f;
                     l.Clouds = 0.5f;
                     l.LightGlow = 0.45f; l.LightSmoke = 0.6f;
+                    // Lighting: sun + sky shading, lamps as soft area lights, soft gorillas.
+                    l.Diffuse = 0.5f; l.DiffuseSoftness = 0.35f; l.SkyFill = 0.5f;
+                    l.AreaLights = 1f; l.LampAreaLights = true;
+                    l.Subsurface = 0.5f; l.SubsurfacePlayersOnly = true;
                     break;
             }
         }

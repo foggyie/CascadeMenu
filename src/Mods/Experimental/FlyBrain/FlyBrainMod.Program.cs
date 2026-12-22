@@ -2,11 +2,11 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// "Real fly brain only" and starting the brain program for the player.
@@ -74,8 +74,8 @@ namespace CascadeMenu.Mods.Experimental
             // The brain is a Python program (flybrain.py). It runs in its own cmd window so you
             // can see it working, and the window stays open with the error if Python fails.
             string args = "\"" + script + "\" --mode connectome --port " + _port;
-            string line = "title Cascade Fly Brain (Python)"
-                        + " & echo Cascade Fly Brain: running flybrain.py with Python. Keep this window open while it plays."
+            string line = "title Nonsense Fly Brain (Python)"
+                        + " & echo Nonsense Fly Brain: running flybrain.py with Python. Keep this window open while it plays."
                         + " & (where python >nul 2>nul && python " + args + " || py -3 " + args + ")"
                         + " || (echo. & echo Python failed: install Python 3 and tools\\flybrain\\requirements.txt & pause)";
             try
@@ -90,7 +90,7 @@ namespace CascadeMenu.Mods.Experimental
                 if (_program != null)
                 {
                     // Closes with the game, even on a crash (else Steam thinks the game is still running).
-                    CascadeMenu.Mods.Util.ChildProcesses.Track(_program);
+                    NonsenseMenu.Mods.Util.ChildProcesses.Track(_program);
                     _programProblem = null;
                     ModKit.Notify("Fly Brain", "Starting the real fly brain in Python (a cmd window opens; loading takes a few seconds)");
                     return;

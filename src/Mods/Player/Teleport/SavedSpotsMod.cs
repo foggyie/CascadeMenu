@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Named teleport spots. Your own saves (kept in
-    /// BepInEx/config/CascadeMenu/spots.txt) plus preset spots found in the
+    /// BepInEx/config/NonsenseMenu/spots.txt) plus preset spots found in the
     /// maps you have loaded (the game's zone markers). Pick one with
     /// ◀ / ▶ and press Go; you never land inside a wall.
     /// </summary>
@@ -34,7 +34,7 @@ namespace CascadeMenu.Mods.Player
 
         private static string FilePath
         {
-            get { return Path.Combine(BepInEx.Paths.ConfigPath, "CascadeMenu", "spots.txt"); }
+            get { return Path.Combine(BepInEx.Paths.ConfigPath, "NonsenseMenu", "spots.txt"); }
         }
 
         public SavedSpotsMod()
@@ -173,7 +173,7 @@ namespace CascadeMenu.Mods.Player
                     _mine.Add(new Spot { Name = bits[0], Position = new Vector3(x, y, z) });
                 }
             }
-            catch (Exception e) { Debug.LogWarning("[Cascade] Could not read spots: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[Nonsense] Could not read spots: " + e.Message); }
         }
 
         private void Save()
@@ -190,7 +190,7 @@ namespace CascadeMenu.Mods.Player
                 }
                 File.WriteAllLines(FilePath, lines.ToArray());
             }
-            catch (Exception e) { Debug.LogWarning("[Cascade] Could not save spots: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[Nonsense] Could not save spots: " + e.Message); }
         }
     }
 }

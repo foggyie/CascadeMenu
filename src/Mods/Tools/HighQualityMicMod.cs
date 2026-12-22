@@ -2,9 +2,9 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Boosts your Photon Voice Recorder bitrate and sampling rate for crisper

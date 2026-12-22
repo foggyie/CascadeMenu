@@ -1,9 +1,9 @@
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Walk Simulator: play Gorilla Tag on desktop like a VR player.
@@ -885,7 +885,7 @@ namespace CascadeMenu.Mods.Movement
 
             if (hand.Target == null)
             {
-                var go = new GameObject("CascadeWalkSim_" + (hand.Left ? "LeftHand" : "RightHand"));
+                var go = new GameObject("NonsenseWalkSim_" + (hand.Left ? "LeftHand" : "RightHand"));
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 hand.Target = go.transform;
             }

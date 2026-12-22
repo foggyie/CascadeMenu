@@ -1,19 +1,19 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// "Talking players" panel that follows the view and lists only the players
@@ -200,18 +200,18 @@ namespace CascadeMenu.Mods.Overlays
             _visible.Clear();
             _nextRoster = 0f;
             _layoutDirty = true;
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             CreateHud();
             ProfilerStats.Register(ProfilerStats.VoiceIndicatorKey, "Talking Players",
                 "Speaker list with player-colored name boxes");
-            Plugin.Log?.LogInfo("Cascade Talking Players active.");
+            Plugin.Log?.LogInfo("Nonsense Talking Players active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
             ProfilerStats.Record(ProfilerStats.VoiceIndicatorKey, 0.0, false);
-            Plugin.Log?.LogInfo("Cascade Talking Players stopped.");
+            Plugin.Log?.LogInfo("Nonsense Talking Players stopped.");
         }
 
         public override void LateUpdate()
@@ -227,7 +227,7 @@ namespace CascadeMenu.Mods.Overlays
                 _canvasRect.localScale = Vector3.one * scale;
             }
 
-            Camera camera = _camera != null ? _camera : CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = _camera != null ? _camera : NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null)
             {
                 ProfilerStats.Record(ProfilerStats.VoiceIndicatorKey, ProfilerStats.ElapsedMs(start), false);
@@ -420,10 +420,10 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             _builtRows = Mathf.Max(1, _maxRows);
 
-            GameObject root = new GameObject("CascadeTalkingPlayers",
+            GameObject root = new GameObject("NonsenseTalkingPlayers",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
 
             Transform parent = _camera != null
@@ -466,30 +466,30 @@ namespace CascadeMenu.Mods.Overlays
             row.LastBox = new Color(0f, 0f, 0f, 0f);
             row.LastText = new Color(0f, 0f, 0f, 0f);
 
-            RectTransform rowRect = CascadeUI.TopLeft("Row " + index, _canvasRect,
+            RectTransform rowRect = NonsenseUI.TopLeft("Row " + index, _canvasRect,
                 Padding, Padding + index * (RowHeight + RowGap), RowWidth, RowHeight);
 
             GameObject holder = new GameObject("Fade", typeof(RectTransform), typeof(CanvasGroup));
             RectTransform holderRect = (RectTransform)holder.transform;
             holderRect.SetParent(rowRect, false);
-            CascadeUI.Stretch(holderRect);
+            NonsenseUI.Stretch(holderRect);
             row.Group = holder.GetComponent<CanvasGroup>();
             row.Group.alpha = 0f;
             row.Group.blocksRaycasts = false;
             row.Group.interactable = false;
 
-            RectTransform iconRect = CascadeUI.TopLeft("Speaker", holderRect,
+            RectTransform iconRect = NonsenseUI.TopLeft("Speaker", holderRect,
                 0f, (RowHeight - IconSize) * 0.5f, IconSize, IconSize);
-            row.Glyph = CascadeUI.Image(iconRect, CascadeIcons.Get(CascadeIcon.Speaker),
+            row.Glyph = NonsenseUI.Image(iconRect, NonsenseIcons.Get(NonsenseIcon.Speaker),
                 Color.white, Image.Type.Simple);
 
-            RectTransform boxRect = CascadeUI.TopLeft("Name box", holderRect,
+            RectTransform boxRect = NonsenseUI.TopLeft("Name box", holderRect,
                 IconSize + IconGap, (RowHeight - BoxHeight) * 0.5f, BoxWidth, BoxHeight);
-            row.Box = CascadeUI.Panel(boxRect, Color.white, 6);
+            row.Box = NonsenseUI.Panel(boxRect, Color.white, 6);
 
-            RectTransform nameRect = CascadeUI.TopLeft("Name", boxRect,
+            RectTransform nameRect = NonsenseUI.TopLeft("Name", boxRect,
                 8f, 0f, BoxWidth - 16f, BoxHeight);
-            row.Name = CascadeUI.Text(nameRect, string.Empty, 14f, Color.white,
+            row.Name = NonsenseUI.Text(nameRect, string.Empty, 14f, Color.white,
                 TextAlignmentOptions.MidlineLeft, true, false);
 
             row.Root = rowRect.gameObject;

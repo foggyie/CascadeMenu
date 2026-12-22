@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Makes a mod's settings page shorter and easier to read, in every menu
@@ -24,12 +24,12 @@ namespace CascadeMenu.Menu
         /// <summary>Off in Settings: every option shows, with full descriptions.</summary>
         internal static bool Enabled = true;
 
-        internal static CascadePage Apply(CascadeMenuBehaviour menu, Mod mod, CascadePage page)
+        internal static NonsensePage Apply(NonsenseMenuBehaviour menu, Mod mod, NonsensePage page)
         {
             if (!Enabled || page == null || mod == null) return page;
             try
             {
-                CascadeSection options = page.Sections.Find(s => s.Title == "Options");
+                NonsenseSection options = page.Sections.Find(s => s.Title == "Options");
                 if (options == null) return page;
                 for (int i = 0; i < options.Rows.Count; i++) Shorten(options.Rows[i]);
                 if (options.Rows.Count <= Shown + 1) return page;   // one extra isn't worth a button
@@ -37,13 +37,13 @@ namespace CascadeMenu.Menu
                 string id = mod.GetType().Name;
                 bool open = Expanded.Contains(id);
                 int index = page.Sections.IndexOf(options);
-                var rest = new List<CascadeRow>(options.Rows.GetRange(Shown, options.Rows.Count - Shown));
+                var rest = new List<NonsenseRow>(options.Rows.GetRange(Shown, options.Rows.Count - Shown));
                 options.Rows.RemoveRange(Shown, options.Rows.Count - Shown);
 
                 Mod captured = mod;
                 if (open)
                 {
-                    CascadeSection more = new CascadeSection("More settings", "Less common options");
+                    NonsenseSection more = new NonsenseSection("More settings", "Less common options");
                     more.Rows.AddRange(rest);
                     more.Button("Show fewer", "Hide the less common options again", "Fewer",
                         () => { Expanded.Remove(id); Refresh(menu, captured); }, false);
@@ -62,7 +62,7 @@ namespace CascadeMenu.Menu
             return page;
         }
 
-        private static void Refresh(CascadeMenuBehaviour menu, Mod mod)
+        private static void Refresh(NonsenseMenuBehaviour menu, Mod mod)
         {
             if (menu == null) return;
             menu.OpenModSettings(mod);   // macOS window and Dear ImGui
@@ -85,10 +85,10 @@ namespace CascadeMenu.Menu
             return text.Substring(0, space).TrimEnd(' ', ',', ':', ';') + "…";
         }
 
-        private static void Shorten(CascadeRow row)
+        private static void Shorten(NonsenseRow row)
         {
             if (row == null || string.IsNullOrEmpty(row.Subtitle) || row.Subtitle.Length <= LongText) return;
-            if (_subtitle == null) _subtitle = typeof(CascadeRow).GetField("Subtitle", BindingFlags.Instance | BindingFlags.Public);
+            if (_subtitle == null) _subtitle = typeof(NonsenseRow).GetField("Subtitle", BindingFlags.Instance | BindingFlags.Public);
             if (_subtitle == null) return;
             _subtitle.SetValue(row, Short(row.Subtitle));
         }

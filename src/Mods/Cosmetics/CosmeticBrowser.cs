@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using GorillaNetworking;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Cosmetics
+namespace NonsenseMenu.Mods.Cosmetics
 {
     /// <summary>
     /// A cosmetics browser built from the game's real cosmetic data.
@@ -27,9 +27,9 @@ namespace CascadeMenu.Mods.Cosmetics
     /// </summary>
     internal static class CosmeticBrowser
     {
-        internal const string CosmeticsTag = "cascade.cosmetics";
+        internal const string CosmeticsTag = "nonsense.cosmetics";
 
-        internal const string CategoryTagPrefix = "cascade.cosmetics.cat.";
+        internal const string CategoryTagPrefix = "nonsense.cosmetics.cat.";
 
         private const int PageSize = 25;
 
@@ -40,7 +40,7 @@ namespace CascadeMenu.Mods.Cosmetics
         internal static int OwnedFilter;
         internal static readonly string[] OwnedFilterNames = { "All", "Owned", "Not owned" };
 
-        private static readonly CosmeticsController.CosmeticCategory[] Categories = BuildCategories();
+        internal static readonly CosmeticsController.CosmeticCategory[] Categories = BuildCategories();
 
         private static CosmeticsController.CosmeticCategory[] BuildCategories()
         {
@@ -64,9 +64,9 @@ namespace CascadeMenu.Mods.Cosmetics
         // -----------------------------------------------------------------
         // The Cosmetics tab: one button per category.
         // -----------------------------------------------------------------
-        internal static CascadePage BuildCategoriesPage(CascadeMenuBehaviour menu)
+        internal static NonsensePage BuildCategoriesPage(NonsenseMenuBehaviour menu)
         {
-            var page = new CascadePage("Cosmetics", "Pick a wardrobe section", CascadeIcon.Sparkle);
+            var page = new NonsensePage("Cosmetics", "Pick a wardrobe section", NonsenseIcon.Sparkle);
             page.Tag = CosmeticsTag;
 
             CosmeticsController controller = GetController();
@@ -107,7 +107,7 @@ namespace CascadeMenu.Mods.Cosmetics
         // -----------------------------------------------------------------
         // The per-category tab: every item, with Try on + Cart.
         // -----------------------------------------------------------------
-        internal static CascadePage BuildCategoryPage(CascadeMenuBehaviour menu, string key)
+        internal static NonsensePage BuildCategoryPage(NonsenseMenuBehaviour menu, string key)
         {
             bool all = string.IsNullOrEmpty(key) || key == "All";
 
@@ -115,7 +115,7 @@ namespace CascadeMenu.Mods.Cosmetics
             if (!all) Enum.TryParse(key, out category);
 
             string title = all ? "All cosmetics" : Friendly(category);
-            var page = new CascadePage(title, "Every item in this section", CascadeIcon.Sparkle);
+            var page = new NonsensePage(title, "Every item in this section", NonsenseIcon.Sparkle);
             page.Tag = CategoryTag(key);
             page.HiddenFromSidebar = true;
 
@@ -209,8 +209,8 @@ namespace CascadeMenu.Mods.Cosmetics
         /// list) so paging never requires scrolling to the other end.
         /// </summary>
         private static void AddPager(
-            CascadeSection section,
-            CascadeMenuBehaviour menu,
+            NonsenseSection section,
+            NonsenseMenuBehaviour menu,
             string key,
             int currentPage,
             int pageCount)
@@ -240,7 +240,7 @@ namespace CascadeMenu.Mods.Cosmetics
                 }, true);
         }
 
-        private static void AddBack(CascadePage page, CascadeMenuBehaviour menu)
+        private static void AddBack(NonsensePage page, NonsenseMenuBehaviour menu)
         {
             page.Section("Navigate", "Return to the section list")
                 .Button("Back", "Back to the cosmetics sections", "Back",
@@ -253,7 +253,7 @@ namespace CascadeMenu.Mods.Cosmetics
         // Data helpers
         // -----------------------------------------------------------------
 
-        private static List<CosmeticsController.CosmeticItem> Collect(
+        internal static List<CosmeticsController.CosmeticItem> Collect(
             CosmeticsController controller,
             CosmeticsController.CosmeticCategory category,
             bool all)
@@ -320,7 +320,7 @@ namespace CascadeMenu.Mods.Cosmetics
             return count;
         }
 
-        private static CosmeticsController GetController()
+        internal static CosmeticsController GetController()
         {
             return CosmeticsController.hasInstance ? CosmeticsController.instance : null;
         }
@@ -421,7 +421,7 @@ namespace CascadeMenu.Mods.Cosmetics
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade cosmetic try-on failed: " + exception);
+                Plugin.Log?.LogError("Nonsense cosmetic try-on failed: " + exception);
                 return false;
             }
         }
@@ -455,7 +455,7 @@ namespace CascadeMenu.Mods.Cosmetics
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade cart edit failed: " + exception);
+                Plugin.Log?.LogError("Nonsense cart edit failed: " + exception);
                 return false;
             }
 

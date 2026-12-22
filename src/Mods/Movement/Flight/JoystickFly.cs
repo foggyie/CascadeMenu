@@ -1,15 +1,15 @@
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Flight
+namespace NonsenseMenu.Mods.Flight
 {
     /// <summary>
     /// One-switch wrapper around the existing joystick flight controller. The
@@ -80,7 +80,7 @@ namespace CascadeMenu.Mods.Flight
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 return menu != null ? menu.Config : null;
             }
         }
@@ -98,14 +98,14 @@ namespace CascadeMenu.Mods.Flight
                 _direction = config.FlyDirection.Value;
                 config.JoystickFly.Value = true;
             }
-            Plugin.Log?.LogInfo("Cascade Joystick Fly active.");
+            Plugin.Log?.LogInfo("Nonsense Joystick Fly active.");
         }
 
         public override void OnDisable()
         {
             MenuConfig config = Config;
             if (config != null) config.JoystickFly.Value = false;
-            Plugin.Log?.LogInfo("Cascade Joystick Fly stopped.");
+            Plugin.Log?.LogInfo("Nonsense Joystick Fly stopped.");
         }
 
         private void ApplyToConfig()

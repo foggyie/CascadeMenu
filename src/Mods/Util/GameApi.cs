@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Reflection;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Util
+namespace NonsenseMenu.Mods.Util
 {
     /// <summary>
     /// Owns the reflection lookups into game and Photon members used by the
@@ -94,13 +94,13 @@ namespace CascadeMenu.Mods.Util
             {
                 string line = Status[i];
                 if (line.EndsWith("MISSING", StringComparison.Ordinal)) missing++;
-                Plugin.Log?.LogInfo("Cascade game API: " + line);
+                Plugin.Log?.LogInfo("Nonsense game API: " + line);
             }
 
             Summary = missing == 0
                 ? Status.Count + "/" + Status.Count + " resolved"
                 : (Status.Count - missing) + "/" + Status.Count + " resolved, " + missing + " missing";
-            Plugin.Log?.LogInfo("Cascade game API: " + Summary);
+            Plugin.Log?.LogInfo("Nonsense game API: " + Summary);
         }
 
         private static void Add(string name, bool resolved)
@@ -237,7 +237,7 @@ namespace CascadeMenu.Mods.Util
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade game API lookup failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense game API lookup failed: " + exception.Message);
             }
         }
 

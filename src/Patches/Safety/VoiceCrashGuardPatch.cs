@@ -3,7 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using Photon.Pun;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Defensive guard against voice crashers.
@@ -37,7 +37,7 @@ namespace CascadeMenu.Patches
         {
             get
             {
-                Menu.CascadeMenuBehaviour menu = Menu.CascadeMenuBehaviour.Instance;
+                Menu.NonsenseMenuBehaviour menu = Menu.NonsenseMenuBehaviour.Instance;
                 return menu == null || menu.Config == null || menu.Config.CrashProtection.Value;
             }
         }
@@ -61,7 +61,7 @@ namespace CascadeMenu.Patches
         {
             _blocked++;
             string who = NameOf(playerId);
-            UnityEngine.Debug.LogWarning("[Cascade] Blocked a voice crash attempt (" + what + ") from " + who + ".");
+            UnityEngine.Debug.LogWarning("[Nonsense] Blocked a voice crash attempt (" + what + ") from " + who + ".");
             if (UnityEngine.Time.unscaledTime - _lastNotice < 10f) return;
             _lastNotice = UnityEngine.Time.unscaledTime;
             try

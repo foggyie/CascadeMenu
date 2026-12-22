@@ -1,9 +1,9 @@
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Shared keyboard and mouse handling for desktop movement mods (WASD Fly,
@@ -78,7 +78,7 @@ namespace CascadeMenu.Mods.Movement
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 return menu != null && (menu.IsTyping || menu.IsRebinding);
             }
         }
@@ -88,8 +88,8 @@ namespace CascadeMenu.Mods.Movement
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
-                return menu != null && menu.AnyMenuOpen && !CascadeMenuBehaviour.IsVrActive();
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
+                return menu != null && menu.AnyMenuOpen && !NonsenseMenuBehaviour.IsVrActive();
             }
         }
 
@@ -132,12 +132,12 @@ namespace CascadeMenu.Mods.Movement
         /// <summary>Turns WASD Fly on or off (double-tap jump). Returns true when it is now flying.</summary>
         internal static bool ToggleFly()
         {
-            foreach (CascadeMenu.Mods.Core.Mod mod in CascadeMenu.Mods.Core.ModRegistry.DiscoveredMods)
+            foreach (NonsenseMenu.Mods.Core.Mod mod in NonsenseMenu.Mods.Core.ModRegistry.DiscoveredMods)
             {
-                if (!(mod is CascadeMenu.Mods.Flight.WASDFly)) continue;
+                if (!(mod is NonsenseMenu.Mods.Flight.WASDFly)) continue;
                 bool on = !(mod.Enabled || mod.IsActive);
-                CascadeMenu.Mods.Core.ModRegistry.SetEffect(mod, on);
-                CascadeMenu.Mods.Core.ModKit.Notify("Flying", on ? "On: double-tap jump again to land" : "Off");
+                NonsenseMenu.Mods.Core.ModRegistry.SetEffect(mod, on);
+                NonsenseMenu.Mods.Core.ModKit.Notify("Flying", on ? "On: double-tap jump again to land" : "Off");
                 return on;
             }
             return false;
@@ -146,7 +146,7 @@ namespace CascadeMenu.Mods.Movement
         /// <summary>True while WASD Fly is flying you (Walk Sim / VR Simulation hand the body to it).</summary>
         internal static bool Flying
         {
-            get { return CascadeMenu.Mods.Flight.WASDFly.FlyingNow; }
+            get { return NonsenseMenu.Mods.Flight.WASDFly.FlyingNow; }
         }
 
         private static void UnlockCursor()
@@ -160,7 +160,7 @@ namespace CascadeMenu.Mods.Movement
         internal static MoveInput ReadMove()
         {
             var input = new MoveInput();
-            Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
+            Keyboard kb = NonsenseMenu.Mods.Core.ModKit.Keys;
             if (kb == null || InputBlocked) return input;
 
             if (kb.wKey.isPressed) input.Plane.y += 1f;
@@ -207,18 +207,18 @@ namespace CascadeMenu.Mods.Movement
             GTPlayer player = GTPlayer.Instance;
             if (player == null || InputBlocked) { UnlockCursor(); return; }
 
-            Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
+            Keyboard kb = NonsenseMenu.Mods.Core.ModKit.Keys;
             Mouse mouse = Mouse.current;
             float yaw = 0f;
             float pitch = 0f;
 
             // Free look: the cursor is locked and the mouse always looks, unless a
             // menu is open, Alt is held, a hand is held out, or the game is in the background.
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
-            bool freeLook = FreeLook && mouse != null && Application.isFocused && !CascadeMenuBehaviour.IsVrActive()
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
+            bool freeLook = FreeLook && mouse != null && Application.isFocused && !NonsenseMenuBehaviour.IsVrActive()
                 && (menu == null || !menu.AnyMenuOpen)
                 && !HandTouchMod.MouseBusy && !VRSimMod.MouseBusy
-                && !CascadeMenu.Mods.Overlays.HudEditorMod.Editing
+                && !NonsenseMenu.Mods.Overlays.HudEditorMod.Editing
                 && (kb == null || (!kb.leftAltKey.isPressed && !kb.rightAltKey.isPressed));
             if (freeLook)
             {
@@ -266,7 +266,7 @@ namespace CascadeMenu.Mods.Movement
                 try { player.Turn(yaw); } catch { }
             }
 
-            if (CascadeMenuBehaviour.IsVrActive()) return;
+            if (NonsenseMenuBehaviour.IsVrActive()) return;
             Camera camera = player.mainCamera != null ? player.mainCamera : Camera.main;
             if (camera == null) return;
 

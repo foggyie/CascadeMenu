@@ -2,16 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using ImGuiNET;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using NVec2 = System.Numerics.Vector2;
 using NVec4 = System.Numerics.Vector4;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
     /// Runs the Dear ImGui menu: context, fonts, style, input and output.
@@ -35,11 +35,11 @@ namespace CascadeMenu.ImGuiMenu
         private float CompactFactor { get { return (float)WorldWidth / FullWorldWidth; } }
         private const float PanelWidthMeters = 1.0f;
 
-        private CascadeMenuBehaviour _menu;
+        private NonsenseMenuBehaviour _menu;
         private MenuConfig _config;
         private IntPtr _context;
         private ImGuiRenderer _renderer;
-        private ImGuiCascadeView _view;
+        private ImGuiNonsenseView _view;
         private bool _open;
         private bool _ok;
 
@@ -103,6 +103,10 @@ namespace CascadeMenu.ImGuiMenu
         private Vector3 _grabPosition;
         private Quaternion _grabRotation;
         private bool _wasPressed;
+        // Steady Aim: shake filter and the double press guard.
+        private readonly SteadyAim.Aim _steadyAim = new SteadyAim.Aim();
+        private float _steadyLastPress = -10f;
+        private bool _guardBlock;
         private bool _pressLocked;
 
         // VR scrolling: drag with the trigger (1:1 + fling) and the stick, in panel pixels.
@@ -164,7 +168,7 @@ namespace CascadeMenu.ImGuiMenu
             get { return _worldMode; }
         }
 
-        internal bool Initialize(CascadeMenuBehaviour menu, MenuConfig config)
+        internal bool Initialize(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             _menu = menu;
             _config = config;
@@ -197,7 +201,7 @@ namespace CascadeMenu.ImGuiMenu
                 BuildFonts(io, Mathf.Clamp(config.ImGuiScale.Value, 0.7f, 1.8f));
                 _renderer.DetectFlip();
 
-                _view = new ImGuiCascadeView(this, menu, config);
+                _view = new ImGuiNonsenseView(this, menu, config);
                 _ok = true;
                 Plugin.Log?.LogInfo("Dear ImGui menu started.");
             }
@@ -253,7 +257,7 @@ namespace CascadeMenu.ImGuiMenu
             }
         }
 
-        public void ShowPage(CascadePage page)
+        public void ShowPage(NonsensePage page)
         {
             if (_ok) _view.ShowPage(page);
         }
@@ -322,7 +326,7 @@ namespace CascadeMenu.ImGuiMenu
         {
             if (Time.unscaledTime < _nextErrorReport) return;
             _nextErrorReport = Time.unscaledTime + 5f;
-            Debug.LogWarning("[Cascade] Dear ImGui " + where + " error: " + exception);
+            Debug.LogWarning("[Nonsense] Dear ImGui " + where + " error: " + exception);
         }
 
         private void Frame()
@@ -506,7 +510,7 @@ namespace CascadeMenu.ImGuiMenu
                 return;
             }
 
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             int width = vr ? OverlayWorldWidth : Mathf.Max(64, Screen.width);
             int height = vr ? OverlayWorldHeight : Mathf.Max(64, Screen.height);
 
@@ -537,12 +541,12 @@ namespace CascadeMenu.ImGuiMenu
         /// <summary>Head-locked quad in VR, sized to sit inside your view like the 3D HUDs.</summary>
         private void UpdateOverlayQuad()
         {
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
             bool flipped = Flipped();
             if (_overlayQuad == null)
             {
-                _overlayQuad = new GameObject("CascadeImGuiOverlay");
+                _overlayQuad = new GameObject("NonsenseImGuiOverlay");
                 _overlayQuad.AddComponent<MeshFilter>();
                 var mr = _overlayQuad.AddComponent<MeshRenderer>();
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -633,8 +637,8 @@ namespace CascadeMenu.ImGuiMenu
             if (mode == 1) return false;
             if (mode == 2) return true;
             // Wrist mode only makes sense in VR; on a flat screen it stays on-screen.
-            if (mode == 3 || mode == 4) return CascadeMenuBehaviour.IsVrActive();
-            return CascadeMenuBehaviour.IsVrActive();
+            if (mode == 3 || mode == 4) return NonsenseMenuBehaviour.IsVrActive();
+            return NonsenseMenuBehaviour.IsVrActive();
         }
 
         /// <summary>
@@ -647,7 +651,7 @@ namespace CascadeMenu.ImGuiMenu
             {
                 if (_config == null) return false;
                 int mode = _config.ImGuiDisplay.Value;
-                return (mode == 3 || mode == 4) && CascadeMenuBehaviour.IsVrActive() && WristHand != null;
+                return (mode == 3 || mode == 4) && NonsenseMenuBehaviour.IsVrActive() && WristHand != null;
             }
         }
 
@@ -772,6 +776,10 @@ namespace CascadeMenu.ImGuiMenu
         /// </summary>
         private int EffectiveFont()
         {
+            // Settings → Fonts → Menu font, when one is picked, changes Dear ImGui too
+            // (100 + its index; the game pixel font maps to ImGui's own pixel font).
+            int menuFont = NonsenseFonts.MenuIndex;
+            if (menuFont > 0) return menuFont == NonsenseFonts.Names.Length - 1 ? 0 : MenuFontBase + menuFont;
             if (_config == null) return 1;
             // The Font setting wins when you picked one; "Match the skin" lets the skin choose.
             ImGuiSkin skin = ImGuiSkin.For(_config);
@@ -780,8 +788,30 @@ namespace CascadeMenu.ImGuiMenu
         }
 
         /// <summary>Font files (regular, bold, title) for a face; Segoe UI if the face is missing.</summary>
+        private const int MenuFontBase = 100;
+
+        // Windows font files for Settings → Fonts → Menu font (same order as NonsenseFonts.Names).
+        private static readonly string[][] MenuFontFiles =
+        {
+            new[] { "segoeui.ttf", "segoeuib.ttf" }, new[] { "arial.ttf", "arialbd.ttf" },
+            new[] { "verdana.ttf", "verdanab.ttf" }, new[] { "tahoma.ttf", "tahomabd.ttf" },
+            new[] { "trebuc.ttf", "trebucbd.ttf" }, new[] { "bahnschrift.ttf", "bahnschrift.ttf" },
+            new[] { "consola.ttf", "consolab.ttf" }, new[] { "cour.ttf", "courbd.ttf" },
+            new[] { "georgia.ttf", "georgiab.ttf" }, new[] { "comic.ttf", "comicbd.ttf" },
+            new[] { "impact.ttf", "impact.ttf" },
+        };
+
         private static void FaceFiles(int face, string dir, out string regular, out string bold, out string title)
         {
+            if (face >= MenuFontBase && face - MenuFontBase < MenuFontFiles.Length)
+            {
+                string[] files = MenuFontFiles[face - MenuFontBase];
+                regular = Path.Combine(dir, files[0]);
+                bold = title = Path.Combine(dir, files[1]);
+                if (!File.Exists(regular)) regular = Path.Combine(dir, "segoeui.ttf");
+                if (!File.Exists(bold)) bold = title = regular;
+                return;
+            }
             switch (face)
             {
                 case 2:
@@ -818,15 +848,15 @@ namespace CascadeMenu.ImGuiMenu
 
         /// <summary>
         /// Path to a bundled Inter font file. The fonts live inside
-        /// CascadeMenu.dll and are written to BepInEx\cache once (like cimgui).
+        /// NonsenseMenu.dll and are written to BepInEx\cache once (like cimgui).
         /// </summary>
         private static string InterPath(string file)
         {
-            string dir = Path.Combine(BepInEx.Paths.CachePath, "CascadeMenu", "fonts");
+            string dir = Path.Combine(BepInEx.Paths.CachePath, "NonsenseMenu", "fonts");
             string path = Path.Combine(dir, file);
             try
             {
-                using (Stream stream = typeof(ImGuiHost).Assembly.GetManifestResourceStream("CascadeMenu." + file))
+                using (Stream stream = typeof(ImGuiHost).Assembly.GetManifestResourceStream("NonsenseMenu." + file))
                 {
                     if (stream == null) return path;
                     if (File.Exists(path) && new FileInfo(path).Length == stream.Length) return path;
@@ -836,7 +866,7 @@ namespace CascadeMenu.ImGuiMenu
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Cascade] Could not write font " + file + ": " + exception.Message);
+                Debug.LogWarning("[Nonsense] Could not write font " + file + ": " + exception.Message);
             }
             return path;
         }
@@ -980,7 +1010,7 @@ namespace CascadeMenu.ImGuiMenu
             if (_panel == null || !_panel.activeSelf) return;
 
             Vector3 origin, direction;
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             bool click = false;
             bool grip = false;
             Transform hand = null;
@@ -994,17 +1024,17 @@ namespace CascadeMenu.ImGuiMenu
                 Vector3 rawOrigin = hand.position + hand.forward * (0.04f * PlayerScale);
                 Vector3 rawDirection = hand.forward;
 
-                // Smoothing takes out hand shake and makes the beam glide. Lower
-                // constant = smoother (a little more follow-through); 25 was raw-ish.
-                float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
+                // Smoothing takes out hand shake and makes the beam glide (Steady Aim's
+                // filter; Off = the old fixed rate). The press already aims where the
+                // beam was just before the pull, so Steady Aim's hold-aim stays off here.
                 if (!_hasSmooth)
                 {
-                    _smoothOrigin = rawOrigin;
-                    _smoothDirection = rawDirection;
+                    _steadyAim.Reset();
                     _hasSmooth = true;
                 }
-                _smoothOrigin = Vector3.Lerp(_smoothOrigin, rawOrigin, k);
-                _smoothDirection = Vector3.Slerp(_smoothDirection, rawDirection, k).normalized;
+                _steadyAim.Update(rawOrigin, rawDirection, 0f, 14f, true);
+                _smoothOrigin = _steadyAim.Origin;
+                _smoothDirection = _steadyAim.Direction;
                 origin = _smoothOrigin;
                 direction = _smoothDirection;
 
@@ -1016,7 +1046,7 @@ namespace CascadeMenu.ImGuiMenu
             }
             else
             {
-                Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
                 Mouse mouse = Mouse.current;
                 if (camera == null || mouse == null) return;
                 Ray ray = camera.ScreenPointToRay(mouse.position.ReadValue());
@@ -1119,6 +1149,10 @@ namespace CascadeMenu.ImGuiMenu
             }
 
             bool pressed = hit && click && !_grabbing;
+            // Double press guard: a press right after the last one is ignored until let go.
+            if (!click) _guardBlock = false;
+            else if (pressed && !_wasPressed && !_guardBlock && !SteadyAim.AllowPress(ref _steadyLastPress)) _guardBlock = true;
+            if (_guardBlock) pressed = false;
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
             _pendingScroll = 0f;
             float now = Time.unscaledTime;
@@ -1311,7 +1345,7 @@ namespace CascadeMenu.ImGuiMenu
         /// </summary>
         private void FeedGamepad(ImGuiIOPtr io, bool on)
         {
-            Gamepad pad = on ? CascadeMenu.Mods.Movement.GamepadInput.Pad : null;
+            Gamepad pad = on ? NonsenseMenu.Mods.Movement.GamepadInput.Pad : null;
             if (pad == null)
             {
                 if (_padFed)
@@ -1327,8 +1361,8 @@ namespace CascadeMenu.ImGuiMenu
             io.ConfigFlags |= ImGuiConfigFlags.NavEnableGamepad;
             io.BackendFlags |= ImGuiBackendFlags.HasGamepad;
 
-            var confirm = CascadeMenu.Mods.Movement.GamepadInput.Confirm(pad);
-            var cancel = CascadeMenu.Mods.Movement.GamepadInput.Cancel(pad);
+            var confirm = NonsenseMenu.Mods.Movement.GamepadInput.Confirm(pad);
+            var cancel = NonsenseMenu.Mods.Movement.GamepadInput.Cancel(pad);
             // The two face buttons that are neither confirm nor cancel.
             var other1 = pad.buttonWest;
             var other2 = pad.buttonNorth;
@@ -1465,7 +1499,7 @@ namespace CascadeMenu.ImGuiMenu
 
             if (_panel == null)
             {
-                _panel = new GameObject("CascadeImGuiPanel");
+                _panel = new GameObject("NonsenseImGuiPanel");
                 if (Plugin.Root != null) _panel.transform.SetParent(Plugin.Root.transform, false);
                 _panel.AddComponent<MeshFilter>();
                 var renderer = _panel.AddComponent<MeshRenderer>();
@@ -1476,7 +1510,7 @@ namespace CascadeMenu.ImGuiMenu
                 _panelMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3100 };
                 renderer.sharedMaterial = _panelMaterial;
 
-                _panelMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Cascade ImGui Panel" };
+                _panelMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Nonsense ImGui Panel" };
                 _panel.GetComponent<MeshFilter>().sharedMesh = _panelMesh;
             }
 
@@ -1486,7 +1520,7 @@ namespace CascadeMenu.ImGuiMenu
 
         private static float PlayerScale
         {
-            get { return CascadeMenu.Menu.MenuAnchor.PlayerScale; }
+            get { return NonsenseMenu.Menu.MenuAnchor.PlayerScale; }
         }
 
         private void SizePanel(float widthMeters)
@@ -1503,7 +1537,7 @@ namespace CascadeMenu.ImGuiMenu
         {
             EnsurePanel();
             if (WristMode) FollowWrist(true);
-            else PlaceInFront(CascadeMenuBehaviour.ResolveViewCamera());
+            else PlaceInFront(NonsenseMenuBehaviour.ResolveViewCamera());
             _panel.SetActive(true);
         }
 
@@ -1514,7 +1548,7 @@ namespace CascadeMenu.ImGuiMenu
         private void FollowWrist(bool snap)
         {
             Transform hand = WristHand;
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (hand == null || camera == null)
             {
                 // Hand not ready: show it floating in front instead of nothing.

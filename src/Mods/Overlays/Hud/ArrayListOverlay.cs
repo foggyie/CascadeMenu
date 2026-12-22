@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Patches;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Patches;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// What the ArrayList and watermark show: the mods that are on (longest name
@@ -64,7 +64,7 @@ namespace CascadeMenu.Mods.Overlays
 
         internal static string Watermark()
         {
-            int ping = CascadeMenu.Mods.Player.PlayerActions.LocalPing();
+            int ping = NonsenseMenu.Mods.Player.PlayerActions.LocalPing();
             return PluginInfo.DisplayVersion + "  ·  " + Mathf.RoundToInt(_fps) + " fps" +
                    (ping >= 0 ? "  ·  " + ping + " ms" : string.Empty) +
                    "  ·  " + DateTime.Now.ToString("h:mm tt");
@@ -83,7 +83,7 @@ namespace CascadeMenu.Mods.Overlays
             _next = Time.unscaledTime + 0.25f;
 
             var fresh = new List<Entry>();
-            MenuConfig config = CascadeMenuBehaviour.Instance != null ? CascadeMenuBehaviour.Instance.Config : null;
+            MenuConfig config = NonsenseMenuBehaviour.Instance != null ? NonsenseMenuBehaviour.Instance.Config : null;
             if (HandLinkBlockPatch.Enabled) Add(fresh, "HandLink", "Player");
             if (JoystickFlyController.IsFlying) Add(fresh, "Fly", "Movement");
             if (config != null)
@@ -193,7 +193,7 @@ namespace CascadeMenu.Mods.Overlays
                 return;
             }
 
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             if (_canvas != null && _canvasVr != vr)
             {
                 Destroy(_canvas.gameObject);
@@ -217,7 +217,7 @@ namespace CascadeMenu.Mods.Overlays
             if (_watermarkText != null && OverlayText.Due(ref _nextText))
                 _watermarkText.text = WatermarkText();
 
-            Color accent = CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.49f, 0.36f, 1f);
+            Color accent = NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.49f, 0.36f, 1f);
             bool rainbow = _config.ArrayListRainbow.Value;
             for (int i = 0; i < _rowBars.Count; i++)
             {
@@ -230,16 +230,16 @@ namespace CascadeMenu.Mods.Overlays
             _canvasVr = vr;
             if (vr)
             {
-                Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (camera == null) return false;
                 _camera = camera;
-                _canvas = OverlayCanvas.Create("CascadeArrayList", camera, transform, 190,
+                _canvas = OverlayCanvas.Create("NonsenseArrayList", camera, transform, 190,
                     new Vector2(WorldWidth, WorldHeight), WorldScale, CameraOffset, out _canvasRect, out _);
                 return true;
             }
 
             // Flat screen: a real screen overlay, so the corners are the screen's corners.
-            var go = new GameObject("CascadeArrayList", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var go = new GameObject("NonsenseArrayList", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             DontDestroyOnLoad(go);
             _canvas = go.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -254,7 +254,7 @@ namespace CascadeMenu.Mods.Overlays
 
         private void FollowCamera()
         {
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null || camera == _camera) return;
             _camera = camera;
             _canvas.worldCamera = camera;
@@ -265,7 +265,7 @@ namespace CascadeMenu.Mods.Overlays
 
         private static string WatermarkText()
         {
-            return "<b>Cascade</b>  <alpha=#B0>" + ArrayListData.Watermark();
+            return "<b>Nonsense</b>  <alpha=#B0>" + ArrayListData.Watermark();
         }
 
         private void Build(IReadOnlyList<ArrayListData.Entry> entries)
@@ -280,7 +280,7 @@ namespace CascadeMenu.Mods.Overlays
             float s = Scale;
             float margin = (_canvasVr ? 16f : 18f);
             bool listRight = _config.ArrayListSide.Value == 0;
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             Color text = Style == 1 ? Color.white : theme != null ? (Color)theme.TextPrimary : Color.white;
             Color dim = new Color(text.r, text.g, text.b, 0.55f);
             string dimHex = ColorUtility.ToHtmlStringRGBA(dim);
@@ -288,7 +288,7 @@ namespace CascadeMenu.Mods.Overlays
             // ---- Watermark ---------------------------------------------------
             if (_config.WatermarkOn.Value)
             {
-                _watermark = CascadeUI.Rect("Watermark", _canvasRect);
+                _watermark = NonsenseUI.Rect("Watermark", _canvasRect);
                 Vector2 corner = new Vector2(listRight ? 0f : 1f, 1f);
                 _watermark.anchorMin = _watermark.anchorMax = corner;
                 _watermark.pivot = corner;
@@ -297,12 +297,12 @@ namespace CascadeMenu.Mods.Overlays
                 float left = 12f * s;
 
                 // Soft shadow under the watermark.
-                RectTransform shadow = CascadeUI.Rect("Shadow", _watermark);
-                CascadeUI.Stretch(shadow, -10f, -10f, -6f, -14f);
-                CascadeUI.Image(shadow, CascadeSprites.Shadow(10, 14), new Color(0f, 0f, 0f, 0.35f), Image.Type.Sliced).raycastTarget = false;
+                RectTransform shadow = NonsenseUI.Rect("Shadow", _watermark);
+                NonsenseUI.Stretch(shadow, -10f, -10f, -6f, -14f);
+                NonsenseUI.Image(shadow, NonsenseSprites.Shadow(10, 14), new Color(0f, 0f, 0f, 0.35f), Image.Type.Sliced).raycastTarget = false;
 
-                RectTransform body = CascadeUI.Rect("Body", _watermark);
-                CascadeUI.Stretch(body);
+                RectTransform body = NonsenseUI.Rect("Body", _watermark);
+                NonsenseUI.Stretch(body);
                 Piece(body, true);
                 if (Style == 0)
                 {
@@ -310,19 +310,19 @@ namespace CascadeMenu.Mods.Overlays
                     Color[] dots = { new Color(1f, 0.37f, 0.34f), new Color(1f, 0.74f, 0.18f), new Color(0.16f, 0.78f, 0.25f) };
                     for (int d = 0; d < 3; d++)
                     {
-                        RectTransform dot = CascadeUI.Rect("Dot" + d, _watermark);
+                        RectTransform dot = NonsenseUI.Rect("Dot" + d, _watermark);
                         dot.anchorMin = dot.anchorMax = new Vector2(0f, 0.5f);
                         dot.pivot = new Vector2(0f, 0.5f);
                         dot.anchoredPosition = new Vector2(left + d * 15f * s, 0f);
                         dot.sizeDelta = new Vector2(10f * s, 10f * s);
-                        CascadeUI.Image(dot, CascadeSprites.Circle(), dots[d], Image.Type.Simple).raycastTarget = false;
+                        NonsenseUI.Image(dot, NonsenseSprites.Circle(), dots[d], Image.Type.Simple).raycastTarget = false;
                     }
                     left += 52f * s;
                 }
                 else
                 {
                     // Accent dot (Glass) / accent strip on top (ImGui-like).
-                    RectTransform mark = CascadeUI.Rect("Accent", _watermark);
+                    RectTransform mark = NonsenseUI.Rect("Accent", _watermark);
                     Image markImage;
                     if (Style == 1)
                     {
@@ -330,7 +330,7 @@ namespace CascadeMenu.Mods.Overlays
                         mark.pivot = new Vector2(0f, 0.5f);
                         mark.anchoredPosition = new Vector2(left, 0f);
                         mark.sizeDelta = new Vector2(10f * s, 10f * s);
-                        markImage = CascadeUI.Image(mark, CascadeSprites.Circle(), Color.white, Image.Type.Simple);
+                        markImage = NonsenseUI.Image(mark, NonsenseSprites.Circle(), Color.white, Image.Type.Simple);
                         left += 20f * s;
                     }
                     else
@@ -340,20 +340,20 @@ namespace CascadeMenu.Mods.Overlays
                         mark.pivot = new Vector2(0.5f, 1f);
                         mark.offsetMin = new Vector2(0f, -2f * s);
                         mark.offsetMax = Vector2.zero;
-                        markImage = CascadeUI.Image(mark, CascadeSprites.White(), Color.white, Image.Type.Simple);
+                        markImage = NonsenseUI.Image(mark, NonsenseSprites.White(), Color.white, Image.Type.Simple);
                     }
                     markImage.raycastTarget = false;
                     _rowBars.Add(markImage);
                 }
-                RectTransform label = CascadeUI.Rect("Text", _watermark);
-                CascadeUI.Stretch(label, left, 12f * s, 0f, 0f);
-                _watermarkText = CascadeUI.Text(label, WatermarkText(), 13f * s, text, TextAlignmentOptions.Left);
+                RectTransform label = NonsenseUI.Rect("Text", _watermark);
+                NonsenseUI.Stretch(label, left, 12f * s, 0f, 0f);
+                _watermarkText = NonsenseUI.Text(label, WatermarkText(), 13f * s, text, TextAlignmentOptions.Left);
                 float width = left + _watermarkText.GetPreferredValues(_watermarkText.text, 1400f, h).x + 26f * s;
                 _watermark.sizeDelta = new Vector2(Mathf.Clamp(width, 160f * s, 900f * s), h);
             }
 
             // ---- ArrayList ---------------------------------------------------
-            _list = CascadeUI.Rect("List", _canvasRect);
+            _list = NonsenseUI.Rect("List", _canvasRect);
             Vector2 listCorner = new Vector2(listRight ? 1f : 0f, 1f);
             _list.anchorMin = _list.anchorMax = listCorner;
             _list.pivot = listCorner;
@@ -371,26 +371,26 @@ namespace CascadeMenu.Mods.Overlays
                     ? entry.Name + "  <size=78%><color=#" + dimHex + ">" + entry.Category + "</color></size>"
                     : entry.Name;
 
-                RectTransform row = CascadeUI.Rect("Row" + i, _list);
+                RectTransform row = NonsenseUI.Rect("Row" + i, _list);
                 row.anchorMin = row.anchorMax = listCorner;
                 row.pivot = listCorner;
                 Piece(row, false);
-                RectTransform label = CascadeUI.Rect("Text", row);
-                CascadeUI.Stretch(label, (listRight ? 10f : 13f) * s, (listRight ? 13f : 10f) * s, 0f, 0f);
-                TMP_Text t = CascadeUI.Text(label, content, 12f * s, text,
+                RectTransform label = NonsenseUI.Rect("Text", row);
+                NonsenseUI.Stretch(label, (listRight ? 10f : 13f) * s, (listRight ? 13f : 10f) * s, 0f, 0f);
+                TMP_Text t = NonsenseUI.Text(label, content, 12f * s, text,
                     listRight ? TextAlignmentOptions.Right : TextAlignmentOptions.Left, Style != 1);
                 float w = t.GetPreferredValues(content, 900f, rowH).x + 28f * s;
                 row.sizeDelta = new Vector2(w, rowH);
                 row.anchoredPosition = new Vector2(0f, -y);
 
                 // Accent bar on the outer edge.
-                RectTransform bar = CascadeUI.Rect("Bar", row);
+                RectTransform bar = NonsenseUI.Rect("Bar", row);
                 bar.anchorMin = new Vector2(listRight ? 1f : 0f, 0f);
                 bar.anchorMax = new Vector2(listRight ? 1f : 0f, 1f);
                 bar.pivot = new Vector2(listRight ? 1f : 0f, 0.5f);
                 bar.anchoredPosition = new Vector2(listRight ? -2f * s : 2f * s, 0f);
                 bar.sizeDelta = new Vector2(3f * s, Style == 2 ? 0f : -8f * s);
-                Image barImage = CascadeUI.Image(bar, Style == 2 ? CascadeSprites.White() : CascadeSprites.Rounded(2),
+                Image barImage = NonsenseUI.Image(bar, Style == 2 ? NonsenseSprites.White() : NonsenseSprites.Rounded(2),
                     Color.white, Style == 2 ? Image.Type.Simple : Image.Type.Sliced);
                 barImage.raycastTarget = false;
                 _rowBars.Add(barImage);
@@ -398,12 +398,12 @@ namespace CascadeMenu.Mods.Overlays
             }
             if (entries.Count > 22)
             {
-                RectTransform more = CascadeUI.Rect("More", _list);
+                RectTransform more = NonsenseUI.Rect("More", _list);
                 more.anchorMin = more.anchorMax = listCorner;
                 more.pivot = listCorner;
                 more.sizeDelta = new Vector2(200f * s, rowH);
                 more.anchoredPosition = new Vector2(0f, -y);
-                CascadeUI.Text(more, "+" + (entries.Count - 22) + " more", 11f * s, dim,
+                NonsenseUI.Text(more, "+" + (entries.Count - 22) + " more", 11f * s, dim,
                     listRight ? TextAlignmentOptions.Right : TextAlignmentOptions.Left);
             }
         }
@@ -415,25 +415,25 @@ namespace CascadeMenu.Mods.Overlays
             {
                 case 1: // Glass Handheld: frosted white glass
                 {
-                    CascadeUI.Panel(rect, new Color(1f, 1f, 1f, 0.16f), big ? 12 : 8).raycastTarget = false;
-                    RectTransform border = CascadeUI.Rect("Border", rect);
-                    CascadeUI.Stretch(border);
-                    CascadeUI.Outline(border, new Color(1f, 1f, 1f, 0.35f), big ? 12 : 8).raycastTarget = false;
+                    NonsenseUI.Panel(rect, new Color(1f, 1f, 1f, 0.16f), big ? 12 : 8).raycastTarget = false;
+                    RectTransform border = NonsenseUI.Rect("Border", rect);
+                    NonsenseUI.Stretch(border);
+                    NonsenseUI.Outline(border, new Color(1f, 1f, 1f, 0.35f), big ? 12 : 8).raycastTarget = false;
                     break;
                 }
                 case 2: // Dear ImGui look: flat dark box
-                    CascadeUI.Panel(rect, new Color(0.06f, 0.06f, 0.075f, 0.9f), 2).raycastTarget = false;
+                    NonsenseUI.Panel(rect, new Color(0.06f, 0.06f, 0.075f, 0.9f), 2).raycastTarget = false;
                     break;
                 default: // macOS window: dark rounded window piece with a soft border
                 {
-                    CascadeTheme theme = CascadeTheme.Active;
+                    NonsenseTheme theme = NonsenseTheme.Active;
                     Color window = theme != null ? (Color)theme.ToastBg : new Color(0.08f, 0.08f, 0.1f, 0.9f);
                     window.a = Mathf.Max(window.a, 0.88f);
-                    CascadeUI.Panel(rect, window, big ? 10 : 7).raycastTarget = false;
-                    RectTransform border = CascadeUI.Rect("Border", rect);
-                    CascadeUI.Stretch(border);
+                    NonsenseUI.Panel(rect, window, big ? 10 : 7).raycastTarget = false;
+                    RectTransform border = NonsenseUI.Rect("Border", rect);
+                    NonsenseUI.Stretch(border);
                     Color line = theme != null ? (Color)theme.ToastBorder : new Color(1f, 1f, 1f, 0.12f);
-                    CascadeUI.Outline(border, line, big ? 10 : 7).raycastTarget = false;
+                    NonsenseUI.Outline(border, line, big ? 10 : 7).raycastTarget = false;
                     break;
                 }
             }

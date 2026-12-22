@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Procedural lightning: a ray from the sky finds where the bolt actually
@@ -136,7 +136,7 @@ namespace CascadeMenu.Mods.Visual.World
         {
             try
             {
-                _root = new GameObject("CascadeWorldLightning");
+                _root = new GameObject("NonsenseWorldLightning");
                 if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
 
                 _boltMat = ModKit.UnlitMaterial(Color.white);
@@ -438,7 +438,7 @@ namespace CascadeMenu.Mods.Visual.World
             if (_flashQuad == null)
             {
                 _flashQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                _flashQuad.name = "CascadeLightningFlash";
+                _flashQuad.name = "NonsenseLightningFlash";
                 Collider collider = _flashQuad.GetComponent<Collider>();
                 if (collider != null) UnityEngine.Object.Destroy(collider);
                 _flashMat = ModKit.UnlitMaterial(Color.white);

@@ -4,12 +4,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using Photon.Voice.Unity;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Text to speech. Type a line, press Speak (or the mod's keybind) and a
@@ -22,7 +22,7 @@ namespace CascadeMenu.Mods.Player
         internal static readonly string[] VoiceNames = { "Default voice", "Female voice", "Male voice" };
         internal static readonly string[] OutputNames = { "Mic + me", "Mic only (others hear)", "Only me" };
 
-        private string _text = "Hello from Cascade";
+        private string _text = "Hello from Nonsense";
         private int _voice = 0;
         private int _output = 0;
         private float _rate = 0f;
@@ -136,7 +136,7 @@ namespace CascadeMenu.Mods.Player
             _result = null;
             _error = null;
 
-            string folder = Path.Combine(Path.GetTempPath(), "CascadeTTS");
+            string folder = Path.Combine(Path.GetTempPath(), "NonsenseTTS");
             string id = Guid.NewGuid().ToString("N").Substring(0, 8);
             string scriptPath = Path.Combine(folder, "speak.ps1");
             string textPath = Path.Combine(folder, id + ".txt");
@@ -145,7 +145,7 @@ namespace CascadeMenu.Mods.Player
             var worker = new Thread(() => Synthesize(folder, scriptPath, textPath, wavPath, text, rate, volume, voice))
             {
                 IsBackground = true,
-                Name = "CascadeTTS"
+                Name = "NonsenseTTS"
             };
             worker.Start();
             Plugin.Instance.StartCoroutine(WaitAndPlay(wavPath, textPath, output));
@@ -187,7 +187,7 @@ namespace CascadeMenu.Mods.Player
 
                 using (Process process = Process.Start(info))
                 {
-                    CascadeMenu.Mods.Util.ChildProcesses.Track(process);
+                    NonsenseMenu.Mods.Util.ChildProcesses.Track(process);
                     if (process == null)
                     {
                         _error = "Could not start PowerShell.";
@@ -223,14 +223,14 @@ namespace CascadeMenu.Mods.Player
             if (_result == null)
             {
                 Notify("Text To Speech", "Failed: " + (_error ?? "timed out"));
-                Debug.LogWarning("[Cascade TTS] " + (_error ?? "timed out"));
+                Debug.LogWarning("[Nonsense TTS] " + (_error ?? "timed out"));
                 yield break;
             }
 
             AudioClip clip = null;
             try
             {
-                clip = LoadWav(File.ReadAllBytes(wavPath), "CascadeTTS");
+                clip = LoadWav(File.ReadAllBytes(wavPath), "NonsenseTTS");
             }
             catch (Exception exception)
             {
@@ -292,7 +292,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Cascade TTS] mic routing failed: " + exception.Message);
+                Debug.LogWarning("[Nonsense TTS] mic routing failed: " + exception.Message);
                 RestoreMic();
                 return false;
             }
@@ -315,7 +315,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Cascade TTS] mic restore failed: " + exception.Message);
+                Debug.LogWarning("[Nonsense TTS] mic restore failed: " + exception.Message);
             }
         }
 
@@ -337,7 +337,7 @@ namespace CascadeMenu.Mods.Player
         {
             if (_local == null)
             {
-                var go = new GameObject("CascadeTTSLocal");
+                var go = new GameObject("NonsenseTTSLocal");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _local = go.AddComponent<AudioSource>();
                 _local.playOnAwake = false;

@@ -4,16 +4,16 @@ using System.IO;
 using System.Text;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Cosmetics
+namespace NonsenseMenu.Mods.Cosmetics
 {
     /// <summary>
     /// Reads the cosmetics a remote rig is currently wearing and turns them into
@@ -148,7 +148,7 @@ namespace CascadeMenu.Mods.Cosmetics
 
         private static KeyValuePair<string, string>[] LoadSpecialIds()
         {
-            const string resource = "CascadeMenu.roles.json";
+            const string resource = "NonsenseMenu.roles.json";
             try
             {
                 using (Stream stream = typeof(CosmeticChecker).Assembly.GetManifestResourceStream(resource))
@@ -156,7 +156,7 @@ namespace CascadeMenu.Mods.Cosmetics
                     if (stream == null)
                     {
                         Plugin.Log?.LogWarning(
-                            "Cascade cosmetic roles resource is missing; using built-in defaults.");
+                            "Nonsense cosmetic roles resource is missing; using built-in defaults.");
                         return DefaultSpecialIds;
                     }
 
@@ -166,7 +166,7 @@ namespace CascadeMenu.Mods.Cosmetics
                         if (table == null || table.roles == null || table.roles.Length == 0)
                         {
                             Plugin.Log?.LogWarning(
-                                "Cascade cosmetic roles resource is empty; using built-in defaults.");
+                                "Nonsense cosmetic roles resource is empty; using built-in defaults.");
                             return DefaultSpecialIds;
                         }
 
@@ -182,7 +182,7 @@ namespace CascadeMenu.Mods.Cosmetics
                         if (entries.Count == 0)
                         {
                             Plugin.Log?.LogWarning(
-                                "Cascade cosmetic roles resource has no usable entries; using built-in defaults.");
+                                "Nonsense cosmetic roles resource has no usable entries; using built-in defaults.");
                             return DefaultSpecialIds;
                         }
 
@@ -193,7 +193,7 @@ namespace CascadeMenu.Mods.Cosmetics
             catch (Exception exception)
             {
                 Plugin.Log?.LogWarning(
-                    "Cascade cosmetic roles load failed; using built-in defaults: " + exception.Message);
+                    "Nonsense cosmetic roles load failed; using built-in defaults: " + exception.Message);
                 return DefaultSpecialIds;
             }
         }
