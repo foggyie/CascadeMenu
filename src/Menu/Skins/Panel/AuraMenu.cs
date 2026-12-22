@@ -25,6 +25,7 @@ namespace NonsenseMenu.Menu.Skins
         private const float RailW = 84f, MX = 96f, MW = 480f, SX = 592f, SW = 400f, PagerY = 548f;
         private const float RowH = 52f, RowStep = 62f, SetRowH = 48f, SetStep = 54f;
         private const int RowsPerPage = 6, SetRowsPerPage = 7;
+        private const int OwnFirstRows = 4; // rows that fit under the gradient and size pickers
 
         private static readonly string[] PresetNames = { "Sunset", "Ocean", "Neon", "Ember", "Mono" };
         private static readonly string[][] PresetHex =
@@ -155,8 +156,11 @@ namespace NonsenseMenu.Menu.Skins
 
         protected override int PageCount
         {
-            get { return OwnView ? 1 : Mathf.Max(1, (MainLines().Count + RowsPerPage - 1) / RowsPerPage); }
+            get { return OwnView ? OwnPages(OwnSettings().Count) : Mathf.Max(1, (MainLines().Count + RowsPerPage - 1) / RowsPerPage); }
         }
+
+        /// <summary>Settings → Aura: a first page with the pickers, then full pages of rows.</summary>
+        private static int OwnPages(int count) { return 1 + (Mathf.Max(0, count - OwnFirstRows) + SetRowsPerPage - 1) / SetRowsPerPage; }
 
         private List<PageLine> SettingsLines() { return ModSettingsLines(_settingsMod); }
 
@@ -217,7 +221,7 @@ namespace NonsenseMenu.Menu.Skins
         private Sprite Logo(int preset)
         {
             Color[] s = Stops;
-            return PanelArt.Ring("aura_logo_" + preset, 96, 16f, new[] { s[0], s[1], s[2], s[3], s[0] });
+            return PanelArt.Logo("aura_logo_" + preset, 96, 16f, new[] { s[0], s[1], s[2], s[3], s[0] });
         }
 
         // ---------------------------------------------------------------
@@ -510,11 +514,11 @@ namespace NonsenseMenu.Menu.Skins
                 case LineKind.Action:
                 {
                     Image bg = Box(x, y, w, SetRowH, rowBg, 14);
-                    Text(x + 14f, y, w - 150f, SetRowH, l.Label, 16f, TextMain);
+                    Text(x + 14f, y, w - 176f, SetRowH, l.Label, 16f, TextMain);
                     string v = l.ValueText;
                     if (string.IsNullOrEmpty(v)) v = "Go";
-                    Sprite(x + w - 126f, y + 8f, 116f, 32f, PillOn(116, 32), Color.white);
-                    Text(x + w - 126f, y + 8f, 116f, 32f, Fit(v, 14), 14f, Color.white, TextAlignmentOptions.Center, true);
+                    Sprite(x + w - 152f, y + 8f, 142f, 32f, PillOn(142, 32), Color.white);
+                    Text(x + w - 152f, y + 8f, 142f, 32f, Fit(v, 16), 14f, Color.white, TextAlignmentOptions.Center, true);
                     Hit(x, y, w, SetRowH, l.Click, bg, new Color(1f, 1f, 1f, 0.08f)).Line = l;
                     return;
                 }
@@ -556,6 +560,16 @@ namespace NonsenseMenu.Menu.Skins
         private void DrawOwn(float y)
         {
             float x = MX + 20f, w = MW - 40f;
+            List<PageLine> rest = OwnSettings();
+            int pages = OwnPages(rest.Count);
+            Page = Mathf.Clamp(Page, 0, pages - 1);
+            DrawPager(MX, MW, Page, pages, () => TurnPage(-1), () => TurnPage(1), p => { Page = p; MarkDirty(); });
+            if (Page > 0)
+            {
+                int first = OwnFirstRows + (Page - 1) * SetRowsPerPage;
+                for (int i = 0; i < SetRowsPerPage && first + i < rest.Count; i++) DrawSetting(rest[first + i], x, y + i * SetStep, w);
+                return;
+            }
             Text(x + 4f, y, w, 22f, "Gradient", 15f, TextDim);
             float sw = (w - 4f * 10f) / 5f;
             for (int i = 0; i < PresetHex.Length; i++)
@@ -584,9 +598,8 @@ namespace NonsenseMenu.Menu.Skins
                 Hit(sx, y2 + 30f, segW, 32f, () => { if (_screenEntry != null) _screenEntry.Value = v; }, seg, i == cur ? Color.white : new Color(1f, 1f, 1f, 0.07f));
             }
 
-            List<PageLine> rest = OwnSettings();
             float ry = y2 + 82f;
-            for (int i = 0; i < rest.Count; i++)
+            for (int i = 0; i < OwnFirstRows && i < rest.Count; i++)
             {
                 DrawSetting(rest[i], x, ry, w);
                 ry += SetStep;

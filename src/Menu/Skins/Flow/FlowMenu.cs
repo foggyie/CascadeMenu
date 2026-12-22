@@ -2185,7 +2185,10 @@ namespace NonsenseMenu.Menu.Skins
             float x = Pad;
 
             // Wordmark: one label, two colours.
-            string mark = "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">Cas</color>cade";
+            string brand = MenuBrand.Name;
+            int cut = brand.IndexOf(' ');
+            if (cut <= 0) cut = Mathf.Min(3, brand.Length);
+            string mark = "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + ">" + brand.Substring(0, cut) + "</color>" + brand.Substring(cut);
             TextMeshProUGUI markLabel = Lbl(_headerRoot, "Mark", mark, 27f, TextCol, x, cy - 20f, 200f, 40f, TextAlignmentOptions.Left, true);
             float mw = Mathf.Min(200f, TextWidth(markLabel) + 2f);
             SetRect(markLabel.rectTransform, x, cy - 20f, mw, 40f);

@@ -179,7 +179,7 @@ namespace NonsenseMenu.Menu.Skins
             // Top strip: logo, name, count, close.
             Image strip = Box(0f, 0f, W, Top - 6f, new Color(0.07f, 0.07f, 0.09f, 0.92f), 10);
             GlassTarget.Mark(strip, false);
-            Sprite(12f, 7f, 26f, 26f, PanelArt.Ring("cg_logo_" + AccentIndex(), 64, 11f, new[] { Lighter(accent, 0.35f), accent, Lighter(accent, 0.35f) }), Color.white);
+            Sprite(12f, 7f, 26f, 26f, PanelArt.Logo("cg_logo_" + AccentIndex(), 64, 11f, new[] { Lighter(accent, 0.35f), accent, Lighter(accent, 0.35f) }), Color.white);
             Text(46f, 0f, 300f, Top - 6f, "<b>Nonsense</b>  <color=#9a9aa6>Click GUI</color>", 18f, text);
             Text(W - 800f, 0f, 160f, Top - 6f, ModRegistry.EnabledCount + " enabled", 14f, dim, TextAlignmentOptions.MidlineRight);
             if (InRoom)
