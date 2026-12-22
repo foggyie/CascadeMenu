@@ -324,6 +324,11 @@ namespace NonsenseMenu.Mods.Player
                 return;
             }
 
+            if (!BanWarning.Confirmed("Publish to room"))
+            {
+                SetStatus("Ban risk: turn it on again within 10 seconds to publish anyway.");
+                return;
+            }
             bool ok = SpoofState.PublishId(id);
             SetStatus(ok
                 ? "Published " + id + " to this room as your mothershipId."

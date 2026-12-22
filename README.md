@@ -35,7 +35,7 @@ Everything ships as one file: **`NonsenseMenu.dll`** (version **1.4.x**: the las
 | **VR** | **B / Y** (or stick click / A / X, set in Controls) |
 | **Gamepad** | **Back / View** (Create on PlayStation, − on Nintendo), with Controller Play on |
 
-On the first launch a **Welcome** screen asks which menu style you want. You can change it any time in **Settings → Appearance → Menu style**, or from the **Menu style** button / list that every style now has.
+On the first launch the **Setup guide** shows moving pictures of every menu. Pick one (Dear ImGui also asks for Simple mode or a skin), then on your hand or in the world, then where notifications go, and it gets everything ready. Open it again from **Settings → Appearance → Setup guide**. You can also change just the menu any time in **Settings → Appearance → Menu style**, or from the **Menu style** button / list that every style now has.
 
 Settings save automatically to `BepInEx\config\com.nonsenseui.gorillatag.cfg`.
 
@@ -255,6 +255,7 @@ A few things do use the game's networking:
 - **Block Gun** and **Spawn Resource** only work as host or with game authority.
 - **Tag All** tags through the game's own tag report.
 - **Gorilla Legs** with "Let others see mine" on sets a small player property, so players running GorillaLegs draw your legs too. Off by default.
+- **Ban risk:** players have reported bans for setting custom player properties. **Custom Property** and **Publish to room** warn you and need a second press; Gorilla Legs sharing warns you when it is on.
 
 ---
 

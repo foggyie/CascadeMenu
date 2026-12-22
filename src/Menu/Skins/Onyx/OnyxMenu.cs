@@ -94,6 +94,15 @@ namespace NonsenseMenu.Menu.Skins
         internal bool IsTyping { get { return _open && (_edit != null || (_view == View.Search && _screen)); } }
 
         private bool RightAnchor { get { return _anchor != null && _anchor.Value == 1; } }
+        private static OnyxMenu _self;
+
+        /// <summary>On a hand or wrist rather than a panel in the world (for the setup guide).</summary>
+        internal static bool OnHand
+        {
+            get { return _self != null && _self.PlaceMode != 2; }
+            set { if (_self != null && _self._place != null) _self._place.Value = value ? 0 : 2; }
+        }
+
         private int PlaceMode { get { return _place != null ? Mathf.Clamp(_place.Value, 0, 2) : 0; } }
         private int Interact { get { return _interact != null ? Mathf.Clamp(_interact.Value, 0, 2) : 0; } }
         private int Quality { get { return _quality != null ? Mathf.Clamp(_quality.Value, 0, 3) : 1; } }
@@ -109,6 +118,7 @@ namespace NonsenseMenu.Menu.Skins
             if (config == null || config.File == null) return;
             ConfigFile f = config.File;
             _interact = f.Bind(Section, "Interaction", 0, new ConfigDescription("VR: 0 raycast (laser line), 1 cursor (just a dot, click with the trigger), 2 touch with your finger", new AcceptableValueRange<int>(0, 2)));
+            _self = this;
             _place = f.Bind(Section, "Placement", 0, new ConfigDescription("VR: 0 floats above your hand, 1 small wrist menu, 2 a panel in the world (grip to move it)", new AcceptableValueRange<int>(0, 2)));
             _quality = f.Bind(Section, "Render Quality", 1, new ConfigDescription("0 extra high, 1 high, 2 medium, 3 low: lower draws fewer shadows and refreshes live values less often", new AcceptableValueRange<int>(0, 3)));
             _autoHide = f.Bind(Section, "Auto Hide", 0, new ConfigDescription("Close the menu after you leave it alone: 0 off, 1 10 s, 2 20 s, 3 30 s, 4 1 min, 5 2 min", new AcceptableValueRange<int>(0, HideSeconds.Length - 1)));

@@ -169,6 +169,8 @@ namespace NonsenseMenu.Mods.Player
             Name = "Custom Property";
             isToggle = false;
 
+            AddSetting(ModSetting.Info("warning", "WARNING: ban risk", BanWarning.Short, () => "Press twice to run", () => true));
+
             AddSetting(ModSetting.Text(
                 "key", "Property key",
                 "Photon custom property key name",
@@ -200,6 +202,7 @@ namespace NonsenseMenu.Mods.Player
 
             string val = _propValue ?? string.Empty;
             bool remove = _actionMode == 1;
+            if (!remove && !BanWarning.Confirmed("Custom Property")) return;
 
             try
             {

@@ -1137,6 +1137,9 @@ namespace NonsenseMenu.Menu
                     () => config.MenuReanchorDistance.Value,
                     value => config.MenuReanchorDistance.Value = value,
                     value => value <= 0.01f ? "off" : value.ToString("0") + " m")
+                .Toggle("Hold in hand (VR)", "The macOS window, Flow and Sketch sit above your other hand and go where it goes",
+                    () => config.HoldMenu.Value,
+                    value => config.HoldMenu.Value = value)
                 .Toggle("Smooth follow", "Optional: glide after the head instead of staying put",
                     () => config.FollowHead.Value,
                     value => config.FollowHead.Value = value);
@@ -1179,7 +1182,7 @@ namespace NonsenseMenu.Menu
                         config.FewerTabs.Value = value;
                         menu.QueueRebuild();
                     })
-                .Button("Welcome screen", "Show the first-launch menu chooser again", "Show",
+                .Button("Setup guide", "Moving pictures of every menu: pick one, an ImGui skin or Simple mode, on your hand or in the world, and where notifications go", "Open",
                     () => menu.ShowWelcome(), false)
                 .Slider("UI scale", "Scale the entire window smaller or larger (up to 2x)",
                     0.6f, 2f,

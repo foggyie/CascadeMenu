@@ -68,6 +68,7 @@ namespace NonsenseMenu.Menu
         public readonly ConfigEntry<int> FatefulAccent;
         public readonly ConfigEntry<int> ModOrder;
         public readonly ConfigEntry<bool> SetupDone;
+        public readonly ConfigEntry<bool> HoldMenu;
         public readonly ConfigEntry<int> ImGuiTabs;
         public readonly ConfigEntry<int> ImGuiWindowSize;
         public readonly ConfigEntry<string> ImGuiName;
@@ -657,6 +658,12 @@ namespace NonsenseMenu.Menu
                 0,
                 new ConfigDescription("0 = Wrist / Hand, 1 = Floating In Front, 2 = Wrist-Tap Toggle",
                     new AcceptableValueRange<int>(0, 2)));
+
+            HoldMenu = config.Bind(
+                "Window",
+                "Hold Menu In Hand",
+                false,
+                "VR: the macOS window, Flow and Sketch sit above your other hand at a smaller size and go where it goes (off: they stay in the world)");
 
             HandheldAura = config.Bind(
                 "Window",
@@ -1359,6 +1366,7 @@ namespace NonsenseMenu.Menu
             FatefulPointer.Value = 1;
             FatefulAccent.Value = 0;
             HandheldAttach.Value = 0;
+            HoldMenu.Value = false;
             HandheldAura.Value = true;
             BigSliders.Value = true;
             SubTabStyle.Value = 0;

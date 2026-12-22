@@ -112,6 +112,9 @@ namespace NonsenseMenu.ImGuiMenu
             CreateVgui(),
             CreateSkeet(),
         };
+        /// <summary>A skin by its Settings index (null for 0, the regular layout).</summary>
+        internal static ImGuiSkin At(int index) { return index > 0 && index < All.Length ? All[index] : null; }
+
         /// <summary>Used if skin code runs without a picked skin (never null).</summary>
         internal static ImGuiSkin Fallback
         {

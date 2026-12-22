@@ -47,7 +47,7 @@ namespace NonsenseMenu.Mods.Fun
                 () => NormalAtComputer, v => NormalAtComputer = v));
             AddSetting(ModSetting.Toggle("others", "Show other players' legs", "Shows legs on players who run Gorilla Legs too (only you see this)",
                 () => ShowOthers, v => ShowOthers = v));
-            AddSetting(ModSetting.Toggle("share", "Let others see mine", "Tells players who run Gorilla Legs that you have legs on, so their game draws yours too. Off: only you see them (for example in a mirror)",
+            AddSetting(ModSetting.Toggle("share", "Let others see mine", BanWarning.Short + " Tells players who run Gorilla Legs that you have legs on, so their game draws yours too. Off: only you see them (for example in a mirror)",
                 () => ShareMine, v => { ShareMine = v; if (_driver != null) _driver.MarkDirty(); }));
             AddSetting(ModSetting.Info("credit", "Credit", "Based on GorillaLegs by PurpleMoonieee (GPL-3.0)", () => "GorillaLegs by PurpleMoonieee"));
         }
@@ -79,6 +79,7 @@ namespace NonsenseMenu.Mods.Fun
         private float _nextMarker;
         private bool _markerSent;
         private bool _markerDirty = true;
+        private static bool _warned; // once per game start
 
         private Transform[] _stations = new Transform[0];
         private float _nextStations;
@@ -213,6 +214,11 @@ namespace NonsenseMenu.Mods.Fun
                 table[GorillaLegsMod.MarkerKey] = on ? (object)"1" : null;   // null removes it
                 PhotonNetwork.LocalPlayer.SetCustomProperties(table);
                 _markerSent = on;
+                if (on && !_warned)
+                {
+                    _warned = true;
+                    ModKit.Notify("Gorilla Legs: ban risk", "\"Let others see mine\" sets a custom property. Players have reported bans for that. Turn it off to be safe.");
+                }
             }
             catch (Exception e)
             {

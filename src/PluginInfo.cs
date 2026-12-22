@@ -22,6 +22,9 @@ namespace NonsenseMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "Setup guide (Settings → Appearance → Setup guide): moving pictures of every menu, Dear ImGui in Simple mode or any skin, on your hand or in the world, notifications on your hand or fixed, then it gets everything ready",
+            "Hold in hand for the macOS window, Flow and Sketch (VR)",
+            "Ban warning on everything that sets a custom property: Custom Property and Publish to room need a second press, and Gorilla Legs sharing warns you",
             "New name: the menu is now called Nonsense. Your settings, profiles, backgrounds and sounds are copied over by themselves the first time it starts",
             "New menu style: Onyx, a clean desktop-client window (dark or light): sidebar sections and a profile card, config and config-group dropdowns, search with suggested keywords from what you use most, every sub-tab as a card with switches, slider tracks, dropdowns, colour pickers and ⋯ for a mod's settings",
             "Onyx Inventory: wear any cosmetic on yourself (only you see it) with a live preview gorilla you can spin, Unlock all, Take everything off, and change your colour with a picker or 0-9 sliders",

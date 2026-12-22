@@ -642,7 +642,7 @@ namespace NonsenseMenu.Menu.Skins
         }
 
         /// <summary>Compact VR size (the "Hand" button): a small window that's easy to carry.</summary>
-        private bool Handheld { get { return !_screen && _config != null && _config.FlowHandheld.Value; } }
+        private bool Handheld { get { return !_screen && _config != null && (_config.FlowHandheld.Value || _config.HoldMenu.Value); } }
 
         /// <summary>A level frame at the hand that faces away from your head.</summary>
         private static Quaternion HoldYaw(Transform hold, Camera cam)
@@ -690,6 +690,13 @@ namespace NonsenseMenu.Menu.Skins
         {
             Resize();
             if (_grabbing || _resizing || _laserMoving || _sizeMode != 0) return;
+            if (_config != null && _config.HoldMenu.Value && GorillaTagger.Instance != null)
+            {
+                // Above the hand that isn't pointing.
+                HoldInHand(_config.FlowPointer.Value == 0 ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform);
+                StorePose();
+                return;
+            }
             Transform a = Anchor;
             if (a == null || _canvasRect == null) return;
             if (!_placed) { PlaceOrRestore(); return; }
@@ -1733,6 +1740,7 @@ namespace NonsenseMenu.Menu.Skins
 
             _entries.Add(Head("Controls"));
             _entries.Add(SwitchEntry("Small handheld size (VR)", c.FlowHandheld));
+            _entries.Add(SwitchEntry("Hold in hand (VR)", c.HoldMenu));
             _entries.Add(SliderEntry("Handheld size", c.FlowHandSize, 0.2f, 0.7f, 0.02f, v => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "m"));
             _entries.Add(ChoiceEntry("Pointer hand", new[] { "Left", "Right" }, () => c.FlowPointer.Value == 0 ? 0 : 1, v => { c.FlowPointer.Value = v; _hasSmooth = false; }));
             _entries.Add(new Entry { Label = "Recenter", TagKind = 4, Click = Recenter });

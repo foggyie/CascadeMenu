@@ -161,6 +161,13 @@ namespace NonsenseMenu.Menu.Skins
                 "In VR press buttons by touching them with your other hand (the laser still works)");
         }
 
+        /// <summary>Hold In Hand, for the setup guide.</summary>
+        internal bool HeldInHand
+        {
+            get { return HoldInHandOn; }
+            set { if (_handEntry != null) _handEntry.Value = value; }
+        }
+
         protected bool HoldInHandOn { get { return _handEntry != null && _handEntry.Value; } }
         protected bool TouchToPress { get { return _pokeEntry != null && _pokeEntry.Value; } }
 
@@ -203,7 +210,7 @@ namespace NonsenseMenu.Menu.Skins
         /// <summary>Runs each frame while open: typing, Ctrl+F / slash to search, Escape closes the pop-up.</summary>
         private bool PopupKeys(Keyboard keyboard)
         {
-            if (keyboard == null) return false;
+            if (keyboard == null || !HasMenuTools) return false;
             if (_pop == Pop.Search)
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) { ClosePop(); MenuSearch.Discard(); return true; }

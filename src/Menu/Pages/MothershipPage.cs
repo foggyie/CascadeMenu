@@ -137,7 +137,7 @@ namespace NonsenseMenu.Menu
 
             page.Section("Share Mothership ID", "Your player's own mothershipId property")
                 .InTab("Network")
-                .Toggle("Publish to room", "Sets mothershipId on your Photon player; every client can read it",
+                .Toggle("Publish to room", NonsenseMenu.Mods.BanWarning.Short + " Sets mothershipId on your Photon player",
                     () => SpoofState.ShareIdToRoom, MothershipActions.SetShareId)
                 .Button("Publish now", "Re-send after joining a room", "Publish",
                     MothershipActions.RepublishShareId, false)

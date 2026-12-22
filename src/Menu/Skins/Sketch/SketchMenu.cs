@@ -481,6 +481,7 @@ namespace NonsenseMenu.Menu.Skins
                 Dec = () => c.SketchPointer.Value = 1 - Mathf.Clamp(c.SketchPointer.Value, 0, 1),
                 Inc = () => c.SketchPointer.Value = 1 - Mathf.Clamp(c.SketchPointer.Value, 0, 1)
             });
+            _rows.Add(new Row { Kind = RowKind.Value, Label = "Hold in hand (VR)", Value = c.HoldMenu.Value ? "On" : "Off", Dec = () => c.HoldMenu.Value = !c.HoldMenu.Value, Inc = () => c.HoldMenu.Value = !c.HoldMenu.Value });
             _rows.Add(new Row { Kind = RowKind.Action, Label = "Recenter", Value = "In front of you", Click = Recenter });
             _rows.Add(new Row { Kind = RowKind.Header, Label = "Menu style" });
             for (int si = 0; si < MenuStyles.Names.Length; si++)
@@ -1106,7 +1107,7 @@ namespace NonsenseMenu.Menu.Skins
         private void Resize()
         {
             if (_config == null || _canvasRect == null) return;
-            float s = Mathf.Clamp(_config.SketchSize.Value, 0.4f, 1.6f) * PlayerScale / W;
+            float s = Mathf.Clamp(_config.SketchSize.Value, 0.4f, 1.6f) * (_config.HoldMenu.Value ? 0.55f : 1f) * PlayerScale / W;
             _canvasRect.localScale = new Vector3(s, s, s);
         }
 
@@ -1234,6 +1235,13 @@ namespace NonsenseMenu.Menu.Skins
         {
             Resize();
             if (_grabbing || _resizing) return;
+            if (_config != null && _config.HoldMenu.Value && GorillaTagger.Instance != null)
+            {
+                // Above the hand that isn't pointing.
+                HoldInHand(_config.SketchPointer.Value == 0 ? GorillaTagger.Instance.rightHandTransform : GorillaTagger.Instance.leftHandTransform);
+                StorePose();
+                return;
+            }
             Transform a = Anchor;
             if (a == null || _canvasRect == null) return;
             if (!_placed) { PlaceOrRestore(); return; }

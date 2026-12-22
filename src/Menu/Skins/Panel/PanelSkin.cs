@@ -34,6 +34,7 @@ namespace NonsenseMenu.Menu.Skins
             Add(host.AddComponent<AuraMenu>(), menu, config);
             Add(host.AddComponent<OrbitMenu>(), menu, config);
             Add(host.AddComponent<TemplateMenu>(), menu, config);
+            Add(host.AddComponent<SetupGuide>(), menu, config);
         }
 
         private static void Add(PanelSkin skin, NonsenseMenuBehaviour menu, MenuConfig config)
@@ -101,6 +102,11 @@ namespace NonsenseMenu.Menu.Skins
         protected virtual void AppendSignature(StringBuilder sb) { }
         /// <summary>VR world-space: bend into a curve (Orbit). 0 = flat.</summary>
         protected virtual void Tick() { }
+
+        /// <summary>False closes the panel (the player switched to another style).</summary>
+        protected virtual bool StyleInUse { get { return Config != null && Config.MenuStyle.Value == StyleId; } }
+        /// <summary>Search, style list and the right-click menu (the setup guide has none).</summary>
+        protected virtual bool HasMenuTools { get { return true; } }
 
         protected float W { get { return PanelSize.x; } }
         protected float H { get { return PanelSize.y; } }
@@ -244,7 +250,7 @@ namespace NonsenseMenu.Menu.Skins
         private void LateUpdate()
         {
             if (!_active) return;
-            if (_open && (Config == null || Config.MenuStyle.Value != StyleId)) SetOpen(false);
+            if (_open && !StyleInUse) SetOpen(false);
             try
             {
                 Keyboard keyboard = Keyboard.current;
@@ -720,7 +726,7 @@ namespace NonsenseMenu.Menu.Skins
 
             float wheel = mouse.scroll.ReadValue().y;
             if (inside && Mathf.Abs(wheel) > 0.01f) RoutedScroll(tx, ty, wheel > 0f ? -1 : 1);
-            if (mouse.rightButton.wasPressedThisFrame && inside) OpenRightClick(Find(tx, ty));
+            if (HasMenuTools && mouse.rightButton.wasPressedThisFrame && inside) OpenRightClick(Find(tx, ty));
         }
 
         // -----------------------------------------------------------------

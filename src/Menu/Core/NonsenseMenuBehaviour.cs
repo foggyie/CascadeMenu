@@ -890,7 +890,8 @@ namespace NonsenseMenu.Menu
         /// </summary>
         private void EnforceOneMenu()
         {
-            if (_config == null || !_config.SetupDone.Value) return; // welcome screen uses the window
+            if (_config == null || !_config.SetupDone.Value) return;
+            if (NonsenseMenu.Menu.Skins.SetupGuide.Current != null && NonsenseMenu.Menu.Skins.SetupGuide.Current.IsOpen) return;
             int style = Mathf.Clamp(_config.MenuStyle.Value, 0, MenuStyles.Names.Length - 1);
             if (style != 2 && ImGuiBridge.IsOpen && !_imguiPopout) ImGuiBridge.SetOpen(false);
             if (style != 3 && _waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
@@ -900,7 +901,7 @@ namespace NonsenseMenu.Menu
             if (style != 11 && _synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
             if (style != 12 && _onyxMenu != null && _onyxMenu.IsOpen) _onyxMenu.SetOpen(false);
             NonsenseMenu.Menu.Skins.PanelSkin.CloseOthers(style);
-            if (style != 0 && _open && !_welcomeActive) CloseMenu();
+            if (style != 0 && _open) CloseMenu();
             if (style != 1 && _handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
         }
 
@@ -977,7 +978,7 @@ namespace NonsenseMenu.Menu
                 if (_config != null && !_config.SetupDone.Value)
                 {
                     // Until a style is picked, the menu button opens the chooser.
-                    if (_open) CloseMenu();
+                    if (anyOpen) CloseAllMenus();
                     else ShowWelcome();
                 }
                 else if (_config != null && _config.MenuStyle.Value == 2)
@@ -1270,7 +1271,6 @@ namespace NonsenseMenu.Menu
             }
 
             _open = false;
-            _welcomeActive = false;
             Plugin.Log.LogInfo("Nonsense menu closed.");
             if (_window != null)
             {
@@ -1870,100 +1870,25 @@ namespace NonsenseMenu.Menu
             }
         }
 
-        private const string WelcomeTag = "nonsense.welcome";
         private bool _welcomeShown;
 
-        /// <summary>
-        /// First-launch chooser: macOS Nonsense Window, Dear ImGui or Glass
-        /// Handheld. Shown once when the game is ready; the pick is saved in
-        /// "First Run Done" so it never appears again (Settings can reopen it).
-        /// </summary>
-        private bool _welcomeActive; // the chooser is up in the window (whatever the style)
-
+        /// <summary>The setup guide: on the first launch, and from Settings → Appearance.</summary>
         internal void ShowWelcome()
         {
             _welcomeShown = true;
-            _welcomeActive = true;
-            ImGuiBridge.SetOpen(false);
-            if (_handheldMenu != null && _handheldMenu.IsOpen) _handheldMenu.SetOpen(false);
-            if (_waveMenu != null && _waveMenu.IsOpen) _waveMenu.SetOpen(false);
-            if (_fatefulMenu != null && _fatefulMenu.IsOpen) _fatefulMenu.SetOpen(false);
-            if (_flowMenu != null && _flowMenu.IsOpen) _flowMenu.SetOpen(false);
-            if (_sketchMenu != null && _sketchMenu.IsOpen) _sketchMenu.SetOpen(false);
-            if (_synapseMenu != null && _synapseMenu.IsOpen) _synapseMenu.SetOpen(false);
-            if (_onyxMenu != null && _onyxMenu.IsOpen) _onyxMenu.SetOpen(false);
-            NonsenseMenu.Menu.Skins.PanelSkin.CloseAll();
-            if (!_open) OpenMenu();
-            if (_window == null) return;
-
-            NonsensePage page = BuildWelcomePage();
-            int index = _window.Pages.FindIndex((NonsensePage p) => (p.Tag as string) == WelcomeTag);
-            if (index >= 0) _window.Pages[index] = page;
-            else
-            {
-                _window.Pages.Add(page);
-                index = _window.Pages.Count - 1;
-            }
-            _window.NavigateTo(index, recordHistory: false);
+            CloseAllMenus();
+            if (NonsenseMenu.Menu.Skins.SetupGuide.Current != null) NonsenseMenu.Menu.Skins.SetupGuide.Current.Begin();
         }
 
-        private NonsensePage BuildWelcomePage()
-        {
-            var page = new NonsensePage("Welcome to Nonsense", "Pick how your menu looks", NonsenseIcon.Sparkle)
-            {
-                Tag = WelcomeTag,
-                HiddenFromSidebar = true
-            };
-            page.Section("Choose your menu", "You only see this once. Change it any time in Settings → Appearance → Menu style.")
-                .Hero("Nonsense " + PluginInfo.DisplayVersion, "Same mods and settings in every style", "Pick one", NonsenseIcon.Sparkle)
-                .Button("macOS Nonsense Window", "Rounded macOS-style window with a sidebar, glass and animations", "Use this",
-                    () => ChooseStyle(0))
-                .Button("Dear ImGui", "Classic ImGui panel with tabs: on screen with the mouse on PC, laser panel in VR", "Use this",
-                    () => ChooseStyle(2))
-                .Button("Glass Handheld", "Small wrist and dot menu for VR", "Use this",
-                    () => ChooseStyle(1), false)
-                .Button("Wave", "Retro pixel menu: tabs on the left, NAME [ON] lines you click with the pointer", "Use this",
-                    () => ChooseStyle(3), false)
-                .Button("Fateful", "Dark glass menu with a floating window bar, icon sidebar and smooth rows", "Use this",
-                    () => ChooseStyle(4), false)
-                .Button("Flow", "Dark feature-rich panel: left sidebar with live counts, toggle switches and sliders, grab to move, two-hand grip to resize", "Use this",
-                    () => ChooseStyle(5), false)
-                .Button("Sketch", "Settings board like the game's own screens: hand-drawn white frame, X / check toggles, paged rows", "Use this",
-                    () => ChooseStyle(6), false)
-                .Button("Click GUI", "Every tab is its own column side by side, like a block-game client: fold groups, click mods, scroll each column", "Use this",
-                    () => ChooseStyle(7), false)
-                .Button("Aura", "Dark menu with a soft gradient: icon rail, big pill rows that light up, settings card beside it", "Use this",
-                    () => ChooseStyle(8), false)
-                .Button("Orbit", "Cards that curve around you in VR with a dock of tabs and a clock underneath", "Use this",
-                    () => ChooseStyle(9), false)
-                .Button("Template", "The classic hand-held menu: big italic title with the page number, eight long buttons, side page arrows and colour themes", "Use this",
-                    () => ChooseStyle(10), false)
-                .Button("Synapse", "Hold it in your hand like the classic templates: big rounded rows, stars for favorites, page arrows, touch to press", "Use this",
-                    () => ChooseStyle(11), false)
-                .Button("Onyx", "Clean desktop-client window: sidebar sections, config and group dropdowns, cards with switches, sliders, dropdowns and colour pickers; Inventory, Configs and a dark / light theme", "Use this",
-                    () => ChooseStyle(12), false);
-            return page;
-        }
-
-        private void ChooseStyle(int style)
+        /// <summary>The guide is done: remember that and open the menu that was picked.</summary>
+        internal void FinishSetup(int style)
         {
             if (_config == null) return;
             _config.SetupDone.Value = true;
-            _welcomeActive = false;
+            NonsenseMenu.Menu.Skins.PanelSkin.CloseAll();
+            SetMenuStyle(style);
             try { _config.File.Save(); } catch { }
-
-            string[] names = { "macOS Nonsense Window", "Glass Handheld", "Dear ImGui", "Wave", "Fateful", "Flow", "Sketch", "Click GUI", "Aura", "Orbit", "Template", "Synapse", "Onyx" };
-            if (style == 0)
-            {
-                _config.MenuStyle.Value = 0;
-                if (_window != null) _window.NavigateTo(0, recordHistory: false);
-            }
-            else
-            {
-                SetMenuStyle(style);
-            }
-            ShowToast("Menu style saved", names[Mathf.Clamp(_config.MenuStyle.Value, 0, names.Length - 1)] +
-                                          ". Change it any time in Settings → Appearance.");
+            ShowToast("Your menu is ready", MenuStyles.Name(_config.MenuStyle.Value) + ". Change it any time in Settings → Appearance.");
         }
 
         private void TickWelcome()
@@ -3001,7 +2926,8 @@ namespace NonsenseMenu.Menu
             float num = Mathf.Max(0.3f, _config.Distance.Value);
             float num2 = XRSettings.isDeviceActive ? 0.00145f : 0.0013f;
             float num3 = Mathf.Clamp(num / 0.95f, 0.35f, 1.7f);
-            _canvasRect.localScale = Vector3.one * (_config.Scale.Value * num2 * num3 * MenuAnchor.PlayerScale);
+            _canvasRect.localScale = Vector3.one * (_config.Scale.Value * num2 * num3 * (_config.HoldMenu.Value ? 0.4f : 1f) * MenuAnchor.PlayerScale);
+            if (_config.HoldMenu.Value && !forceSnap && HoldWindowInHand(camera)) return;
             // A teleport (map change, teleport mods): the view jumped several metres
             // in one frame, so bring the menu along instead of leaving it behind.
             Vector3 viewPosition = camera.transform.position;
@@ -3028,6 +2954,28 @@ namespace NonsenseMenu.Menu
             {
                 SnapCanvasPose(camera);
             }
+        }
+
+        /// <summary>Held: the window sits just above the left hand (the right one points), facing you.</summary>
+        private bool HoldWindowInHand(Camera camera)
+        {
+            Transform hand = GorillaTagger.Instance != null ? GorillaTagger.Instance.leftHandTransform : null;
+            RectTransform window = _window != null ? _window.transform as RectTransform : null;
+            if (hand == null || window == null || !IsVrActive()) return false;
+            float size = MenuAnchor.PlayerScale;
+            float half = window.rect.height * Mathf.Abs(window.lossyScale.y) * 0.5f;
+            Vector3 target = hand.position + Vector3.up * (half + 0.06f * size);
+            Vector3 look = target - camera.transform.position;
+            if (look.sqrMagnitude < 1e-6f) return false;
+            Quaternion rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            // Snap on opening and after teleports, glide otherwise.
+            float k = _snap || (_canvasRect.position - target).sqrMagnitude > 4f ? 1f : 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime);
+            _canvasRect.position = Vector3.Lerp(_canvasRect.position, target, k);
+            _canvasRect.rotation = Quaternion.Slerp(_canvasRect.rotation, rotation, k);
+            _lastView = camera.transform.position;
+            _hasLastView = true;
+            _snap = false;
+            return true;
         }
 
         private void SnapCanvasPose(Camera camera)
