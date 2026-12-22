@@ -1,8 +1,8 @@
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// Fly Brain Plays, the head and the camera:
@@ -174,7 +174,7 @@ namespace CascadeMenu.Mods.Experimental
             Camera main = player.mainCamera != null ? player.mainCamera : Camera.main;
             if (_followCamera == null)
             {
-                var go = new GameObject("CascadeFly_FollowCamera");
+                var go = new GameObject("NonsenseFly_FollowCamera");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _followCamera = go.AddComponent<Camera>();
                 _camHasPose = false;

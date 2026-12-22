@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Speedrun Ghost: race against your own best run.
@@ -56,7 +56,7 @@ namespace CascadeMenu.Mods.Fun
             DefaultSlot = 1;
             Design = HudDesign.GaugeWindow;
             AccentColor = new Color(1f, 0.78f, 0.25f, 1f);
-            BadgeIcon = CascadeIcon.Play;
+            BadgeIcon = NonsenseIcon.Play;
             CardWidth = 330f;
             CardHeight = 110f;
             FontSize = 18f;
@@ -85,7 +85,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void Update()
         {
-            Keyboard kb = CascadeMenu.Mods.Core.ModKit.Keys;
+            Keyboard kb = NonsenseMenu.Mods.Core.ModKit.Keys;
             bool key = kb != null && kb.f7Key.wasPressedThisFrame && !DesktopBlocked();
             if (_bind.Pressed() || key)
             {
@@ -104,7 +104,7 @@ namespace CascadeMenu.Mods.Fun
 
         private static bool DesktopBlocked()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null && (menu.IsTyping || menu.IsRebinding);
         }
 
@@ -221,7 +221,7 @@ namespace CascadeMenu.Mods.Fun
         private void EnsureGhost()
         {
             if (_ghostRoot != null) return;
-            _ghostRoot = new GameObject("CascadeSpeedrunGhost");
+            _ghostRoot = new GameObject("NonsenseSpeedrunGhost");
             if (Plugin.Root != null) _ghostRoot.transform.SetParent(Plugin.Root.transform, false);
 
             _ghostMat = ModKit.UnlitMaterial(new Color(1f, 0.82f, 0.3f, 0.55f), ModKit.SoftCircleTexture());

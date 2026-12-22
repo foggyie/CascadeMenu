@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using BepInEx.Configuration;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Pop-ups every panel skin shares, drawn on top of the skin:
@@ -269,7 +269,7 @@ namespace CascadeMenu.Menu.Skins
             string title = _pop == Pop.Search ? "Search" : _pop == Pop.Text ? (_edit != null ? _edit.Title : "Type") : _choiceTitle ?? "Choose";
             Text(cx + pad, cy + 6f, cw - 80f, 40f, "<b>" + title + "</b>", 22f, Color.white);
             Image closeBg = Box(cx + cw - 46f, cy + 8f, 34f, 34f, new Color(1f, 1f, 1f, 0.07f), 8);
-            Icon(cx + cw - 38f, cy + 16f, 18f, CascadeIcon.Close, Color.white);
+            Icon(cx + cw - 38f, cy + 16f, 18f, NonsenseIcon.Close, Color.white);
             Hit(cx + cw - 46f, cy + 8f, 34f, 34f, () => { if (_pop == Pop.Text) FinishText(false); else ClosePop(); }, closeBg, new Color(0.9f, 0.25f, 0.3f, 0.85f));
 
             if (_pop == Pop.Search) DrawSearch(cx, cy + 50f, cw, ch - 50f, pad, accent);
@@ -344,7 +344,7 @@ namespace CascadeMenu.Menu.Skins
             // Query field.
             float fx = x + pad, fw = w - pad * 2f;
             Box(fx, y, fw, 44f, new Color(1f, 1f, 1f, 0.07f), 10);
-            Icon(fx + 12f, y + 12f, 20f, CascadeIcon.Search, dim);
+            Icon(fx + 12f, y + 12f, 20f, NonsenseIcon.Search, dim);
             bool empty = string.IsNullOrEmpty(_query);
             string shown = empty
                 ? (ScreenMode ? "Type to search every tab..." : "Use the keys below to search...")
@@ -425,7 +425,7 @@ namespace CascadeMenu.Menu.Skins
             if (mod != null && mod.HasSettings)
             {
                 Image gear = Box(right - h, y, h, h, new Color(1f, 1f, 1f, 0.06f), 8);
-                Icon(right - h + (h - 18f) * 0.5f, y + (h - 18f) * 0.5f, 18f, CascadeIcon.Gear, dim);
+                Icon(right - h + (h - 18f) * 0.5f, y + (h - 18f) * 0.5f, 18f, NonsenseIcon.Gear, dim);
                 Mod captured = mod;
                 Hit(right - h, y, h, h, () => { ClosePop(); OpenModSettingsHere(captured); }, gear, new Color(1f, 1f, 1f, 0.16f));
                 right -= h + 6f;

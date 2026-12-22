@@ -1,16 +1,16 @@
 using System;
 using System.IO;
 
-namespace CascadeMenu
+namespace NonsenseMenu
 {
     internal static class PluginInfo
     {
-        public const string GUID = "com.cascadeui.gorillatag";
-        public const string NAME = "Cascade Menu";
+        public const string GUID = "com.nonsenseui.gorillatag";
+        public const string NAME = "Nonsense Menu";
 
         /// <summary>
         /// The version BepInEx, the menu, the HUD and the About page show. It is
-        /// made by the build (CascadeVersion in CascadeMenu.csproj): version.txt
+        /// made by the build (NonsenseVersion in NonsenseMenu.csproj): version.txt
         /// gives MAJOR.MINOR and the last number goes up with every commit (and
         /// while there are uncommitted changes), so it changes by itself.
         /// </summary>
@@ -22,6 +22,7 @@ namespace CascadeMenu
         /// <summary>What changed in this version, shown on the About page.</summary>
         public static readonly string[] Changes =
         {
+            "New name: the menu is now called Nonsense. Your settings, profiles, backgrounds and sounds are copied over by themselves the first time it starts",
             "New menu style: Onyx, a clean desktop-client window (dark or light): sidebar sections and a profile card, config and config-group dropdowns, search with suggested keywords from what you use most, every sub-tab as a card with switches, slider tracks, dropdowns, colour pickers and ⋯ for a mod's settings",
             "Onyx Inventory: wear any cosmetic on yourself (only you see it) with a live preview gorilla you can spin, Unlock all, Take everything off, and change your colour with a picker or 0-9 sliders",
             "Onyx Configs: create, save, load, rename, duplicate, delete, groups (Main, Competitive...) and share codes you copy and import. Onyx Menu settings: raycast / cursor / touch pointer, float on hand / wrist / world panel, size and height with a ghost preview, render quality, auto hide, haptics, scale and fade animations, anchor hand",
@@ -50,7 +51,7 @@ namespace CascadeMenu
             "HUD Editor: move and resize any HUD with the mouse or the VR laser; spots are saved",
             "Error Log: newest errors and warnings, filters, Copy for bug report, optional pop-up for new errors",
             "Notifications can pop up on your pointer hand in VR",
-            "Chams looks from Cascade's shader bundle: Reflect (chrome), Glass, Fresnel glow, Hologram and Wireframe",
+            "Chams looks from Nonsense's shader bundle: Reflect (chrome), Glass, Fresnel glow, Hologram and Wireframe",
             "Frosted Glass UI: real blurred glass behind menu panels and HUDs",
             "Tidier menu: 9 main tabs (Tools now holds Mothership and Experimental), new mods grouped, long settings pages fold under More settings",
             "Controller support: auto-detects Xbox, PlayStation and Nintendo pads, console-style highlight in menus, HUD options, double-tap jump to fly",

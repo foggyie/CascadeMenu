@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Keeps one Fateful row switch in sync with its live state. The real

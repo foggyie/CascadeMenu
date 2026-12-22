@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Snake
+namespace NonsenseMenu.Mods.Snake
 {
     /// <summary>Fills the board and ends the run with every cell eaten.</summary>
     [PluginToggleable]
@@ -47,7 +47,7 @@ namespace CascadeMenu.Mods.Snake
             SnakeGame.End(false);
             SnakeGame.SuppressRestart(3f);
             ModKit.Notify("Snake", "Board filled. Score set to the maximum.");
-            Plugin.Log?.LogInfo("Cascade Snake Instant Win used at " +
+            Plugin.Log?.LogInfo("Nonsense Snake Instant Win used at " +
                                 SnakeGame.Columns + "x" + SnakeGame.ReadRows() + ".");
         }
     }
@@ -66,12 +66,12 @@ namespace CascadeMenu.Mods.Snake
         public override void OnEnable()
         {
             ModKit.Notify("Snake", "Invincibility enabled - walls won't end the game");
-            Plugin.Log?.LogInfo("Cascade Snake Invincibility active.");
+            Plugin.Log?.LogInfo("Nonsense Snake Invincibility active.");
         }
 
         public override void OnDisable()
         {
-            Plugin.Log?.LogInfo("Cascade Snake Invincibility stopped.");
+            Plugin.Log?.LogInfo("Nonsense Snake Invincibility stopped.");
         }
 
         public override void Update()
@@ -121,7 +121,7 @@ namespace CascadeMenu.Mods.Snake
             if (SnakeGame.SetBestScore(_targetScore))
             {
                 ModKit.Notify("Snake", "Best score set to " + _targetScore);
-                Plugin.Log?.LogInfo("Cascade Snake best score set to " + _targetScore);
+                Plugin.Log?.LogInfo("Nonsense Snake best score set to " + _targetScore);
             }
             else
             {

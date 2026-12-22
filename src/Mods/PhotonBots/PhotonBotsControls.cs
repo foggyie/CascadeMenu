@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using UnityEngine;
 using UnityEngine.XR;
 
 // More bot controls for the PhotonBots page: tuning, spin / spaz, teleport,
 // jumpscare, grab and throw, copy microphone, room joining and one-bot controls.
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     internal static class Fmt
     {

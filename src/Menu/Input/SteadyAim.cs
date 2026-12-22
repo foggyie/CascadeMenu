@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using BepInEx.Configuration;
 using UnityEngine;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Help for shaky hands, shared by every menu style's laser and pointer

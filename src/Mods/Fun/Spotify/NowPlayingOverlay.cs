@@ -1,8 +1,8 @@
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Overlays;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>Shows the current song on the game HUD. Needs Spotify / Now Playing on.</summary>
     [PluginToggleable]

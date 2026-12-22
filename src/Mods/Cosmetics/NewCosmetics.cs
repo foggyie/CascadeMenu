@@ -2,18 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
-using CascadeMenu.Menu;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.UI;
 using GorillaNetworking;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Cosmetics
+namespace NonsenseMenu.Mods.Cosmetics
 {
     /// <summary>
     /// "New Cosmetics": what a game update added to the cosmetic catalog.
     ///
-    /// The game has no "new" flag, so Cascade remembers every cosmetic it has
-    /// seen (Cascade config folder, known_cosmetics.txt). When the catalog
+    /// The game has no "new" flag, so Nonsense remembers every cosmetic it has
+    /// seen (Nonsense config folder, known_cosmetics.txt). When the catalog
     /// contains items it has never seen, those are this update's new cosmetics:
     /// they get a page (with pictures, Try on and Cart) and one notification.
     /// They stay listed until the next update brings newer ones, or you press
@@ -21,7 +21,7 @@ namespace CascadeMenu.Mods.Cosmetics
     /// </summary>
     internal static class NewCosmetics
     {
-        internal const string Tag = "cascade.cosmetics.new";
+        internal const string Tag = "nonsense.cosmetics.new";
         internal const string Title = "New Cosmetics";
 
         private static readonly List<string> NewIds = new List<string>();
@@ -38,7 +38,7 @@ namespace CascadeMenu.Mods.Cosmetics
                 string root = !string.IsNullOrEmpty(Paths.ConfigPath)
                     ? Paths.ConfigPath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "config");
-                return Path.Combine(root, "CascadeMenu");
+                return Path.Combine(root, "NonsenseMenu");
             }
         }
 
@@ -101,7 +101,7 @@ namespace CascadeMenu.Mods.Cosmetics
                 File.WriteAllLines(KnownPath, new List<string>(known).ToArray());
                 StandaloneNotificationOverlay.Notify("New cosmetics",
                     added.Count + (added.Count == 1 ? " new cosmetic" : " new cosmetics") + " in this update. Open Cosmetics > New Cosmetics.");
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 if (menu != null) menu.QueueRebuild();
                 return;
             }
@@ -132,10 +132,10 @@ namespace CascadeMenu.Mods.Cosmetics
         // -----------------------------------------------------------------
         // Page
         // -----------------------------------------------------------------
-        internal static CascadePage BuildPage(CascadeMenuBehaviour menu)
+        internal static NonsensePage BuildPage(NonsenseMenuBehaviour menu)
         {
             Tick();
-            var page = new CascadePage(Title, "What the latest game update added", CascadeIcon.Sparkle);
+            var page = new NonsensePage(Title, "What the latest game update added", NonsenseIcon.Sparkle);
             page.Tag = Tag;
 
             CosmeticsController controller = CosmeticsController.instance;
@@ -156,13 +156,13 @@ namespace CascadeMenu.Mods.Cosmetics
 
             string description = items.Count > 0
                 ? items.Count + (items.Count == 1 ? " new item" : " new items") + (string.IsNullOrEmpty(_detectedOn) ? string.Empty : " - found " + _detectedOn)
-                : "Nothing new since Cascade last looked";
-            CascadeSection section = page.Section("New in this update", description);
+                : "Nothing new since Nonsense last looked";
+            NonsenseSection section = page.Section("New in this update", description);
             if (items.Count == 0)
             {
                 section.Label(_firstRun ? "Watching for updates" : "No new cosmetics",
                     _firstRun
-                        ? "Cascade just remembered today's " + _catalogSize + " cosmetics. After the next game update, the new ones show up here."
+                        ? "Nonsense just remembered today's " + _catalogSize + " cosmetics. After the next game update, the new ones show up here."
                         : "When a game update adds cosmetics, they show up here with a notification.",
                     _catalogSize + " known");
             }
@@ -179,7 +179,7 @@ namespace CascadeMenu.Mods.Cosmetics
             // Right away (even on the first run): the end of the game's list,
             // which is usually where the newest cosmetics are added.
             List<CosmeticsController.CosmeticItem> all = controller.allCosmetics;
-            CascadeSection latest = page.Section("Latest in the catalog", "The last items in the game's list (usually the newest)");
+            NonsenseSection latest = page.Section("Latest in the catalog", "The last items in the game's list (usually the newest)");
             int shown = 0;
             for (int i = all.Count - 1; i >= 0 && shown < 15; i--)
             {
@@ -202,7 +202,7 @@ namespace CascadeMenu.Mods.Cosmetics
             return false;
         }
 
-        private static void AddRow(CascadeSection section, CascadeMenuBehaviour menu, CosmeticsController controller, CosmeticsController.CosmeticItem item)
+        private static void AddRow(NonsenseSection section, NonsenseMenuBehaviour menu, CosmeticsController controller, CosmeticsController.CosmeticItem item)
         {
             string name = CosmeticBrowser.DisplayName(item);
             bool owned = CosmeticBrowser.IsOwned(controller, item);

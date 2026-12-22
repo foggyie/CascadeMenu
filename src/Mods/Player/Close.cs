@@ -2,7 +2,7 @@
 using UnityEngine;
 
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     public class Close
     {

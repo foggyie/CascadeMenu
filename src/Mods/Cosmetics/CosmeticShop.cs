@@ -1,24 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using GorillaNetworking;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Cosmetics
+namespace NonsenseMenu.Mods.Cosmetics
 {
     /// <summary>
     /// In-menu cosmetic catalog, modelled on GorillaShop but integrated into the
-    /// Cascade window.
+    /// Nonsense window.
     ///
     /// Safety: nothing here buys an item automatically. "Try on" uses Gorilla
     /// Tag's temporary wardrobe set, "Cart" only edits the local shopping cart,
@@ -26,7 +26,7 @@ namespace CascadeMenu.Mods.Cosmetics
     /// </summary>
     internal static class CosmeticShop
     {
-        internal const string ShopTag = "cascade.shop";
+        internal const string ShopTag = "nonsense.shop";
 
         private const int PageSize = 25;
 
@@ -86,12 +86,12 @@ namespace CascadeMenu.Mods.Cosmetics
             IncludeOwned = true;
         }
 
-        internal static CascadePage BuildPage(CascadeMenuBehaviour menu)
+        internal static NonsensePage BuildPage(NonsenseMenuBehaviour menu)
         {
-            var page = new CascadePage("Shop", "Browse, try on and build a cart", CascadeIcon.Sparkle);
+            var page = new NonsensePage("Shop", "Browse, try on and build a cart", NonsenseIcon.Sparkle);
             page.Tag = ShopTag;
 
-            page.Section("Shop", "Try-on is temporary; Cascade never presses Buy")
+            page.Section("Shop", "Try-on is temporary; Nonsense never presses Buy")
                 .Dropdown("Category", "Only show one wardrobe section",
                     CategoryNames,
                     () => CategoryIndex,
@@ -125,7 +125,7 @@ namespace CascadeMenu.Mods.Cosmetics
             return page;
         }
 
-        private static void BuildCatalog(CascadePage page, CascadeMenuBehaviour menu)
+        private static void BuildCatalog(NonsensePage page, NonsenseMenuBehaviour menu)
         {
             CosmeticsController controller = GetController();
             if (controller == null || !controller.allCosmeticsDict_isInitialized)
@@ -151,7 +151,7 @@ namespace CascadeMenu.Mods.Cosmetics
             string description = items.Count + (items.Count == 1 ? " item" : " items") +
                                  " - page " + (CatalogPage + 1) + " / " + pageCount;
 
-            CascadeSection section = page.Section("Catalog", description);
+            NonsenseSection section = page.Section("Catalog", description);
             int currentPage = CatalogPage;
 
             // Pager at the top: both directions available without scrolling.
@@ -191,7 +191,7 @@ namespace CascadeMenu.Mods.Cosmetics
         }
 
         /// <summary>Prev + Next, added both above and below the catalog list.</summary>
-        private static void AddPager(CascadeSection section, CascadeMenuBehaviour menu,
+        private static void AddPager(NonsenseSection section, NonsenseMenuBehaviour menu,
             int currentPage, int pageCount)
         {
             if (pageCount <= 1)
@@ -218,7 +218,7 @@ namespace CascadeMenu.Mods.Cosmetics
                 }, true);
         }
 
-        private static void BuildCart(CascadePage page, CascadeMenuBehaviour menu)
+        private static void BuildCart(NonsensePage page, NonsenseMenuBehaviour menu)
         {
             CosmeticsController controller = GetController();
             if (controller == null || controller.currentCart == null)
@@ -229,7 +229,7 @@ namespace CascadeMenu.Mods.Cosmetics
             }
 
             List<CosmeticsController.CosmeticItem> cart = controller.currentCart;
-            CascadeSection section = page.Section("Cart", "Up to 12 items; use the real shop to check out");
+            NonsenseSection section = page.Section("Cart", "Up to 12 items; use the real shop to check out");
 
             if (cart.Count == 0)
             {
@@ -282,7 +282,7 @@ namespace CascadeMenu.Mods.Cosmetics
                 .Button("Unlock free items", "Only 0-rock items; costs no currency", "Claim",
                     () => menu.ShowConfirm(
                         "Unlock free cosmetics",
-                        "Cascade will call the game's purchase API for items that cost 0 rocks only. Nothing else in your cart is bought.",
+                        "Nonsense will call the game's purchase API for items that cost 0 rocks only. Nothing else in your cart is bought.",
                         "Unlock free",
                         () =>
                         {
@@ -393,7 +393,7 @@ namespace CascadeMenu.Mods.Cosmetics
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade shop try-on failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense shop try-on failed: " + exception.Message);
                 return false;
             }
         }
@@ -440,7 +440,7 @@ namespace CascadeMenu.Mods.Cosmetics
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade shop free unlock failed for " + item.itemName + ": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense shop free unlock failed for " + item.itemName + ": " + exception.Message);
                 }
             }
 

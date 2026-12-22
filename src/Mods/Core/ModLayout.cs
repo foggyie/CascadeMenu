@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     /// <summary>
     /// Where every mod sits in the menu: page (tab), group (sub-tab) and an

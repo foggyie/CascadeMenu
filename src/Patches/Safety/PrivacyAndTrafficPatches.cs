@@ -3,7 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Outgoing event limiter: caps how many network events YOUR game sends
@@ -47,7 +47,7 @@ namespace CascadeMenu.Patches
             if (now >= _nextWarn)
             {
                 _nextWarn = now + 5f;
-                Debug.LogWarning("[Cascade] Holding back network events: over " + MaxPerSecond + " per second (event " + eventCode + ").");
+                Debug.LogWarning("[Nonsense] Holding back network events: over " + MaxPerSecond + " per second (event " + eventCode + ").");
             }
             return false;
         }

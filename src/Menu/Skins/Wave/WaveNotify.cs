@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Wave-style notifications (used while Menu style is Wave): pixel lines
@@ -123,7 +123,7 @@ namespace CascadeMenu.Menu.Skins
                     }
                     else if (age > Life - FadeTime) fading = true;
                 }
-                bool vr = CascadeMenuBehaviour.IsVrActive();
+                bool vr = NonsenseMenuBehaviour.IsVrActive();
                 if (_lines.Count == 0)
                 {
                     if (_quad != null && _quad.activeSelf) _quad.SetActive(false);
@@ -147,7 +147,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void Place()
         {
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
             Transform c = camera.transform;
             float size = MenuAnchor.PlayerScale;
@@ -189,7 +189,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void OnGUI()
         {
-            if (_pixels == null || _lines.Count == 0 || CascadeMenuBehaviour.IsVrActive()) return;
+            if (_pixels == null || _lines.Count == 0 || NonsenseMenuBehaviour.IsVrActive()) return;
             if (Event.current == null || Event.current.type != EventType.Repaint) return;
             float w = Mathf.Min(Screen.width * 0.42f, 760f);
             float h = w * TexH / TexW;
@@ -201,7 +201,7 @@ namespace CascadeMenu.Menu.Skins
         {
             if (_pixels != null) return;
             _pixels = new WavePixels(TexW, TexH);
-            _quad = new GameObject("CascadeWaveNotify");
+            _quad = new GameObject("NonsenseWaveNotify");
             if (Plugin.Root != null) _quad.transform.SetParent(Plugin.Root.transform, false);
             _quad.AddComponent<MeshFilter>();
             var renderer = _quad.AddComponent<MeshRenderer>();
@@ -210,7 +210,7 @@ namespace CascadeMenu.Menu.Skins
             _material = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3150 };
             _material.mainTexture = _pixels.Texture;
             renderer.sharedMaterial = _material;
-            _mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Cascade Wave Notify" };
+            _mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Nonsense Wave Notify" };
             _mesh.vertices = new[]
             {
                 new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),

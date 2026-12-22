@@ -4,7 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Defensive cap on the game's effect pools.
@@ -62,7 +62,7 @@ namespace CascadeMenu.Patches
         {
             get
             {
-                Menu.CascadeMenuBehaviour menu = Menu.CascadeMenuBehaviour.Instance;
+                Menu.NonsenseMenuBehaviour menu = Menu.NonsenseMenuBehaviour.Instance;
                 return menu == null || menu.Config == null || menu.Config.CrashProtection.Value;
             }
         }

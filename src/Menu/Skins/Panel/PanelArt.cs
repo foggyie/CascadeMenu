@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Baked sprites for the newer skins: rounded shapes filled with a colour
@@ -29,7 +29,7 @@ namespace CascadeMenu.Menu.Skins
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
                 hideFlags = HideFlags.HideAndDontSave,
-                name = "CascadePanelArt_" + key
+                name = "NonsensePanelArt_" + key
             };
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
@@ -86,7 +86,7 @@ namespace CascadeMenu.Menu.Skins
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
                 hideFlags = HideFlags.HideAndDontSave,
-                name = "CascadePanelRing_" + key
+                name = "NonsensePanelRing_" + key
             };
             var px = new Color32[size * size];
             float c = size * 0.5f, outer = c - 1f, inner = outer - thickness;

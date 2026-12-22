@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Icons and picker textures for the Onyx menu, drawn in code (the UI

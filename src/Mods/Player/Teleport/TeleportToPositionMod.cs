@@ -1,8 +1,8 @@
 using System.Globalization;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Teleport to an exact X / Y / Z: instantly, or by flying straight there

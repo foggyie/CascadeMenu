@@ -1,10 +1,10 @@
 using System;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using Photon.Pun;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Free Hoverboard (from the Dec 2026 update): drops one of your own free

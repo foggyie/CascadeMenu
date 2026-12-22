@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Snake
+namespace NonsenseMenu.Mods.Snake
 {
     /// <summary>Switches the computer to Snake and starts a fresh run.</summary>
     [PluginToggleable]
@@ -108,13 +108,13 @@ namespace CascadeMenu.Mods.Snake
             _brain.DesperationSeconds = _desperation;
             _brain.Reset();
             _nextUpdate = 0f;
-            Plugin.Log?.LogInfo("Cascade Snake Auto Play active.");
+            Plugin.Log?.LogInfo("Nonsense Snake Auto Play active.");
         }
 
         public override void OnDisable()
         {
             _brain.Reset();
-            Plugin.Log?.LogInfo("Cascade Snake Auto Play stopped.");
+            Plugin.Log?.LogInfo("Nonsense Snake Auto Play stopped.");
         }
 
         public override void Update()
@@ -211,13 +211,13 @@ namespace CascadeMenu.Mods.Snake
         public override void OnEnable()
         {
             ApplySpeed();
-            Plugin.Log?.LogInfo("Cascade Snake Speed Control active at " + _speedMultiplier + "x.");
+            Plugin.Log?.LogInfo("Nonsense Snake Speed Control active at " + _speedMultiplier + "x.");
         }
 
         public override void OnDisable()
         {
             RestoreSpeed();
-            Plugin.Log?.LogInfo("Cascade Snake Speed Control stopped.");
+            Plugin.Log?.LogInfo("Nonsense Snake Speed Control stopped.");
         }
 
         private void ApplySpeed()

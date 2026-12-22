@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using InputKey = UnityEngine.InputSystem.Key;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     [AttributeUsage(AttributeTargets.Class)]
     public class PluginPreferencedAttribute : Attribute { }
@@ -44,7 +44,7 @@ namespace CascadeMenu.Mods.Core
 
     /// <summary>
     /// Base class for modular toggles and actions imported from ResurgencePlugin,
-    /// adapted for CascadeMenu.
+    /// adapted for NonsenseMenu.
     ///
     /// The menu exposes one switch per mod, driven through
     /// <see cref="ModRegistry.SetEffect"/>:
@@ -283,7 +283,7 @@ namespace CascadeMenu.Mods.Core
             catch (Exception exception)
             {
                 Plugin.Log?.LogError(
-                    "Cascade mod \"" + Name + "\" failed to " + phase + ": " + exception);
+                    "Nonsense mod \"" + Name + "\" failed to " + phase + ": " + exception);
             }
         }
     }

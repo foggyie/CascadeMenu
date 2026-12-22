@@ -1,10 +1,10 @@
 using System;
 using System.Runtime.CompilerServices;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Mute Hand Taps: silences the tap sounds hands make on surfaces —
@@ -55,7 +55,7 @@ namespace CascadeMenu.Mods.Player
         private static void Patch()
         {
             if (_harmony != null) return;
-            _harmony = new Harmony("cascade.mute.handtaps");
+            _harmony = new Harmony("nonsense.mute.handtaps");
             int patched = 0;
 
             // Old path: PlayHandTapLocal(int audioClipIndex, bool isLeftHand, float tapVolume).
@@ -69,7 +69,7 @@ namespace CascadeMenu.Mods.Player
                 patched += TryPatch(AccessTools.PropertyGetter(context, "Sound"), nameof(SoundPostfix), false);
                 patched += TryPatch(AccessTools.PropertyGetter(context, "Volume"), nameof(VolumePostfix), false);
             }
-            if (patched < 4) Debug.LogWarning("[Cascade] Mute hand taps: only " + patched + " of 4 hooks found (game update?)");
+            if (patched < 4) Debug.LogWarning("[Nonsense] Mute hand taps: only " + patched + " of 4 hooks found (game update?)");
         }
 
         private static int TryPatch(System.Reflection.MethodBase target, string method, bool prefix)
@@ -84,7 +84,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Cascade] Mute hand taps hook " + target.Name + " failed: " + e.Message);
+                Debug.LogWarning("[Nonsense] Mute hand taps hook " + target.Name + " failed: " + e.Message);
                 return 0;
             }
         }

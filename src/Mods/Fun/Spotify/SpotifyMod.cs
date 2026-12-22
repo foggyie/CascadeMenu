@@ -3,10 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Spotify / Now Playing: shows the song your PC is playing and lets you
@@ -57,7 +57,7 @@ namespace CascadeMenu.Mods.Fun
                 string root = !string.IsNullOrEmpty(Paths.ConfigPath)
                     ? Paths.ConfigPath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "config");
-                return Path.Combine(root, "CascadeMenu", "NowPlaying");
+                return Path.Combine(root, "NonsenseMenu", "NowPlaying");
             }
         }
 
@@ -84,7 +84,7 @@ namespace CascadeMenu.Mods.Fun
                     CreateNoWindow = true,
                 });
                 // Closes with the game, even on a crash (else Steam thinks the game is still running).
-                CascadeMenu.Mods.Util.ChildProcesses.Track(_helper);
+                NonsenseMenu.Mods.Util.ChildProcesses.Track(_helper);
             }
             catch (Exception e)
             {

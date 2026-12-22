@@ -1,14 +1,14 @@
 using System;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Job 2 adapter for the gun library.
@@ -50,7 +50,7 @@ namespace CascadeMenu.Mods.Tools
                 SetActive(true);
             }
 
-            Plugin.Log?.LogInfo("Cascade GunLib mod: Enabled=" + Enabled + " Active=" + IsActive);
+            Plugin.Log?.LogInfo("Nonsense GunLib mod: Enabled=" + Enabled + " Active=" + IsActive);
         }
 
         /// <summary>
@@ -64,7 +64,7 @@ namespace CascadeMenu.Mods.Tools
             GunLibMod mod = Instance;
             if (mod == null)
             {
-                Plugin.Log?.LogWarning("Cascade GunLib mod: wrapper was not created.");
+                Plugin.Log?.LogWarning("Nonsense GunLib mod: wrapper was not created.");
                 return;
             }
             mod.Bind(config);

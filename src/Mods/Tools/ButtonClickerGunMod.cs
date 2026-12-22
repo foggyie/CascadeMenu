@@ -1,9 +1,9 @@
 using System;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Desktop;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Button clicker (VR): aim the gun at any in-game button, near or far,
@@ -108,7 +108,7 @@ namespace CascadeMenu.Mods.Tools
 
         private static Collider ProbeFor(Collider button)
         {
-            var probe = new GameObject("CascadeClickProbe");
+            var probe = new GameObject("NonsenseClickProbe");
             probe.transform.position = button.bounds.center;
             var sphere = probe.AddComponent<SphereCollider>();
             sphere.isTrigger = true;

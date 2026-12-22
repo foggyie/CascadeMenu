@@ -1,8 +1,8 @@
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Snowball Color: pick the color of your snowballs (and other throwables
@@ -96,9 +96,9 @@ namespace CascadeMenu.Mods.Fun
     }
 }
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
-    using CascadeMenu.Mods.Fun;
+    using NonsenseMenu.Mods.Fun;
 
     /// <summary>Your snowball color: the game reads it here for the held ball, the throw and the network message.</summary>
     [HarmonyPatch(typeof(VRRig), "GetThrowableProjectileColor")]

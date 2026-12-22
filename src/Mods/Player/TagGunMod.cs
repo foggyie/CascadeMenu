@@ -1,9 +1,9 @@
 using System.Reflection;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Tools;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Tools;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Tag gun: aim at a player and fire to tag them through the game's own
@@ -191,7 +191,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (System.Exception exception)
             {
-                Debug.LogWarning("[Cascade] Tag report failed: " + exception.Message);
+                Debug.LogWarning("[Nonsense] Tag report failed: " + exception.Message);
             }
         }
 

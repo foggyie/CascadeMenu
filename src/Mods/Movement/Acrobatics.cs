@@ -1,14 +1,14 @@
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// One-switch wrapper around the existing body-rotation controller. The mod
@@ -39,24 +39,24 @@ namespace CascadeMenu.Mods.Movement
 
         public override void OnEnable()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null && menu.Config != null)
             {
                 _smoothing = menu.Config.AcrobaticsSmoothing.Value;
             }
             AcrobaticsController.SetActive(true);
-            Plugin.Log?.LogInfo("Cascade Acrobatics active.");
+            Plugin.Log?.LogInfo("Nonsense Acrobatics active.");
         }
 
         public override void OnDisable()
         {
             AcrobaticsController.SetActive(false);
-            Plugin.Log?.LogInfo("Cascade Acrobatics stopped.");
+            Plugin.Log?.LogInfo("Nonsense Acrobatics stopped.");
         }
 
         private void ApplySmoothing()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu == null || menu.Config == null) return;
             menu.Config.AcrobaticsSmoothing.Value = Mathf.Max(1f, _smoothing);
         }

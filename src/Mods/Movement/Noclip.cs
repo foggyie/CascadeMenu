@@ -1,12 +1,12 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Overlays;
-namespace CascadeMenu.Mods.Movement
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Overlays;
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// One-switch wrapper around the existing noclip controller. Enabling walks
@@ -25,13 +25,13 @@ namespace CascadeMenu.Mods.Movement
         public override void OnEnable()
         {
             NoclipController.SetActive(true);
-            Plugin.Log?.LogInfo("Cascade Noclip active.");
+            Plugin.Log?.LogInfo("Nonsense Noclip active.");
         }
 
         public override void OnDisable()
         {
             NoclipController.SetActive(false);
-            Plugin.Log?.LogInfo("Cascade Noclip stopped.");
+            Plugin.Log?.LogInfo("Nonsense Noclip stopped.");
         }
     }
 }

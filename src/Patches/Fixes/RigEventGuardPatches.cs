@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Fixes a Gorilla Tag bug that empties the leaderboard and leaves players
@@ -57,7 +57,7 @@ namespace CascadeMenu.Patches
         internal static void CountFix()
         {
             _fixed++;
-            if (_fixed == 1) UnityEngine.Debug.Log("[Cascade] Removed a destroyed snowball from the rig events (game bug that freezes players at 0,0,0).");
+            if (_fixed == 1) UnityEngine.Debug.Log("[Nonsense] Removed a destroyed snowball from the rig events (game bug that freezes players at 0,0,0).");
         }
     }
 

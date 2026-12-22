@@ -1,7 +1,7 @@
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Performance
+namespace NonsenseMenu.Mods.Performance
 {
     /// <summary>
     /// Potato Graphics: every quality setting at its lowest for the most FPS.

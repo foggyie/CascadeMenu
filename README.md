@@ -1,8 +1,8 @@
-# Cascade Menu
+# Nonsense Menu
 
 A mod menu for **Gorilla Tag** on **BepInEx 5**. It works in VR and on PC, comes with **13 menu styles** to choose from, and holds hundreds of one-switch mods sorted into **10 simple tabs**.
 
-Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last number goes up by itself with every update; the About page shows the exact one).
+Everything ships as one file: **`NonsenseMenu.dll`** (version **1.4.x**: the last number goes up by itself with every update; the About page shows the exact one).
 
 ---
 
@@ -25,7 +25,7 @@ Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last
 ## Quick start
 
 1. Install **BepInEx 5 (x64)** in your Gorilla Tag folder.
-2. Copy `CascadeMenu.dll` into `<Gorilla Tag>\BepInEx\plugins\` (a subfolder such as `plugins\CascadeMenu\` also works).
+2. Copy `NonsenseMenu.dll` into `<Gorilla Tag>\BepInEx\plugins\` (a subfolder such as `plugins\NonsenseMenu\` also works).
 3. Start the game.
 4. Open the menu:
 
@@ -37,7 +37,7 @@ Everything ships as one file: **`CascadeMenu.dll`** (version **1.4.x**: the last
 
 On the first launch a **Welcome** screen asks which menu style you want. You can change it any time in **Settings → Appearance → Menu style**, or from the **Menu style** button / list that every style now has.
 
-Settings save automatically to `BepInEx\config\com.cascadeui.gorillatag.cfg`.
+Settings save automatically to `BepInEx\config\com.nonsenseui.gorillatag.cfg`.
 
 ---
 
@@ -47,7 +47,7 @@ Every style shows the same tabs, mods and settings. Only the look changes.
 
 | # | Style | What it looks like |
 | --- | --- | --- |
-| 0 | **Cascade Window** | A macOS-style glass window with a sidebar, traffic lights, search and toasts. It can be resized and goes 2 columns when wide. |
+| 0 | **Nonsense Window** | A macOS-style glass window with a sidebar, traffic lights, search and toasts. It can be resized and goes 2 columns when wide. |
 | 1 | **Glass Handheld** | A small menu on your wrist that you tap with your finger (VR). |
 | 2 | **Dear ImGui** | The classic ImGui window with tabs. See [Dear ImGui](#dear-imgui). |
 | 3 | **Wave** | A retro pixel panel with `NAME [ON]` lines. |
@@ -106,7 +106,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>Interface and look</b></summary>
 
 - 13 menu styles (see above), all sharing the same pages.
-- **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Cascade".
+- **Menu name:** rename the menu to anything; every menu, HUD, watermark and notification shows your name instead of "Nonsense".
 - **Menu font** applies to every menu style, HUD, notification and pop-up, Dear ImGui included (Wave keeps its pixel font).
 - Themes: dark, light and seasonal presets (Halloween, Christmas, Valentine's and more). You can make custom colours with a colour wheel, or turn on **RGB Rainbow** mode.
 - **Frosted Glass UI:** menu panels and HUD backgrounds show a real blur of the world behind them (needs the shader bundle, which is built in).
@@ -180,7 +180,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 <summary><b>Fun</b></summary>
 
 - Trails, laser sight, orbs, party lights, fireflies, snow, rain, confetti, fireworks, Buddy pet, bubbles.
-- **Bundle Spawner:** put your own Unity asset bundles in `BepInEx/config/CascadeMenu/Bundles`, then spawn their models at your right or left hand, in front of you, behind you or where you point (laser). They get real physics (gravity, bounce, weight), hit the map and each other, can be climbed, and can be grabbed with grip and thrown (PC: E to pick up, left click to throw, G to spawn). Only you see them. Bundles must be built with Unity 6000.2.
+- **Bundle Spawner:** put your own Unity asset bundles in `BepInEx/config/NonsenseMenu/Bundles`, then spawn their models at your right or left hand, in front of you, behind you or where you point (laser). They get real physics (gravity, bounce, weight), hit the map and each other, can be climbed, and can be grabbed with grip and thrown (PC: E to pick up, left click to throw, G to spawn). Only you see them. Bundles must be built with Unity 6000.2.
 - **Construction:** a local building kit with snapping blocks, bricks, planks, beams, textures, welding and a demolition gun.
 - **Snake** on the computer: auto play, auto restart, path view, stats.
 - **Media Player** (YouTube links through yt-dlp), custom menu sounds and hand taps, Snowball Color.
@@ -219,7 +219,7 @@ Big tabs are split into **sub-tabs**. Long settings pages show the first few opt
 | Scroll / turn pages | Mouse wheel | Stick up / down | Right stick |
 | Move the menu | Drag the title bar | Grip and move your hand | — |
 | Resize the menu | Drag the corner | Both grips, pull apart | — |
-| Bind a mod to a button | Key button on the mod's row (Cascade Window) | Controller bind in the mod's ⚙ settings: any button, trigger, grip, stick click or stick direction | — |
+| Bind a mod to a button | Key button on the mod's row (Nonsense Window) | Controller bind in the mod's ⚙ settings: any button, trigger, grip, stick click or stick direction | — |
 
 On the macOS window, the green light re-centres it and yellow or red closes it.
 
@@ -231,7 +231,7 @@ On the macOS window, the green light re-centres it and yellow or red closes it.
 | --- | --- |
 | Change the menu's look | Settings → Appearance → **Menu style**, or the **Menu style** button in any style |
 | Make buttons easier to hit (shaky hands) | Settings → Steady Aim → **Shaky hands mode** |
-| Rename the menu (instead of "Cascade") | Settings → Appearance → **Menu name** |
+| Rename the menu (instead of "Nonsense") | Settings → Appearance → **Menu name** |
 | Change the font everywhere | Settings → Fonts → **Menu font** |
 | Move or resize HUDs | Visual → Overlays → **HUD Editor** |
 | Get notifications on my hand in VR | Settings → Notifications → **On hand (VR)** |
@@ -308,11 +308,11 @@ Only the Media Player goes online (yt-dlp downloads the video you asked for). Th
 dotnet build -c Release
 ```
 
-The output is `bin\Release\CascadeMenu.dll`.
+The output is `bin\Release\NonsenseMenu.dll`.
 
-When files under `shaders\CascadePost\Assets` change, the build reruns `shaders\build-shaders.ps1` and Unity rebuilds the bundle (chams looks, glass blur, UI glass).
+When files under `shaders\NonsensePost\Assets` change, the build reruns `shaders\build-shaders.ps1` and Unity rebuilds the bundle (chams looks, glass blur, UI glass).
 
-**Version numbers are automatic.** `version.txt` holds `MAJOR.MINOR` (now `1.4`). The build adds the last number: the commits since `version.txt` last changed, plus one while there are uncommitted changes. So it's `1.4.0` right after a bump, then `1.4.1`, `1.4.2` and so on with every commit. For a big release, change `version.txt` (e.g. to `1.5`). The build prints `CascadeMenu version X.Y.Z`.
+**Version numbers are automatic.** `version.txt` holds `MAJOR.MINOR` (now `1.4`). The build adds the last number: the commits since `version.txt` last changed, plus one while there are uncommitted changes. So it's `1.4.0` right after a bump, then `1.4.1`, `1.4.2` and so on with every commit. For a big release, change `version.txt` (e.g. to `1.5`). The build prints `NonsenseMenu version X.Y.Z`.
 </details>
 
 <details>
@@ -338,8 +338,8 @@ Game DLLs are not committed. Either:
 <summary><b>Project layout</b></summary>
 
 ```text
-CascadeMenu/
-  CascadeMenu.csproj
+NonsenseMenu/
+  NonsenseMenu.csproj
   libs/                 Local game + BepInEx references (ignored by git)
   shaders/              Unity project for the shader bundle + build script
   tools/                ImGui patcher, Fly Brain program
@@ -400,14 +400,14 @@ public sealed class MyMod : Mod
 <summary><b>Adding a page</b></summary>
 
 ```csharp
-var page = new CascadePage("Example", "An example page", CascadeIcon.Home);
+var page = new NonsensePage("Example", "An example page", NonsenseIcon.Home);
 page.Section("General", "A short description.")
     .Toggle("Enable feature", "What it does", () => on, v => on = v)
     .Slider("Amount", "How much", 0f, 10f, () => amount, v => amount = v, v => v.ToString("0.0"))
     .Button("Do something", "Runs a callback", "Run", () => { /* ... */ });
 ```
 
-Row types live in `src/UI/Core/CascadeRows.cs`. Every menu style reads the same pages.
+Row types live in `src/UI/Core/NonsenseRows.cs`. Every menu style reads the same pages.
 </details>
 
 <details>
@@ -419,20 +419,21 @@ Then register it in:
 - `PanelSkin.CreateAll` and `StyleNames`
 - `MenuStyles.Names` in `src/Menu/Style/MenuStyles.cs` (feeds every style picker)
 - the `MenuStyle` range in `MenuConfig.cs`
-- the style name lists in `MenuApp.cs` (×2), `ImGuiCascadeView.Chrome.cs` and the welcome chooser in `CascadeMenuBehaviour.cs`
+- the style name lists in `MenuApp.cs` (×2), `ImGuiNonsenseView.Chrome.cs` and the welcome chooser in `NonsenseMenuBehaviour.cs`
 </details>
 
 <details>
 <summary><b>Theming</b></summary>
 
-`CascadeTheme.cs` builds every colour from a 17-colour palette, and presets live in `CascadeThemePreset.All`. A theme change repaints the menu in place without rebuilding it. Auto seasonal theme uses the real date.
+`NonsenseTheme.cs` builds every colour from a 17-colour palette, and presets live in `NonsenseThemePreset.All`. A theme change repaints the menu in place without rebuilding it. Auto seasonal theme uses the real date.
 </details>
 
 ---
 
 ## Credits
 
-- **foggyie**: maintainer of Cascade Menu.
+- **foggyie**: maintainer of Nonsense Menu (called Cascade Menu before).
+- **Cascade UI** (https://github.com/cascadeui/Cascade): the original Luau interface library the macOS window recreates.
 - **Claude** (Anthropic, Claude Code): co-developer. Bug fixes and features including the shared tabs, the newer menu styles (Flow, Sketch, Click GUI, Aura, Orbit, Template, Synapse, Onyx), controller support, HUD Editor, Error Log, shader bundle, room scanner, Custom Board, Window Unlocker and ESP preview.
 - **OpenCode**: help with the theme system, mod lifecycle, settings panels and docs.
 - **ii's Stupid Menu** (GPL-3.0): some defensive methods (such as anti-crash) were adapted from it. Credit is kept in the source files.

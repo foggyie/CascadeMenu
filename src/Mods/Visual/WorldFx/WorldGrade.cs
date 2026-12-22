@@ -1,10 +1,10 @@
 using System;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Screen shaders that work in Gorilla Tag.
@@ -224,12 +224,12 @@ namespace CascadeMenu.Mods.Visual.World
                 if (colored == null || sprite == null)
                 {
                     _failed = true;
-                    Debug.LogWarning("[Cascade World FX] Screen shaders unavailable: Internal-Colored or Sprites/Default missing.");
+                    Debug.LogWarning("[Nonsense World FX] Screen shaders unavailable: Internal-Colored or Sprites/Default missing.");
                     return false;
                 }
 
                 _quad = BuildQuad();
-                _root = new GameObject("CascadeWorldGrade");
+                _root = new GameObject("NonsenseWorldGrade");
 
                 // dst = what is on screen, src = this layer's color.
                 MakeBlend(Layer.CurveScale, colored, BlendMode.DstColor, BlendMode.Zero);        // src * dst
@@ -249,7 +249,7 @@ namespace CascadeMenu.Mods.Visual.World
             catch (Exception exception)
             {
                 _failed = true;
-                Debug.LogWarning("[Cascade World FX] Screen shader setup failed: " + exception);
+                Debug.LogWarning("[Nonsense World FX] Screen shader setup failed: " + exception);
                 Destroy();
                 return false;
             }
@@ -379,7 +379,7 @@ namespace CascadeMenu.Mods.Visual.World
         /// <summary>A quad with explicit white vertex colors (Internal-Colored multiplies by them).</summary>
         private static Mesh BuildQuad()
         {
-            var mesh = new Mesh { name = "CascadeGradeQuad" };
+            var mesh = new Mesh { name = "NonsenseGradeQuad" };
             mesh.vertices = new[]
             {
                 new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
@@ -399,7 +399,7 @@ namespace CascadeMenu.Mods.Visual.World
             const int size = 128;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "CascadeGradeVignette",
+                name = "NonsenseGradeVignette",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
                 hideFlags = HideFlags.HideAndDontSave
@@ -427,7 +427,7 @@ namespace CascadeMenu.Mods.Visual.World
             const int size = 128;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "CascadeGradeGrain",
+                name = "NonsenseGradeGrain",
                 wrapMode = TextureWrapMode.Repeat,
                 filterMode = FilterMode.Point,
                 hideFlags = HideFlags.HideAndDontSave

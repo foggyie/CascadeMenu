@@ -4,7 +4,7 @@ using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     /// <summary>
     /// Two very different layers, kept here so the UI can be honest about which
@@ -99,7 +99,7 @@ namespace CascadeMenu.Mods.Player
         /// <summary>
         /// Publishes the ID as the player's "mothershipId" custom property. The
         /// game reads that key live for every player, so the room (and any
-        /// CascadeMenu roster) sees it without a join scan.
+        /// NonsenseMenu roster) sees it without a join scan.
         /// </summary>
         internal static bool PublishId(string id)
         {

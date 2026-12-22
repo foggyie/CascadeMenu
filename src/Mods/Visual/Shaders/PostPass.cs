@@ -4,7 +4,7 @@ using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>Every value the screen shader uses (edited by the Shaders mod).</summary>
     internal sealed class PostLook
@@ -252,7 +252,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
 
         // VR draws both eyes in one instanced pass. The shader's VR variant sits
         // behind its own keyword so the bundle build can't strip it.
-        private const string StereoKeyword = "CASCADE_XR";
+        private const string StereoKeyword = "NONSENSE_XR";
         private bool _stereo;
 
         private void SetStereo(bool on)
@@ -370,7 +370,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                     TextureDesc d = baseDesc;
                     d.width = nw;
                     d.height = nh;
-                    d.name = "Cascade Bloom " + i;
+                    d.name = "Nonsense Bloom " + i;
                     mips[i] = renderGraph.CreateTexture(d);
 
                     Material m = _down[i];
@@ -378,7 +378,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                     m.SetVector(IdBloom, new Vector4(look.BloomThreshold, Mathf.Max(0.01f, look.BloomThreshold * look.BloomSoftness), 0f, 20f));
                     RenderGraphUtils.AddBlitPass(renderGraph,
                         new RenderGraphUtils.BlitMaterialParameters(previous, mips[i], m, i == 0 ? PassPrefilter : PassDown),
-                        "Cascade Bloom Down " + i);
+                        "Nonsense Bloom Down " + i);
 
                     previous = mips[i];
                     w = nw;
@@ -391,12 +391,12 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 for (int i = built - 2; i >= 0; i--)
                 {
                     TextureDesc d = renderGraph.GetTextureDesc(mips[i]);
-                    d.name = "Cascade Bloom Up " + i;
+                    d.name = "Nonsense Bloom Up " + i;
                     TextureHandle up = renderGraph.CreateTexture(d);
                     TextureDesc small = renderGraph.GetTextureDesc(current);
                     Material m = _up[i];
                     m.SetVector(IdSourceTexel, new Vector4(1f / small.width, 1f / small.height, small.width, small.height));
-                    AddExtraPass(renderGraph, "Cascade Bloom Up " + i, current, mips[i], IdHigherTex, up, m, PassUp);
+                    AddExtraPass(renderGraph, "Nonsense Bloom Up " + i, current, mips[i], IdHigherTex, up, m, PassUp);
                     current = up;
                 }
                 bloom = current;
@@ -441,17 +441,17 @@ namespace CascadeMenu.Mods.Visual.Shaders
             TextureHandle traced = TextureHandle.nullHandle;
             if (look.RayTracing && depth.IsValid())
             {
-                lowDesc.name = "Cascade Trace";
+                lowDesc.name = "Nonsense Trace";
                 TextureHandle raw = renderGraph.CreateTexture(lowDesc);
-                lowDesc.name = "Cascade Trace Denoised";
+                lowDesc.name = "Nonsense Trace Denoised";
                 traced = renderGraph.CreateTexture(lowDesc);
 
                 float length = Mathf.Clamp(look.RayLength, 0.25f, 12f);
                 _trace.SetVector(IdSourceTexel, new Vector4(1f / width, 1f / height, width, height));
                 _trace.SetVector(IdTrace, new Vector4(budget.x, budget.y, length, Mathf.Max(0.25f, length * 0.5f)));
 
-                AddExtraPass(renderGraph, "Cascade Trace", source, TextureHandle.nullHandle, 0, raw, _trace, PassTrace, depth);
-                AddExtraPass(renderGraph, "Cascade Denoise", raw, TextureHandle.nullHandle, 0, traced, _denoise, PassDenoise, depth);
+                AddExtraPass(renderGraph, "Nonsense Trace", source, TextureHandle.nullHandle, 0, raw, _trace, PassTrace, depth);
+                AddExtraPass(renderGraph, "Nonsense Denoise", raw, TextureHandle.nullHandle, 0, traced, _denoise, PassDenoise, depth);
                 traced = Accumulate(renderGraph, TemporalHistory.Trace, traced, lowDesc, depth, 0.1f, 1.25f, look);
             }
 
@@ -469,16 +469,16 @@ namespace CascadeMenu.Mods.Visual.Shaders
             }
             if ((rtReflect || wet > 0.01f) && depth.IsValid())
             {
-                lowDesc.name = "Cascade Reflect";
+                lowDesc.name = "Nonsense Reflect";
                 TextureHandle raw = renderGraph.CreateTexture(lowDesc);
-                lowDesc.name = "Cascade Reflect Soft";
+                lowDesc.name = "Nonsense Reflect Soft";
                 reflected = renderGraph.CreateTexture(lowDesc);
 
                 _reflect.SetVector(IdSourceTexel, new Vector4(1f / width, 1f / height, width, height));
                 _reflect.SetVector(IdReflect, new Vector4(look.Reflections, Mathf.Clamp01(look.ReflectWalls), 12 + budget.y * 2, 30f));
 
-                AddExtraPass(renderGraph, "Cascade Reflect", source, TextureHandle.nullHandle, 0, raw, _reflect, PassReflect, depth);
-                AddExtraPass(renderGraph, "Cascade Reflect Soften", raw, TextureHandle.nullHandle, 0, reflected, _denoise, PassDenoise, depth);
+                AddExtraPass(renderGraph, "Nonsense Reflect", source, TextureHandle.nullHandle, 0, raw, _reflect, PassReflect, depth);
+                AddExtraPass(renderGraph, "Nonsense Reflect Soften", raw, TextureHandle.nullHandle, 0, reflected, _denoise, PassDenoise, depth);
                 // Reflections change with the view: a faster blend so they don't trail.
                 reflected = Accumulate(renderGraph, TemporalHistory.Reflect, reflected, lowDesc, depth, 0.2f, 1.0f, look);
             }
@@ -492,7 +492,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 TextureDesc cd = lowDesc;
                 cd.width = Mathf.Max(8, width / cdiv);
                 cd.height = Mathf.Max(8, height / cdiv);
-                cd.name = "Cascade Clouds";
+                cd.name = "Nonsense Clouds";
                 clouds = renderGraph.CreateTexture(cd);
 
                 if (_windFrame != Time.frameCount) // once per frame, however many cameras render
@@ -510,7 +510,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 _clouds.SetVector(IdClouds, CloudVector(look));
                 _clouds.SetVector(IdCloudSun, new Vector4(sunDir.x, sunDir.y, sunDir.z, perf ? Mathf.Min(steps, 14) : steps));
                 _clouds.SetVector(IdCloudLight, new Vector4(sunColor.r, sunColor.g, sunColor.b, 1f));
-                AddExtraPass(renderGraph, "Cascade Clouds", source, TextureHandle.nullHandle, 0, clouds, _clouds, PassClouds, depth);
+                AddExtraPass(renderGraph, "Nonsense Clouds", source, TextureHandle.nullHandle, 0, clouds, _clouds, PassClouds, depth);
                 clouds = Accumulate(renderGraph, TemporalHistory.Clouds, clouds, cd, depth, 0.1f, 1.5f, look);
             }
 
@@ -518,7 +518,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
             TextureDesc finalDesc = baseDesc;
             finalDesc.width = width;
             finalDesc.height = height;
-            finalDesc.name = "Cascade Post";
+            finalDesc.name = "Nonsense Post";
             TextureHandle result = renderGraph.CreateTexture(finalDesc);
 
             SetFinal(look, width, height, traced.IsValid(), depth.IsValid());
@@ -559,18 +559,18 @@ namespace CascadeMenu.Mods.Visual.Shaders
             SetLighting(look, depth.IsValid(), lampCount);
             _final.SetVector(IdShadowLight, ShadowLight());
 
-            AddExtraPass(renderGraph, "Cascade Post", source, bloom, IdBloomTex, result, _final, PassFinal, depth,
+            AddExtraPass(renderGraph, "Nonsense Post", source, bloom, IdBloomTex, result, _final, PassFinal, depth,
                 traced, IdTraceTex, reflected, IdReflectTex, clouds, IdCloudTex);
 
             // ---- Depth of field (last, on the finished image) --------------------
             if (look.FocusBlur > 0.001f && depth.IsValid())
             {
-                finalDesc.name = "Cascade Focus";
+                finalDesc.name = "Nonsense Focus";
                 TextureHandle focused = renderGraph.CreateTexture(finalDesc);
                 float maxBlur = Mathf.Clamp01(look.FocusBlur) * 14f * (height / 1080f);
                 _focus.SetVector(IdSourceTexel, new Vector4(1f / width, 1f / height, width, height));
                 _focus.SetVector(IdFocus, new Vector4(maxBlur, Mathf.Max(0.2f, look.FocusDistance), look.AutoFocus ? 1f : 0f, 0f));
-                AddExtraPass(renderGraph, "Cascade Focus", result, TextureHandle.nullHandle, 0, focused, _focus, PassFocus, depth);
+                AddExtraPass(renderGraph, "Nonsense Focus", result, TextureHandle.nullHandle, 0, focused, _focus, PassFocus, depth);
                 result = focused;
             }
 
@@ -593,7 +593,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
             m.SetVector(IdTemporal, new Vector4(newWeight, valid ? 1f : 0f, clampWidth, 0f));
             m.SetMatrixArray(IdPrevVP, _history.PrevMatrices);
             m.SetMatrixArray(IdCurVP, _history.CurMatrices);
-            AddExtraPass(renderGraph, "Cascade Temporal " + effect, current, read, IdHistoryTex, write, m, PassTemporal, depth);
+            AddExtraPass(renderGraph, "Nonsense Temporal " + effect, current, read, IdHistoryTex, write, m, PassTemporal, depth);
             return write;
         }
 

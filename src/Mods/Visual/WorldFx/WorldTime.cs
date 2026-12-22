@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Reflection;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Client-side time of day and season override built on Gorilla Tag's
@@ -187,7 +187,7 @@ namespace CascadeMenu.Mods.Visual.World
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Cascade World FX] time restore failed: " + exception.Message);
+                Debug.LogWarning("[Nonsense World FX] time restore failed: " + exception.Message);
             }
         }
 

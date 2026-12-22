@@ -3,28 +3,28 @@ using System.Text.RegularExpressions;
 using BepInEx.Configuration;
 using UnityEngine;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// The name the menu shows (Settings → Appearance → Menu name). Every text
-    /// on screen that says "Cascade" shows this name instead: the menus, HUDs,
+    /// on screen that says "Nonsense" shows this name instead: the menus, HUDs,
     /// watermark, notifications and Dear ImGui. Text set through TextMeshPro is
-    /// renamed by <see cref="CascadeMenu.Patches.MenuBrandTextPatch"/>, so no
+    /// renamed by <see cref="NonsenseMenu.Patches.MenuBrandTextPatch"/>, so no
     /// string needs changing at its source.
     /// </summary>
     internal static class MenuBrand
     {
-        internal const string Default = "Cascade";
+        internal const string Default = "Nonsense";
         private const int MaxLength = 24;
 
-        private static readonly Regex Word = new Regex(@"\bCascade\b", RegexOptions.CultureInvariant);
+        private static readonly Regex Word = new Regex(@"\bNonsense\b", RegexOptions.CultureInvariant);
         private static ConfigEntry<string> _entry;
         private static string _name = Default;
 
         /// <summary>The name in use (never empty).</summary>
         internal static string Name { get { return _name; } }
 
-        /// <summary>A name other than Cascade is set (texts get renamed).</summary>
+        /// <summary>A name other than Nonsense is set (texts get renamed).</summary>
         internal static bool Custom { get; private set; }
 
         /// <summary>Goes up on every rename (existing texts are updated then).</summary>
@@ -39,7 +39,7 @@ namespace CascadeMenu.Menu
             if (entry != null) Apply(entry.Value, false);
         }
 
-        /// <summary>Sets a new name (empty = back to Cascade) and saves it.</summary>
+        /// <summary>Sets a new name (empty = back to Nonsense) and saves it.</summary>
         internal static void Set(string name)
         {
             Apply(name, true);
@@ -75,16 +75,16 @@ namespace CascadeMenu.Menu
             return s.Length == 0 ? Default : s;
         }
 
-        /// <summary>"Cascade" → the chosen name (whole word only; "CascadeMenu" stays).</summary>
+        /// <summary>"Nonsense" → the chosen name (whole word only; "NonsenseMenu" stays).</summary>
         internal static string Rename(string text)
         {
             if (!Custom || string.IsNullOrEmpty(text) || text.IndexOf(Default, StringComparison.Ordinal) < 0) return text;
-            // A name that itself contains "Cascade" (e.g. "Cascade X"): don't rename twice.
+            // A name that itself contains "Nonsense" (e.g. "Nonsense X"): don't rename twice.
             if (_name.IndexOf(Default, StringComparison.Ordinal) >= 0 && text.IndexOf(_name, StringComparison.Ordinal) >= 0) return text;
             try
             {
                 if (_name.EndsWith("Menu", StringComparison.OrdinalIgnoreCase))
-                    text = text.Replace("Cascade Menu", _name);
+                    text = text.Replace("Nonsense Menu", _name);
                 return Word.Replace(text, _name.Replace("$", "$$"));
             }
             catch (Exception) { return text; }

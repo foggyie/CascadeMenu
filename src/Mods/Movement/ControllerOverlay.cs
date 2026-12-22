@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using CascadeMenu.Menu;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// The on-screen controller for Controller Play (the HUD).
@@ -78,7 +78,7 @@ namespace CascadeMenu.Mods.Movement
 
         internal static ControllerOverlay Create()
         {
-            var go = new GameObject("CascadeControllerOverlay");
+            var go = new GameObject("NonsenseControllerOverlay");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             ControllerOverlay overlay = go.AddComponent<ControllerOverlay>();
             overlay.BuildCanvas();
@@ -130,11 +130,11 @@ namespace CascadeMenu.Mods.Movement
             scaler.matchWidthOrHeight = 0.5f;
 
             // Crosshair at the screen centre (a reached hand goes there).
-            _crosshair = CascadeUI.Rect("Crosshair", transform);
+            _crosshair = NonsenseUI.Rect("Crosshair", transform);
             _crosshair.anchorMin = _crosshair.anchorMax = _crosshair.pivot = new Vector2(0.5f, 0.5f);
             _crosshair.sizeDelta = new Vector2(14f, 14f);
             _crosshair.anchoredPosition = Vector2.zero;
-            CascadeUI.Image(_crosshair, CascadeSprites.CircleRing(2.5f), new Color(1f, 1f, 1f, 0.9f), Image.Type.Simple);
+            NonsenseUI.Image(_crosshair, NonsenseSprites.CircleRing(2.5f), new Color(1f, 1f, 1f, 0.9f), Image.Type.Simple);
             _crosshair.gameObject.SetActive(false);
         }
 
@@ -157,8 +157,8 @@ namespace CascadeMenu.Mods.Movement
             float bodyW = simple ? 380f : BodyW;
             float w = bodyW + (_showLegend ? LegendW + 24f : 224f);
             float h = simple ? 132f : 280f;
-            _root = CascadeUI.Rect("Root", transform);
-            CascadeMenu.Mods.Overlays.HudHandle.Attach(_root.gameObject, "CascadeControllerOverlay", "Controller", true);
+            _root = NonsenseUI.Rect("Root", transform);
+            NonsenseMenu.Mods.Overlays.HudHandle.Attach(_root.gameObject, "NonsenseControllerOverlay", "Controller", true);
             _root.sizeDelta = new Vector2(w, h);
             _group = _root.gameObject.AddComponent<CanvasGroup>();
             _group.alpha = _alpha * _opacity;
@@ -174,13 +174,13 @@ namespace CascadeMenu.Mods.Movement
             float pw = w - px;
             float panelTop = simple ? 0f : 22f;
             float panelH = _showLegend ? h - panelTop : 70f;
-            RectTransform panel = CascadeUI.TopLeft("Legend", _root, px, panelTop, pw, panelH);
-            CascadeUI.Image(panel, CascadeSprites.Rounded(14), PanelCol);
+            RectTransform panel = NonsenseUI.TopLeft("Legend", _root, px, panelTop, pw, panelH);
+            NonsenseUI.Image(panel, NonsenseSprites.Rounded(14), PanelCol);
             float top = panelTop + 10f;
-            _status = CascadeUI.Label(_root, "Status", "", 19f, new Color(0.62f, 0.90f, 0.52f, 1f), px + 20f, top, Mathf.Max(60f, pw * 0.48f), 30f, TextAlignmentOptions.MidlineLeft, true);
+            _status = NonsenseUI.Label(_root, "Status", "", 19f, new Color(0.62f, 0.90f, 0.52f, 1f), px + 20f, top, Mathf.Max(60f, pw * 0.48f), 30f, TextAlignmentOptions.MidlineLeft, true);
             _status.textWrappingMode = TextWrappingModes.NoWrap;
             _status.overflowMode = TextOverflowModes.Ellipsis;
-            _gait = CascadeUI.Label(_root, "Gait", "", 18f, new Color(0.95f, 0.95f, 0.97f, 1f), px + pw * 0.5f, top, pw * 0.5f - 66f, 30f, TextAlignmentOptions.MidlineRight, true);
+            _gait = NonsenseUI.Label(_root, "Gait", "", 18f, new Color(0.95f, 0.95f, 0.97f, 1f), px + pw * 0.5f, top, pw * 0.5f - 66f, 30f, TextAlignmentOptions.MidlineRight, true);
             _gait.textWrappingMode = TextWrappingModes.NoWrap;
             _gait.overflowMode = TextOverflowModes.Ellipsis;
             BuildCompass(px + pw - 46f, top + 1f);
@@ -191,7 +191,7 @@ namespace CascadeMenu.Mods.Movement
                 float step = simple ? 26f : 32f;
                 for (int i = 0; i < lines; i++)
                 {
-                    TextMeshProUGUI t = CascadeUI.Label(_root, "L" + i, "", simple ? 15f : 17f, new Color(0.92f, 0.93f, 0.95f, 1f),
+                    TextMeshProUGUI t = NonsenseUI.Label(_root, "L" + i, "", simple ? 15f : 17f, new Color(0.92f, 0.93f, 0.95f, 1f),
                         px + 20f, top + 34f + i * step, pw - 40f, 28f, TextAlignmentOptions.MidlineLeft);
                     t.richText = true;
                     t.textWrappingMode = TextWrappingModes.NoWrap;
@@ -216,21 +216,21 @@ namespace CascadeMenu.Mods.Movement
 
         private void BuildCompass(float x, float y)
         {
-            RectTransform compass = CascadeUI.TopLeft("Compass", _root, x, y, 28f, 28f);
-            CascadeUI.Image(compass, CascadeSprites.Circle(), new Color(0.12f, 0.13f, 0.14f, 1f), Image.Type.Simple);
-            RectTransform ring = CascadeUI.TopLeft("CompassR", _root, x, y, 28f, 28f);
-            CascadeUI.Image(ring, CascadeSprites.CircleRing(1.5f), new Color(0.55f, 0.57f, 0.60f, 1f), Image.Type.Simple);
-            _needle = CascadeUI.Rect("Needle", compass);
+            RectTransform compass = NonsenseUI.TopLeft("Compass", _root, x, y, 28f, 28f);
+            NonsenseUI.Image(compass, NonsenseSprites.Circle(), new Color(0.12f, 0.13f, 0.14f, 1f), Image.Type.Simple);
+            RectTransform ring = NonsenseUI.TopLeft("CompassR", _root, x, y, 28f, 28f);
+            NonsenseUI.Image(ring, NonsenseSprites.CircleRing(1.5f), new Color(0.55f, 0.57f, 0.60f, 1f), Image.Type.Simple);
+            _needle = NonsenseUI.Rect("Needle", compass);
             _needle.anchorMin = _needle.anchorMax = new Vector2(0.5f, 0.5f);
             _needle.pivot = new Vector2(0.5f, 0f);
             _needle.sizeDelta = new Vector2(4f, 12f);
             _needle.anchoredPosition = Vector2.zero;
-            _needleImg = CascadeUI.Image(_needle, CascadeSprites.Rounded(2), PartHot);
-            RectTransform hub = CascadeUI.Rect("Hub", compass);
+            _needleImg = NonsenseUI.Image(_needle, NonsenseSprites.Rounded(2), PartHot);
+            RectTransform hub = NonsenseUI.Rect("Hub", compass);
             hub.anchorMin = hub.anchorMax = hub.pivot = new Vector2(0.5f, 0.5f);
             hub.sizeDelta = new Vector2(6f, 6f);
             hub.anchoredPosition = Vector2.zero;
-            CascadeUI.Image(hub, CascadeSprites.Circle(), new Color(0.9f, 0.9f, 0.92f, 1f), Image.Type.Simple);
+            NonsenseUI.Image(hub, NonsenseSprites.Circle(), new Color(0.9f, 0.9f, 0.92f, 1f), Image.Type.Simple);
         }
 
         /// <summary>A full controller drawing.</summary>
@@ -247,11 +247,11 @@ namespace CascadeMenu.Mods.Movement
             // Triggers and bumpers (behind the body).
             Trigger("LT", 62f, 20f, trig, p => p.leftTrigger.ReadValue());
             Trigger("RT", 214f, 20f, trig, p => p.rightTrigger.ReadValue());
-            AddButton("LB", 46f, 36f, 84f, 22f, CascadeSprites.Rounded(9), part, PartHot, p => p.leftShoulder.isPressed);
-            AddButton("RB", 190f, 36f, 84f, 22f, CascadeSprites.Rounded(9), part, PartHot, p => p.rightShoulder.isPressed);
+            AddButton("LB", 46f, 36f, 84f, 22f, NonsenseSprites.Rounded(9), part, PartHot, p => p.leftShoulder.isPressed);
+            AddButton("RB", 190f, 36f, 84f, 22f, NonsenseSprites.Rounded(9), part, PartHot, p => p.rightShoulder.isPressed);
 
-            RectTransform body = CascadeUI.TopLeft("Body", _root, 0f, BodyY, BodyW, BodyH);
-            CascadeUI.Image(body, ControllerArt.Body(style), Color.white, Image.Type.Simple);
+            RectTransform body = NonsenseUI.TopLeft("Body", _root, 0f, BodyY, BodyW, BodyH);
+            NonsenseUI.Image(body, ControllerArt.Body(style), Color.white, Image.Type.Simple);
 
             // Where things go: offset sticks (Xbox, Nintendo) or level sticks below (PlayStation).
             Vector2 ls, rs, dpad, face, back, start, guide;
@@ -264,8 +264,8 @@ namespace CascadeMenu.Mods.Movement
                 back = new Vector2(98f, BodyY + 30f);
                 start = new Vector2(222f, BodyY + 30f);
                 guide = new Vector2(160f, BodyY + 120f);
-                RectTransform touch = CascadeUI.TopLeft("Touchpad", _root, 112f, BodyY + 14f, 96f, 60f);
-                CascadeUI.Image(touch, CascadeSprites.Rounded(10), new Color(0.13f, 0.14f, 0.16f, 1f));
+                RectTransform touch = NonsenseUI.TopLeft("Touchpad", _root, 112f, BodyY + 14f, 96f, 60f);
+                NonsenseUI.Image(touch, NonsenseSprites.Rounded(10), new Color(0.13f, 0.14f, 0.16f, 1f));
             }
             else
             {
@@ -288,10 +288,10 @@ namespace CascadeMenu.Mods.Movement
             // D-pad.
             if (!ps)
             {
-                RectTransform dBase = CascadeUI.TopLeft("DPad", _root, dpad.x - 22f, dpad.y - 22f, 44f, 44f);
-                CascadeUI.Image(dBase, CascadeSprites.Circle(), well, Image.Type.Simple);
+                RectTransform dBase = NonsenseUI.TopLeft("DPad", _root, dpad.x - 22f, dpad.y - 22f, 44f, 44f);
+                NonsenseUI.Image(dBase, NonsenseSprites.Circle(), well, Image.Type.Simple);
             }
-            Sprite dSprite = CascadeSprites.Rounded(3);
+            Sprite dSprite = NonsenseSprites.Rounded(3);
             Color dIdle = ps ? new Color(0.20f, 0.21f, 0.23f, 1f) : part;
             AddButton("DU", dpad.x - 6f, dpad.y - 19f, 12f, 15f, dSprite, dIdle, PartHot, p => p.dpad.up.isPressed);
             AddButton("DD", dpad.x - 6f, dpad.y + 4f, 12f, 15f, dSprite, dIdle, PartHot, p => p.dpad.down.isPressed);
@@ -300,13 +300,13 @@ namespace CascadeMenu.Mods.Movement
 
             // Guide / home (plain ring, no logo), back / start.
             float gr = ps ? 12f : 17f;
-            RectTransform g = CascadeUI.TopLeft("Guide", _root, guide.x - gr, guide.y - gr, gr * 2f, gr * 2f);
-            CascadeUI.Image(g, CascadeSprites.Circle(), dark || ps ? new Color(0.16f, 0.17f, 0.19f, 1f) : new Color(0.70f, 0.72f, 0.75f, 1f), Image.Type.Simple);
-            RectTransform gRing = CascadeUI.TopLeft("GuideR", _root, guide.x - gr, guide.y - gr, gr * 2f, gr * 2f);
-            CascadeUI.Image(gRing, CascadeSprites.CircleRing(2.5f), style == Style360 ? new Color(0.50f, 0.78f, 0.42f, 1f) : new Color(0.75f, 0.77f, 0.80f, 1f), Image.Type.Simple);
+            RectTransform g = NonsenseUI.TopLeft("Guide", _root, guide.x - gr, guide.y - gr, gr * 2f, gr * 2f);
+            NonsenseUI.Image(g, NonsenseSprites.Circle(), dark || ps ? new Color(0.16f, 0.17f, 0.19f, 1f) : new Color(0.70f, 0.72f, 0.75f, 1f), Image.Type.Simple);
+            RectTransform gRing = NonsenseUI.TopLeft("GuideR", _root, guide.x - gr, guide.y - gr, gr * 2f, gr * 2f);
+            NonsenseUI.Image(gRing, NonsenseSprites.CircleRing(2.5f), style == Style360 ? new Color(0.50f, 0.78f, 0.42f, 1f) : new Color(0.75f, 0.77f, 0.80f, 1f), Image.Type.Simple);
             Color small = dark ? new Color(0.40f, 0.41f, 0.44f, 1f) : new Color(0.20f, 0.21f, 0.23f, 1f);
-            AddButton("Back", back.x - 8f, back.y - 5f, 16f, 11f, CascadeSprites.Rounded(5), small, PartHot, p => p.selectButton.isPressed);
-            AddButton("Start", start.x - 8f, start.y - 5f, 16f, 11f, CascadeSprites.Rounded(5), small, PartHot, p => p.startButton.isPressed);
+            AddButton("Back", back.x - 8f, back.y - 5f, 16f, 11f, NonsenseSprites.Rounded(5), small, PartHot, p => p.selectButton.isPressed);
+            AddButton("Start", start.x - 8f, start.y - 5f, 16f, 11f, NonsenseSprites.Rounded(5), small, PartHot, p => p.startButton.isPressed);
 
             // Face buttons, each in its own controller's look.
             Face("A", face + new Vector2(0f, 22f), style, fam, p => p.buttonSouth.isPressed);
@@ -316,8 +316,8 @@ namespace CascadeMenu.Mods.Movement
 
             // Jump charge: a ring round the bottom button.
             Vector2 a = face + new Vector2(0f, 22f);
-            RectTransform ringA = CascadeUI.TopLeft("ACharge", _root, a.x - 16f, a.y - 16f, 32f, 32f);
-            _chargeRing = CascadeUI.Image(ringA, CascadeSprites.CircleRing(3f), new Color(0.62f, 0.95f, 0.45f, 1f), Image.Type.Filled);
+            RectTransform ringA = NonsenseUI.TopLeft("ACharge", _root, a.x - 16f, a.y - 16f, 32f, 32f);
+            _chargeRing = NonsenseUI.Image(ringA, NonsenseSprites.CircleRing(3f), new Color(0.62f, 0.95f, 0.45f, 1f), Image.Type.Filled);
             _chargeRing.fillMethod = Image.FillMethod.Radial360;
             _chargeRing.fillOrigin = (int)Image.Origin360.Top;
             _chargeRing.fillClockwise = true;
@@ -329,8 +329,8 @@ namespace CascadeMenu.Mods.Movement
         {
             _knobIdle = new Color(0.32f, 0.33f, 0.36f, 1f);
             _knobHot = PartHot;
-            RectTransform back = CascadeUI.TopLeft("ChipsBack", _root, 0f, 0f, 380f, 132f);
-            CascadeUI.Image(back, CascadeSprites.Rounded(14), PanelCol);
+            RectTransform back = NonsenseUI.TopLeft("ChipsBack", _root, 0f, 0f, 380f, 132f);
+            NonsenseUI.Image(back, NonsenseSprites.Rounded(14), PanelCol);
             string[] ids = { "A", "B", "X", "Y", "LB", "RB", "L3", "R3", "Back", "Start" };
             System.Func<Gamepad, bool>[] reads =
             {
@@ -342,8 +342,8 @@ namespace CascadeMenu.Mods.Movement
             for (int i = 0; i < ids.Length; i++)
             {
                 float x = 12f + (i % 5) * 72f, y = 12f + (i / 5) * 40f;
-                AddButton("C" + i, x, y, 66f, 32f, CascadeSprites.Rounded(8), idle, PartHot, reads[i]);
-                TextMeshProUGUI t = CascadeUI.Label(_root, "CT" + i, GamepadInput.Label(ids[i], fam), 15f, Color.white, x, y, 66f, 32f, TextAlignmentOptions.Center, true);
+                AddButton("C" + i, x, y, 66f, 32f, NonsenseSprites.Rounded(8), idle, PartHot, reads[i]);
+                TextMeshProUGUI t = NonsenseUI.Label(_root, "CT" + i, GamepadInput.Label(ids[i], fam), 15f, Color.white, x, y, 66f, 32f, TextAlignmentOptions.Center, true);
                 t.textWrappingMode = TextWrappingModes.NoWrap;
                 t.overflowMode = TextOverflowModes.Ellipsis;
             }
@@ -354,28 +354,28 @@ namespace CascadeMenu.Mods.Movement
         private void Trigger(string label, float x, float y, Color back, System.Func<Gamepad, float> read, float w = 44f, bool labelled = false)
         {
             _triggerW = w;
-            RectTransform bg = CascadeUI.TopLeft("T" + label, _root, x, y, w, 18f);
-            CascadeUI.Image(bg, CascadeSprites.Rounded(6), back);
-            RectTransform fill = CascadeUI.TopLeft("TF" + label, _root, x, y, 0f, 18f);
-            CascadeUI.Image(fill, CascadeSprites.Rounded(6), PartHot);
+            RectTransform bg = NonsenseUI.TopLeft("T" + label, _root, x, y, w, 18f);
+            NonsenseUI.Image(bg, NonsenseSprites.Rounded(6), back);
+            RectTransform fill = NonsenseUI.TopLeft("TF" + label, _root, x, y, 0f, 18f);
+            NonsenseUI.Image(fill, NonsenseSprites.Rounded(6), PartHot);
             _triggers.Add(new KeyValuePair<RectTransform, System.Func<Gamepad, float>>(fill, read));
             if (labelled)
             {
-                TextMeshProUGUI t = CascadeUI.Label(_root, "TL" + label, label, 13f, Color.white, x, y, w, 18f, TextAlignmentOptions.Center, true);
+                TextMeshProUGUI t = NonsenseUI.Label(_root, "TL" + label, label, 13f, Color.white, x, y, w, 18f, TextAlignmentOptions.Center, true);
                 t.textWrappingMode = TextWrappingModes.NoWrap;
             }
         }
 
         private void StickWell(string name, Vector2 c, Color col)
         {
-            RectTransform w = CascadeUI.TopLeft(name, _root, c.x - 25f, c.y - 25f, 50f, 50f);
-            CascadeUI.Image(w, CascadeSprites.Circle(), col, Image.Type.Simple);
+            RectTransform w = NonsenseUI.TopLeft(name, _root, c.x - 25f, c.y - 25f, 50f, 50f);
+            NonsenseUI.Image(w, NonsenseSprites.Circle(), col, Image.Type.Simple);
         }
 
         private Image Knob(string name, Vector2 c, out RectTransform rect)
         {
-            rect = CascadeUI.TopLeft(name, _root, c.x - 16f, c.y - 16f, 32f, 32f);
-            return CascadeUI.Image(rect, CascadeSprites.Circle(), _knobIdle, Image.Type.Simple);
+            rect = NonsenseUI.TopLeft(name, _root, c.x - 16f, c.y - 16f, 32f, 32f);
+            return NonsenseUI.Image(rect, NonsenseSprites.Circle(), _knobIdle, Image.Type.Simple);
         }
 
         /// <summary>
@@ -409,15 +409,15 @@ namespace CascadeMenu.Mods.Movement
                     break;
             }
             Color hot = Color.Lerp(style == Style360 ? XboxColour(id) : baseCol, Color.white, 0.4f);
-            AddButton(id, c.x - 11f, c.y - 11f, 22f, 22f, CascadeSprites.Circle(), baseCol, hot, read, Image.Type.Simple);
+            AddButton(id, c.x - 11f, c.y - 11f, 22f, 22f, NonsenseSprites.Circle(), baseCol, hot, read, Image.Type.Simple);
             if (glyph >= 0)
             {
-                RectTransform gr = CascadeUI.TopLeft(id + "G", _root, c.x - 7f, c.y - 7f, 14f, 14f);
-                CascadeUI.Image(gr, ControllerArt.Glyph(glyph), glyphCol, Image.Type.Simple);
+                RectTransform gr = NonsenseUI.TopLeft(id + "G", _root, c.x - 7f, c.y - 7f, 14f, 14f);
+                NonsenseUI.Image(gr, ControllerArt.Glyph(glyph), glyphCol, Image.Type.Simple);
             }
             else
             {
-                TextMeshProUGUI t = CascadeUI.Label(_root, id + "T", letter, 14f, glyphCol, c.x - 11f, c.y - 11f, 22f, 22f, TextAlignmentOptions.Center, true);
+                TextMeshProUGUI t = NonsenseUI.Label(_root, id + "T", letter, 14f, glyphCol, c.x - 11f, c.y - 11f, 22f, 22f, TextAlignmentOptions.Center, true);
                 t.raycastTarget = false;
             }
         }
@@ -436,8 +436,8 @@ namespace CascadeMenu.Mods.Movement
         private void AddButton(string name, float x, float y, float w, float h, Sprite sprite, Color idle, Color hot,
             System.Func<Gamepad, bool> read, Image.Type type = Image.Type.Sliced)
         {
-            RectTransform r = CascadeUI.TopLeft(name, _root, x, y, w, h);
-            Image img = CascadeUI.Image(r, sprite, idle, type);
+            RectTransform r = NonsenseUI.TopLeft(name, _root, x, y, w, h);
+            Image img = NonsenseUI.Image(r, sprite, idle, type);
             _buttons.Add(new Button { Img = img, Idle = idle, Hot = hot, Read = read });
         }
 
@@ -498,12 +498,12 @@ namespace CascadeMenu.Mods.Movement
             if (Mode <= 0) target = 0f;
             else if (Mode >= 2) target = 1f;
             else target = !connected || Time.unscaledTime - _lastInput < 5f ? 1f : 0f;
-            if (CascadeMenu.Mods.Overlays.HudEditorMod.Editing && Mode > 0) target = 1f;   // show it to move it
-            if (CascadeMenuBehaviour.IsVrActive()) target = 0f;   // a headset player doesn't need it
+            if (NonsenseMenu.Mods.Overlays.HudEditorMod.Editing && Mode > 0) target = 1f;   // show it to move it
+            if (NonsenseMenuBehaviour.IsVrActive()) target = 0f;   // a headset player doesn't need it
             _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime * (target > _alpha ? 6f : 1.5f));
             _group.alpha = _alpha * _opacity;
 
-            bool cross = showCrosshair && !CascadeMenuBehaviour.IsVrActive();
+            bool cross = showCrosshair && !NonsenseMenuBehaviour.IsVrActive();
             if (_crosshair.gameObject.activeSelf != cross) _crosshair.gameObject.SetActive(cross);
         }
 

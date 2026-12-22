@@ -1,23 +1,23 @@
 using BepInEx;
 using BepInEx.Logging;
 using UnityEngine;
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 
-namespace CascadeMenu
+namespace NonsenseMenu
 {
     /// <summary>
-    /// Central gated logger for CascadeMenu.
+    /// Central gated logger for NonsenseMenu.
     /// When <see cref="Enabled"/> is false (controlled by the Debug Log toggle
     /// in Settings), all <c>Plugin.Log</c> calls are suppressed with zero overhead.
     /// </summary>
-    internal sealed class CascadeLogger
+    internal sealed class NonsenseLogger
     {
         private readonly ManualLogSource _source;
 
         /// <summary>Master switch synced with <see cref="MenuConfig.VerboseLogging"/>.</summary>
         public static bool Enabled { get; set; }
 
-        public CascadeLogger(ManualLogSource source)
+        public NonsenseLogger(ManualLogSource source)
         {
             _source = source;
         }
@@ -54,10 +54,11 @@ namespace CascadeMenu
     }
 
     [BepInPlugin(PluginInfo.GUID, PluginInfo.NAME, PluginInfo.VERSION)]
+    [BepInIncompatibility(OldNameUpgrade.OldGuid)] // never two copies of the menu at once
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static Plugin Instance { get; private set; }
-        internal static CascadeLogger Log { get; private set; }
+        internal static NonsenseLogger Log { get; private set; }
 
         /// <summary>Always-on log for problems the user has to see, even with Debug log off.</summary>
         internal static BepInEx.Logging.ManualLogSource Always { get; private set; }
@@ -68,13 +69,16 @@ namespace CascadeMenu
         private void Awake()
         {
             Instance = this;
-            Log = new CascadeLogger(Logger);
+            Log = new NonsenseLogger(Logger);
             Always = Logger;
 
-            // Lets the embedded Dear ImGui binding resolve (menu style "Dear ImGui").
-            CascadeMenu.ImGuiMenu.ImGuiRuntime.Register();
+            // Settings saved under the menu's old name move over on the first start.
+            if (OldNameUpgrade.Run(Config.ConfigFilePath)) Config.Reload();
 
-            CascadeMenu.Mods.Tools.DebugLogListener.Attach();
+            // Lets the embedded Dear ImGui binding resolve (menu style "Dear ImGui").
+            NonsenseMenu.ImGuiMenu.ImGuiRuntime.Register();
+
+            NonsenseMenu.Mods.Tools.DebugLogListener.Attach();
 
             EnsureRoot();
 
@@ -85,9 +89,9 @@ namespace CascadeMenu
         {
             if (Root != null) return;
 
-            Root = new GameObject("CascadeMenu_Root");
+            Root = new GameObject("NonsenseMenu_Root");
             DontDestroyOnLoad(Root);
-            Root.AddComponent<CascadeMenuBehaviour>();
+            Root.AddComponent<NonsenseMenuBehaviour>();
         }
 
         private void OnDestroy()

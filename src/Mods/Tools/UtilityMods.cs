@@ -2,16 +2,16 @@ using System.Collections.Generic;
 using GorillaLocomotion;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     // -------------------------------------------------------------------------
     // Measurement and inspection
@@ -34,7 +34,7 @@ namespace CascadeMenu.Mods.Tools
             DefaultSlot = 3;
             Design = HudDesign.Capsule;
             AccentColor = new Color(0.35f, 0.9f, 1f, 1f);
-            BadgeIcon = CascadeMenu.UI.CascadeIcon.Sliders;
+            BadgeIcon = NonsenseMenu.UI.NonsenseIcon.Sliders;
             CardWidth = 310f;
             CardHeight = 104f;
             FontSize = 18.5f;
@@ -44,7 +44,7 @@ namespace CascadeMenu.Mods.Tools
 
         protected override void OnOverlayStarted()
         {
-            _line = ModKit.Line("CascadeRuler", null, 240, 0.012f);
+            _line = ModKit.Line("NonsenseRuler", null, 240, 0.012f);
             _line.positionCount = 2;
             _line.startColor = new Color(0.35f, 0.9f, 1f, 0.9f);
             _line.endColor = new Color(0.35f, 0.9f, 1f, 0.9f);
@@ -133,7 +133,7 @@ namespace CascadeMenu.Mods.Tools
 
             return "<b>LOOK</b>\n" +
                    "Distance " + ModKit.F(_hit.distance, "0.00") + " m\n" +
-                   "Target   " + CascadeMenu.UI.CascadeUI.Truncate(target, 22) + "\n" +
+                   "Target   " + NonsenseMenu.UI.NonsenseUI.Truncate(target, 22) + "\n" +
                    "Layer    " + layer;
         }
     }
@@ -184,7 +184,7 @@ namespace CascadeMenu.Mods.Tools
             }
 
             PlayerActions.Copy(report);
-            Plugin.Log?.LogInfo("Cascade Object Info copied:\n" + report);
+            Plugin.Log?.LogInfo("Nonsense Object Info copied:\n" + report);
             ModKit.Notify("Object Info", "Copied " + (target != null ? target.name : "object") + " to clipboard.");
         }
 
@@ -281,7 +281,7 @@ namespace CascadeMenu.Mods.Tools
             {
                 RestoreAll();
             }
-            Plugin.Log?.LogInfo("Cascade Object Enabler & Disabler active.");
+            Plugin.Log?.LogInfo("Nonsense Object Enabler & Disabler active.");
         }
 
         public override void Update()
@@ -299,7 +299,7 @@ namespace CascadeMenu.Mods.Tools
                 if (hit.collider == null || hit.collider.gameObject == null) return;
                 GameObject target = hit.collider.gameObject;
 
-                // Protect local player, remote players, and the Cascade menu itself
+                // Protect local player, remote players, and the Nonsense menu itself
                 if (IsProtected(target))
                 {
                     ModKit.Notify("Object Toggler", "Protected object: " + target.name);
@@ -312,7 +312,7 @@ namespace CascadeMenu.Mods.Tools
                     DisabledHistory.Add(target);
                 }
                 ModKit.Notify("Object Disabled", "Disabled: " + target.name + " (" + DisabledHistory.Count + " stored)");
-                Plugin.Log?.LogInfo("Cascade Object Disabler: hid " + target.name);
+                Plugin.Log?.LogInfo("Nonsense Object Disabler: hid " + target.name);
             }, cooldown: _cooldown);
         }
 
@@ -467,7 +467,7 @@ namespace CascadeMenu.Mods.Tools
             DefaultSlot = 3;
             Design = HudDesign.Capsule;
             AccentColor = new Color(1f, 0.78f, 0.3f, 1f);
-            BadgeIcon = CascadeMenu.UI.CascadeIcon.Recenter;
+            BadgeIcon = NonsenseMenu.UI.NonsenseIcon.Recenter;
             CardWidth = 320f;
             CardHeight = 120f;
             FontSize = 17.5f;
@@ -477,7 +477,7 @@ namespace CascadeMenu.Mods.Tools
         {
             _position = ModKit.HeadPosition;
 
-            _ring = ModKit.Line("CascadeBeaconRing", null, 239, 0.03f, true);
+            _ring = ModKit.Line("NonsenseBeaconRing", null, 239, 0.03f, true);
             _ring.positionCount = Segments;
             _ring.startColor = new Color(1f, 0.75f, 0.25f, 0.9f);
             _ring.endColor = _ring.startColor;
@@ -488,14 +488,14 @@ namespace CascadeMenu.Mods.Tools
                 _ring.SetPosition(i, _position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.5f);
             }
 
-            _column = ModKit.Line("CascadeBeaconColumn", null, 239, 0.02f);
+            _column = ModKit.Line("NonsenseBeaconColumn", null, 239, 0.02f);
             _column.positionCount = 2;
             _column.startColor = new Color(1f, 0.85f, 0.4f, 0.35f);
             _column.endColor = new Color(1f, 0.85f, 0.4f, 0f);
             _column.SetPosition(0, _position);
             _column.SetPosition(1, _position + Vector3.up * 40f);
 
-            _marker = ModKit.Primitive("CascadeBeaconMarker", PrimitiveType.Sphere, null, Vector3.one * 0.25f);
+            _marker = ModKit.Primitive("NonsenseBeaconMarker", PrimitiveType.Sphere, null, Vector3.one * 0.25f);
             _marker.transform.position = _position + Vector3.up * 0.25f;
             ModKit.Paint(_marker, new Color(1f, 0.78f, 0.3f, 1f));
         }

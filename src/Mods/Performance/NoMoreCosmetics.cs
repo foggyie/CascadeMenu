@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Performance
+namespace NonsenseMenu.Mods.Performance
 {
     /// <summary>
     /// Hides the cosmetic renderers on other players' rigs to save performance.
@@ -51,13 +51,13 @@ namespace CascadeMenu.Mods.Performance
         public override void OnEnable()
         {
             Refresh(true);
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " enabled.");
+            Plugin.Log?.LogInfo("Nonsense mod: " + Name + " enabled.");
         }
 
         public override void OnDisable()
         {
             RestoreAll();
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " disabled - renderers restored.");
+            Plugin.Log?.LogInfo("Nonsense mod: " + Name + " disabled - renderers restored.");
         }
 
         public override void Update()
@@ -114,7 +114,7 @@ namespace CascadeMenu.Mods.Performance
                 _byRig[rig] = entry;
             }
 
-            Plugin.Log?.LogInfo("Cascade mod: " + Name + " hiding cosmetics on " +
+            Plugin.Log?.LogInfo("Nonsense mod: " + Name + " hiding cosmetics on " +
                                 _entries.Count + " rig(s).");
         }
 

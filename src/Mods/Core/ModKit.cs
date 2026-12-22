@@ -1,21 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     /// <summary>
     /// Shared helpers for the large batch of small mods: local player access,
@@ -40,7 +40,7 @@ namespace CascadeMenu.Mods.Core
 
         internal static Camera ViewCamera
         {
-            get { return CascadeMenuBehaviour.ResolveViewCamera(); }
+            get { return NonsenseMenuBehaviour.ResolveViewCamera(); }
         }
 
         internal static Transform Head
@@ -65,7 +65,7 @@ namespace CascadeMenu.Mods.Core
 
         internal static bool IsVr
         {
-            get { return CascadeMenuBehaviour.IsVrActive(); }
+            get { return NonsenseMenuBehaviour.IsVrActive(); }
         }
 
         internal static string F(float value, string format = "0.0")
@@ -113,7 +113,7 @@ namespace CascadeMenu.Mods.Core
         {
             get
             {
-                CascadeMenu.Menu.CascadeMenuBehaviour menu = CascadeMenu.Menu.CascadeMenuBehaviour.Instance;
+                NonsenseMenu.Menu.NonsenseMenuBehaviour menu = NonsenseMenu.Menu.NonsenseMenuBehaviour.Instance;
                 if (menu != null && (menu.IsTyping || menu.IsRebinding)) return null;
                 return UnityEngine.InputSystem.Keyboard.current;
             }
@@ -137,7 +137,7 @@ namespace CascadeMenu.Mods.Core
 
             const int size = 64;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            texture.name = "CascadeSoftCircle";
+            texture.name = "NonsenseSoftCircle";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
 
@@ -171,7 +171,7 @@ namespace CascadeMenu.Mods.Core
                 new Rect(0f, 0f, texture.width, texture.height),
                 new Vector2(0.5f, 0.5f),
                 100f);
-            _softCircleSprite.name = "CascadeSoftCircle";
+            _softCircleSprite.name = "NonsenseSoftCircle";
             return _softCircleSprite;
         }
 
@@ -250,7 +250,7 @@ namespace CascadeMenu.Mods.Core
 
             const int size = 128;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            texture.name = "CascadeVignette";
+            texture.name = "NonsenseVignette";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
 
@@ -270,7 +270,7 @@ namespace CascadeMenu.Mods.Core
             texture.SetPixels32(pixels);
             texture.Apply();
             _vignette = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
-            _vignette.name = "CascadeVignette";
+            _vignette.name = "NonsenseVignette";
             return _vignette;
         }
 
@@ -282,7 +282,7 @@ namespace CascadeMenu.Mods.Core
             const int height = 256;
             const int width = 4;
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            texture.name = "CascadeScanlines";
+            texture.name = "NonsenseScanlines";
             texture.wrapMode = TextureWrapMode.Repeat;
             texture.filterMode = FilterMode.Point;
 
@@ -299,7 +299,7 @@ namespace CascadeMenu.Mods.Core
             texture.SetPixels32(pixels);
             texture.Apply();
             _scanlines = Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f);
-            _scanlines.name = "CascadeScanlines";
+            _scanlines.name = "NonsenseScanlines";
             return _scanlines;
         }
 
@@ -310,7 +310,7 @@ namespace CascadeMenu.Mods.Core
 
             const int size = 128;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            texture.name = "CascadeGrid";
+            texture.name = "NonsenseGrid";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
 
@@ -329,7 +329,7 @@ namespace CascadeMenu.Mods.Core
             texture.SetPixels32(pixels);
             texture.Apply();
             _grid = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
-            _grid.name = "CascadeGrid";
+            _grid.name = "NonsenseGrid";
             return _grid;
         }
     }
@@ -394,13 +394,13 @@ namespace CascadeMenu.Mods.Core
         /// <summary>A centred image sized in canvas units.</summary>
         internal Image Image(string name, Sprite sprite, Color color, float width, float height)
         {
-            RectTransform rect = CascadeUI.Rect(name, Rect);
+            RectTransform rect = NonsenseUI.Rect(name, Rect);
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
             rect.sizeDelta = new Vector2(width, height);
-            return CascadeUI.Image(rect, sprite, color, UnityEngine.UI.Image.Type.Simple);
+            return NonsenseUI.Image(rect, sprite, color, UnityEngine.UI.Image.Type.Simple);
         }
 
         internal void Destroy()

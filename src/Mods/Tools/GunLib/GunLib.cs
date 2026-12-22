@@ -1,19 +1,19 @@
 using System;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Compatibility adapter for mods expecting Resurgence's GunLib API.
-    /// Bridges all gun raycasting, visual beams, and trigger actions to Cascade's GunLibController.
+    /// Bridges all gun raycasting, visual beams, and trigger actions to Nonsense's GunLibController.
     /// </summary>
     public static class GunLib
     {
@@ -34,7 +34,7 @@ namespace CascadeMenu.Mods.Tools
 
         public static void ToggleSmoothness()
         {
-            // Cascade's direct LineRenderer is already smooth and performant
+            // Nonsense's direct LineRenderer is already smooth and performant
         }
     }
 }

@@ -1,18 +1,18 @@
 using System;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Camera-parented clock with an optional date line. The canvas is pinned to
@@ -102,18 +102,18 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             _lastSecond = -1;
             _lastDay = -1;
             CreateHud();
             ProfilerStats.Register("clock", "Clock", "Corner clock with optional date");
-            Plugin.Log?.LogInfo("Cascade Clock active.");
+            Plugin.Log?.LogInfo("Nonsense Clock active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Clock stopped.");
+            Plugin.Log?.LogInfo("Nonsense Clock stopped.");
         }
 
         public override void LateUpdate()
@@ -124,7 +124,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -151,34 +151,34 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             Transform fallback = Plugin.Root != null ? Plugin.Root.transform : null;
-            _canvas = OverlayCanvas.Create("CascadeClock", _camera, fallback, 225,
+            _canvas = OverlayCanvas.Create("NonsenseClock", _camera, fallback, 225,
                 new Vector2(CanvasWidth, CanvasHeight),
                 CanvasScale * Mathf.Max(0.1f, _size),
                 Vector3.zero, out _canvasRect, out _);
 
-            RectTransform background = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(background);
-            CascadeUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, 0.72f), 10);
+            RectTransform background = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(background);
+            NonsenseUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, 0.72f), 10);
 
-            RectTransform timeRect = CascadeUI.Rect("Time", _canvasRect);
+            RectTransform timeRect = NonsenseUI.Rect("Time", _canvasRect);
             timeRect.anchorMin = new Vector2(0f, 0f);
             timeRect.anchorMax = new Vector2(1f, 1f);
             timeRect.pivot = new Vector2(0.5f, 0.5f);
             timeRect.offsetMin = new Vector2(16f, 30f);
             timeRect.offsetMax = new Vector2(-16f, -8f);
-            _timeLabel = CascadeUI.Text(timeRect, "--:--:--", 34f, Color.white,
+            _timeLabel = NonsenseUI.Text(timeRect, "--:--:--", 34f, Color.white,
                 TextAlignmentOptions.Left, true, false);
 
-            RectTransform dateRect = CascadeUI.Rect("Date", _canvasRect);
+            RectTransform dateRect = NonsenseUI.Rect("Date", _canvasRect);
             dateRect.anchorMin = new Vector2(0f, 0f);
             dateRect.anchorMax = new Vector2(1f, 0f);
             dateRect.pivot = new Vector2(0.5f, 0f);
             dateRect.offsetMin = new Vector2(16f, 8f);
             dateRect.offsetMax = new Vector2(-16f, 30f);
-            _dateLabel = CascadeUI.Text(dateRect, string.Empty, 17f,
+            _dateLabel = NonsenseUI.Text(dateRect, string.Empty, 17f,
                 new Color(0.78f, 0.82f, 0.88f, 1f), TextAlignmentOptions.Left, false, false);
 
             ApplyPlacement();

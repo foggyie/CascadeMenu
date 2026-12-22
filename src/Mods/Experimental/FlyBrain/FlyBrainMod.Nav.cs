@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Movement;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// Fly Brain Plays, getting places:

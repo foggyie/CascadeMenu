@@ -1,18 +1,18 @@
 using System;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     // -------------------------------------------------------------------------
     // Camera effects
@@ -45,13 +45,13 @@ namespace CascadeMenu.Mods.Visual
         public override void OnEnable()
         {
             Bind();
-            Plugin.Log?.LogInfo("Cascade FOV Boost active.");
+            Plugin.Log?.LogInfo("Nonsense FOV Boost active.");
         }
 
         public override void OnDisable()
         {
             Restore();
-            Plugin.Log?.LogInfo("Cascade FOV Boost stopped.");
+            Plugin.Log?.LogInfo("Nonsense FOV Boost stopped.");
         }
 
         public override void Update()
@@ -239,7 +239,7 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeVignette", 95);
+            _canvas = new ScreenCanvas("NonsenseVignette", 95);
             _image = _canvas.Image("Vignette", ModKit.VignetteSprite(), Color.black, 1600f, 1600f).GetComponent<Image>();
             Apply();
         }
@@ -294,9 +294,9 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeLetterbox", 95);
-            _top = _canvas.Image("TopBar", CascadeSprites.White(), Color.black, 1600f, _height).rectTransform;
-            _bottom = _canvas.Image("BottomBar", CascadeSprites.White(), Color.black, 1600f, _height).rectTransform;
+            _canvas = new ScreenCanvas("NonsenseLetterbox", 95);
+            _top = _canvas.Image("TopBar", NonsenseSprites.White(), Color.black, 1600f, _height).rectTransform;
+            _bottom = _canvas.Image("BottomBar", NonsenseSprites.White(), Color.black, 1600f, _height).rectTransform;
             Apply();
         }
 
@@ -358,7 +358,7 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeScanlines", 95);
+            _canvas = new ScreenCanvas("NonsenseScanlines", 95);
             _image = _canvas.Image("Scanlines", ModKit.ScanlineSprite(), Color.black, 1600f, 1600f).GetComponent<Image>();
             Apply();
         }
@@ -415,7 +415,7 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeFilmGrain", 95);
+            _canvas = new ScreenCanvas("NonsenseFilmGrain", 95);
             _image = _canvas.Image("Grain", Frames()[0], Color.white, 1600f, 1600f).GetComponent<Image>();
             _frame = 0;
             Apply();
@@ -453,7 +453,7 @@ namespace CascadeMenu.Mods.Visual
             {
                 const int size = 64;
                 var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-                texture.name = "CascadeGrain" + i;
+                texture.name = "NonsenseGrain" + i;
                 texture.wrapMode = TextureWrapMode.Repeat;
                 texture.filterMode = FilterMode.Point;
 
@@ -522,7 +522,7 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeGrid", 95);
+            _canvas = new ScreenCanvas("NonsenseGrid", 95);
             _image = _canvas.Image("Grid", ModKit.GridSprite(), Color.white, 1600f, 1600f).GetComponent<Image>();
             Apply();
         }
@@ -566,13 +566,13 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeSafeZone", 95);
+            _canvas = new ScreenCanvas("NonsenseSafeZone", 95);
             Color color = new Color(0.4f, 0.9f, 1f, 0.5f);
 
             for (int i = 0; i < 4; i++)
             {
                 bool horizontal = i < 2;
-                _bars[i] = _canvas.Image("Bar" + i, CascadeSprites.White(), color,
+                _bars[i] = _canvas.Image("Bar" + i, NonsenseSprites.White(), color,
                     horizontal ? 1400f : 3f,
                     horizontal ? 3f : 1400f).GetComponent<Image>();
                 _rects[i] = _bars[i].rectTransform;
@@ -627,8 +627,8 @@ namespace CascadeMenu.Mods.Visual
 
         public override void OnEnable()
         {
-            _canvas = new ScreenCanvas("CascadeNightVision", 95);
-            _tint = _canvas.Image("Tint", CascadeSprites.White(), Color.clear, 1600f, 1600f).GetComponent<Image>();
+            _canvas = new ScreenCanvas("NonsenseNightVision", 95);
+            _tint = _canvas.Image("Tint", NonsenseSprites.White(), Color.clear, 1600f, 1600f).GetComponent<Image>();
             _vignette = _canvas.Image("Vignette", ModKit.VignetteSprite(), Color.black, 1600f, 1600f).GetComponent<Image>();
             Apply();
         }
@@ -844,7 +844,7 @@ namespace CascadeMenu.Mods.Visual
             isToggle = true;
 
             AddSetting(ModSetting.Dropdown("look", "Look",
-                "Flat color, mirror-like chrome, frosted glass, a glowing outline, a scan-line hologram or the mesh's wireframe (the shader looks need Cascade's shader bundle; without it they fall back to flat)",
+                "Flat color, mirror-like chrome, frosted glass, a glowing outline, a scan-line hologram or the mesh's wireframe (the shader looks need Nonsense's shader bundle; without it they fall back to flat)",
                 LookNames,
                 () => Look,
                 v => { Look = Mathf.Clamp(v, 0, LookNames.Length - 1); LookVersion++; }));
@@ -853,9 +853,9 @@ namespace CascadeMenu.Mods.Visual
                 () => ThroughWalls,
                 v => { ThroughWalls = v; LookVersion++; }));
             AddSetting(ModSetting.Info("lookstatus", "Shader looks",
-                "Whether the chams shaders loaded from Cascade's shader bundle",
-                () => CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Available ? "Ready" : "Not available: " + CascadeMenu.Mods.Visual.Shaders.PostShaders.Problem,
-                () => !CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Available));
+                "Whether the chams shaders loaded from Nonsense's shader bundle",
+                () => NonsenseMenu.Mods.Visual.Shaders.ChamsLooks.Available ? "Ready" : "Not available: " + NonsenseMenu.Mods.Visual.Shaders.PostShaders.Problem,
+                () => !NonsenseMenu.Mods.Visual.Shaders.ChamsLooks.Available));
 
             AddSetting(ModSetting.Slider("opacity", "See-through opacity",
                 "Transparency of chams (lower = more see-through)",
@@ -889,7 +889,7 @@ namespace CascadeMenu.Mods.Visual
             MenuConfig config = CurrentConfig();
             if (config == null) return;
             config.EspChams.Value = true;
-            Plugin.Log?.LogInfo("Cascade Player Chams active.");
+            Plugin.Log?.LogInfo("Nonsense Player Chams active.");
         }
 
         public override void OnDisable()
@@ -913,7 +913,7 @@ namespace CascadeMenu.Mods.Visual
 
         private static MenuConfig CurrentConfig()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null ? menu.Config : null;
         }
     }
@@ -958,7 +958,7 @@ namespace CascadeMenu.Mods.Visual
             MenuConfig config = CurrentConfig();
             if (config == null) return;
             config.EspTracers.Value = true;
-            Plugin.Log?.LogInfo("Cascade Player Tracers active.");
+            Plugin.Log?.LogInfo("Nonsense Player Tracers active.");
         }
 
         public override void OnDisable()
@@ -981,7 +981,7 @@ namespace CascadeMenu.Mods.Visual
 
         private static MenuConfig CurrentConfig()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null ? menu.Config : null;
         }
     }
@@ -1026,7 +1026,7 @@ namespace CascadeMenu.Mods.Visual
             MenuConfig config = CurrentConfig();
             if (config == null) return;
             config.EspEnabled.Value = true;
-            Plugin.Log?.LogInfo("Cascade Player Boxes active.");
+            Plugin.Log?.LogInfo("Nonsense Player Boxes active.");
         }
 
         public override void OnDisable()
@@ -1049,7 +1049,7 @@ namespace CascadeMenu.Mods.Visual
 
         private static MenuConfig CurrentConfig()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null ? menu.Config : null;
         }
     }
@@ -1089,7 +1089,7 @@ namespace CascadeMenu.Mods.Visual
             MenuConfig config = CurrentConfig();
             if (config == null) return;
             config.EspMarker.Value = true;
-            Plugin.Log?.LogInfo("Cascade Player Markers active.");
+            Plugin.Log?.LogInfo("Nonsense Player Markers active.");
         }
 
         public override void OnDisable()
@@ -1112,7 +1112,7 @@ namespace CascadeMenu.Mods.Visual
 
         private static MenuConfig CurrentConfig()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null ? menu.Config : null;
         }
     }
@@ -1156,7 +1156,7 @@ namespace CascadeMenu.Mods.Visual
             MenuConfig config = CurrentConfig();
             if (config == null) return;
             config.EspSkeleton.Value = true;
-            Plugin.Log?.LogInfo("Cascade Player Skeleton active.");
+            Plugin.Log?.LogInfo("Nonsense Player Skeleton active.");
         }
 
         public override void OnDisable()
@@ -1179,7 +1179,7 @@ namespace CascadeMenu.Mods.Visual
 
         private static MenuConfig CurrentConfig()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null ? menu.Config : null;
         }
     }
@@ -1208,7 +1208,7 @@ namespace CascadeMenu.Mods.Visual
             MenuConfig config = CurrentConfig();
             if (config == null) return;
             config.EspCosmeticTags.Value = true;
-            Plugin.Log?.LogInfo("Cascade Cosmetic Tags active.");
+            Plugin.Log?.LogInfo("Nonsense Cosmetic Tags active.");
         }
 
         public override void OnDisable()
@@ -1231,7 +1231,7 @@ namespace CascadeMenu.Mods.Visual
 
         private static MenuConfig CurrentConfig()
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             return menu != null ? menu.Config : null;
         }
     }

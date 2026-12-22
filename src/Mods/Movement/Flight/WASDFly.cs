@@ -1,10 +1,10 @@
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Movement;
 using GorillaLocomotion;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Flight
+namespace NonsenseMenu.Mods.Flight
 {
     /// <summary>
     /// Desktop free flight.
@@ -92,7 +92,7 @@ namespace CascadeMenu.Mods.Flight
             _move = Vector3.zero;
             _velocity = Vector3.zero;
             _active = false;
-            if (CascadeMenu.Menu.CascadeMenuBehaviour.IsVrActive())
+            if (NonsenseMenu.Menu.NonsenseMenuBehaviour.IsVrActive())
             {
                 ModKit.Notify("WASD Fly", "PC only: it does nothing while you play in VR.");
                 return;
@@ -227,9 +227,9 @@ namespace CascadeMenu.Mods.Flight
     }
 }
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
-    using CascadeMenu.Mods.Flight;
+    using NonsenseMenu.Mods.Flight;
     using GorillaLocomotion;
 
     /// <summary>WASD Fly parks the hands right before Gorilla Tag reads them.</summary>

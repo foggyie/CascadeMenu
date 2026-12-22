@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.UI;
 using Photon.Pun;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Wrist Menu: a small screen on your left wrist that opens when you look
@@ -23,7 +23,7 @@ namespace CascadeMenu.Mods.Overlays
     /// sits in the bottom-left corner and works with the mouse.
     ///
     /// Idea from SpUtilities by Spanky (MIT), itself based on 64will64's wrist
-    /// menu; this one is Cascade's own design.
+    /// menu; this one is Nonsense's own design.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Overlays")]
@@ -71,7 +71,7 @@ namespace CascadeMenu.Mods.Overlays
         public override void OnEnable()
         {
             if (_view != null) return;
-            var go = new GameObject("Cascade_WristMenu");
+            var go = new GameObject("Nonsense_WristMenu");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _view = go.AddComponent<WristView>();
             _view.Init(this);
@@ -124,19 +124,19 @@ namespace CascadeMenu.Mods.Overlays
             gameObject.AddComponent<CanvasScaler>();
             _canvasRect.sizeDelta = new Vector2(W, H);
 
-            _panel = CascadeUI.Rect("Panel", _canvasRect);
+            _panel = NonsenseUI.Rect("Panel", _canvasRect);
             _panel.sizeDelta = new Vector2(W, H);
             _group = _panel.gameObject.AddComponent<CanvasGroup>();
-            RectTransform bg = CascadeUI.Rect("Bg", _panel);
-            CascadeUI.Stretch(bg);
-            CascadeUI.Image(bg, CascadeSprites.Rounded(26), new Color(0.05f, 0.06f, 0.09f, 0.93f));
-            RectTransform edge = CascadeUI.Rect("Edge", _panel);
-            CascadeUI.Stretch(edge);
-            CascadeUI.Image(edge, CascadeSprites.Outline(26, 2), new Color(1f, 1f, 1f, 0.12f));
-            _content = CascadeUI.TopLeft("Content", _panel, 0f, 0f, W, H);
+            RectTransform bg = NonsenseUI.Rect("Bg", _panel);
+            NonsenseUI.Stretch(bg);
+            NonsenseUI.Image(bg, NonsenseSprites.Rounded(26), new Color(0.05f, 0.06f, 0.09f, 0.93f));
+            RectTransform edge = NonsenseUI.Rect("Edge", _panel);
+            NonsenseUI.Stretch(edge);
+            NonsenseUI.Image(edge, NonsenseSprites.Outline(26, 2), new Color(1f, 1f, 1f, 0.12f));
+            _content = NonsenseUI.TopLeft("Content", _panel, 0f, 0f, W, H);
 
-            _cursor = CascadeUI.TopLeft("Cursor", _panel, 0f, 0f, 14f, 14f);
-            CascadeUI.Image(_cursor, CascadeSprites.Circle(), Color.white, Image.Type.Simple).raycastTarget = false;
+            _cursor = NonsenseUI.TopLeft("Cursor", _panel, 0f, 0f, 14f, 14f);
+            NonsenseUI.Image(_cursor, NonsenseSprites.Circle(), Color.white, Image.Type.Simple).raycastTarget = false;
             _cursor.gameObject.SetActive(false);
 
             ApplyMode(!ModKit.IsVr);
@@ -338,8 +338,8 @@ namespace CascadeMenu.Mods.Overlays
         // ---------------------------------------------------------------
         private Image Box(float x, float y, float w, float h, Color c, int radius)
         {
-            RectTransform r = CascadeUI.TopLeft("Box", _content, x, y, w, h);
-            Image img = CascadeUI.Image(r, CascadeSprites.Rounded(radius), c);
+            RectTransform r = NonsenseUI.TopLeft("Box", _content, x, y, w, h);
+            Image img = NonsenseUI.Image(r, NonsenseSprites.Rounded(radius), c);
             img.raycastTarget = false;
             return img;
         }
@@ -347,7 +347,7 @@ namespace CascadeMenu.Mods.Overlays
         private TextMeshProUGUI Text(float x, float y, float w, float h, string text, float size, Color c,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool bold = false)
         {
-            TextMeshProUGUI t = CascadeUI.Label(_content, "Text", text ?? "", size, c, x, y, w, h, align, bold);
+            TextMeshProUGUI t = NonsenseUI.Label(_content, "Text", text ?? "", size, c, x, y, w, h, align, bold);
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Ellipsis;
@@ -366,7 +366,7 @@ namespace CascadeMenu.Mods.Overlays
         {
             _dirty = false;
             _nextDraw = Time.unscaledTime + 0.5f;
-            CascadeUI.DestroyChildren(_content);
+            NonsenseUI.DestroyChildren(_content);
             _buttons.Clear();
             _hover = -1;
 

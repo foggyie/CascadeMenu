@@ -5,7 +5,7 @@ using ImGuiNET;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
     /// Draws Dear ImGui's output into a RenderTexture.
@@ -45,7 +45,7 @@ namespace CascadeMenu.ImGuiMenu
 
         private readonly Material _material;
         private readonly Mesh _mesh;
-        private readonly CommandBuffer _commands = new CommandBuffer { name = "Cascade ImGui" };
+        private readonly CommandBuffer _commands = new CommandBuffer { name = "Nonsense ImGui" };
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Dictionary<IntPtr, Texture> _textures = new Dictionary<IntPtr, Texture>();
         private readonly float[] _toLinear = new float[256];
@@ -80,11 +80,11 @@ namespace CascadeMenu.ImGuiMenu
                 return;
             }
 
-            _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "Cascade ImGui" };
+            _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "Nonsense ImGui" };
             _material.EnableKeyword("UNITY_UI_CLIP_RECT");
             _material.SetColor("_Color", Color.white);
 
-            _mesh = new Mesh { name = "Cascade ImGui", hideFlags = HideFlags.HideAndDontSave };
+            _mesh = new Mesh { name = "Nonsense ImGui", hideFlags = HideFlags.HideAndDontSave };
             _mesh.MarkDynamic();
 
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
@@ -110,7 +110,7 @@ namespace CascadeMenu.ImGuiMenu
                 hideFlags = HideFlags.HideAndDontSave,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
-                name = "Cascade ImGui Font"
+                name = "Nonsense ImGui Font"
             };
             // ImGui row 0 is uploaded as Unity row 0, so ImGui's UVs map 1:1.
             _font.LoadRawTextureData((IntPtr)pixels, width * height * bpp);
@@ -328,7 +328,7 @@ namespace CascadeMenu.ImGuiMenu
             Target = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
             {
                 hideFlags = HideFlags.HideAndDontSave,
-                name = "Cascade ImGui",
+                name = "Nonsense ImGui",
                 // Mipmaps + trilinear keep the panel smooth (not shimmering) when seen from afar in VR.
                 filterMode = FilterMode.Trilinear,
                 anisoLevel = 4,

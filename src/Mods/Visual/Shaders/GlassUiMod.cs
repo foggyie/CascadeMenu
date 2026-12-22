@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>A menu panel or HUD background that can turn into frosted glass.</summary>
     internal sealed class GlassTarget : MonoBehaviour
@@ -32,7 +32,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
 
     /// <summary>
     /// Frosted Glass UI: menu panels and HUD backgrounds show a real blurred
-    /// view of the world behind them (a shader from Cascade's bundle), tinted
+    /// view of the world behind them (a shader from Nonsense's bundle), tinted
     /// dark, light or with your accent color.
     /// </summary>
     [PluginToggleable]
@@ -60,11 +60,11 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 "How much tint over the blur (low = clearer glass)", 0f, 0.9f,
                 () => _amount, v => _amount = v, v => Mathf.RoundToInt(v * 100f) + "%"));
             AddSetting(ModSetting.Info("status", "Glass shader",
-                "Whether the glass shader loaded from Cascade's shader bundle",
-                () => PostShaders.Find("Cascade/UI/Glass") != null
+                "Whether the glass shader loaded from Nonsense's shader bundle",
+                () => PostShaders.Find("Nonsense/UI/Glass") != null
                     ? (GlassBackdrop.Live ? "Running" : "Ready")
                     : "Not available: " + PostShaders.Problem,
-                () => PostShaders.Find("Cascade/UI/Glass") == null));
+                () => PostShaders.Find("Nonsense/UI/Glass") == null));
         }
 
         public override void OnDisable()
@@ -100,7 +100,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
             {
                 case 1: tint = new Color(0.9f, 0.92f, 0.96f, 1f); break;
                 case 2:
-                    Color accent = CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.35f, 0.6f, 1f, 1f);
+                    Color accent = NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.35f, 0.6f, 1f, 1f);
                     tint = accent * 0.55f;
                     tint.a = 1f;
                     break;

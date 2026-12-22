@@ -1,16 +1,16 @@
 using System;
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using TMPro;
 using UnityEngine;
 
-namespace CascadeMenu.UI
+namespace NonsenseMenu.UI
 {
     /// <summary>
     /// Keeps every text of ours in step with Settings:
     /// - Menu font: menus, HUDs, notifications and pop-ups that were built
     ///   before the font changed (or that make their own text) switch to it.
     /// - Menu name: texts already on screen swap the old name for the new one.
-    /// Only UI text (TextMeshProUGUI) under Cascade's own objects is touched, so
+    /// Only UI text (TextMeshProUGUI) under Nonsense's own objects is touched, so
     /// name tags / ESP keep their own font and the game's text is left alone.
     /// </summary>
     internal sealed class UiSync : MonoBehaviour
@@ -24,7 +24,7 @@ namespace CascadeMenu.UI
         {
             try
             {
-                bool fontChanged = _fontVersion != CascadeFonts.MenuVersion;
+                bool fontChanged = _fontVersion != NonsenseFonts.MenuVersion;
                 bool brandChanged = _brandVersion != MenuBrand.Version;
                 if (!fontChanged && !brandChanged && Time.unscaledTime < _nextSweep) return;
                 _nextSweep = Time.unscaledTime + 2f;
@@ -33,7 +33,7 @@ namespace CascadeMenu.UI
                 _brandVersion = MenuBrand.Version;
 
                 SyncFonts(fontChanged);
-                _fontVersion = CascadeFonts.MenuVersion;
+                _fontVersion = NonsenseFonts.MenuVersion;
             }
             catch (Exception e)
             {
@@ -44,14 +44,14 @@ namespace CascadeMenu.UI
 
         private static void SyncFonts(bool includeHidden)
         {
-            TMP_FontAsset want = CascadeUI.Font;
+            TMP_FontAsset want = NonsenseUI.Font;
             if (want == null) return;
             TextMeshProUGUI[] texts = FindObjectsByType<TextMeshProUGUI>(
                 includeHidden ? FindObjectsInactive.Include : FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < texts.Length; i++)
             {
                 TextMeshProUGUI t = texts[i];
-                if (t == null || t.font == want || !CascadeFonts.IsMenuFont(t.font)) continue;
+                if (t == null || t.font == want || !NonsenseFonts.IsMenuFont(t.font)) continue;
                 if (!MenuBrand.IsOurs(t.transform)) continue;
                 t.font = want;
             }

@@ -4,22 +4,22 @@ using System.Collections.Generic;
 using System.Reflection;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Player
+namespace NonsenseMenu.Mods.Player
 {
     // -------------------------------------------------------------------------
     // 1. Change Name Mod (Player)
     //    Updates local player nickname across NetworkSystem, GorillaComputer,
-    //    PlayerPrefs, and offlineVRRig using the integrated Cascade keyboard.
+    //    PlayerPrefs, and offlineVRRig using the integrated Nonsense keyboard.
     // -------------------------------------------------------------------------
     [PluginToggleable]
     [ModCategory("Player")]
@@ -72,11 +72,11 @@ namespace CascadeMenu.Mods.Player
                 PlayerPrefs.Save();
 
                 ModKit.Notify("Change Name", "Name changed to: " + newName);
-                Plugin.Log?.LogInfo("Cascade Change Name: set nickname to " + newName);
+                Plugin.Log?.LogInfo("Nonsense Change Name: set nickname to " + newName);
             }
             catch (Exception ex)
             {
-                Plugin.Log?.LogError("Cascade Change Name failed: " + ex.Message);
+                Plugin.Log?.LogError("Nonsense Change Name failed: " + ex.Message);
                 ModKit.Notify("Change Name", "Failed to apply name.");
             }
         }
@@ -92,7 +92,7 @@ namespace CascadeMenu.Mods.Player
     public sealed class JoinRoomByCodeMod : Mod
     {
         private static readonly string[] JoinModeNames = { "Solo", "With Party" };
-        private string _roomCode = "CASCADE";
+        private string _roomCode = "NONSENSE";
         private int _joinMode = 0;
 
         public JoinRoomByCodeMod()
@@ -135,7 +135,7 @@ namespace CascadeMenu.Mods.Player
                     JoinType type = _joinMode == 1 ? JoinType.JoinWithParty : JoinType.Solo;
                     controller.AttemptToJoinSpecificRoom(code, type);
                     ModKit.Notify("Join Room", "Joining room: " + code);
-                    Plugin.Log?.LogInfo("Cascade Join Room Code: joining " + code + " (" + type + ")");
+                    Plugin.Log?.LogInfo("Nonsense Join Room Code: joining " + code + " (" + type + ")");
                 }
                 else
                 {
@@ -144,7 +144,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (Exception ex)
             {
-                Plugin.Log?.LogError("Cascade Join Room Code failed: " + ex.Message);
+                Plugin.Log?.LogError("Nonsense Join Room Code failed: " + ex.Message);
                 ModKit.Notify("Join Room", "Join failed: " + ex.Message);
             }
         }
@@ -160,7 +160,7 @@ namespace CascadeMenu.Mods.Player
     public sealed class CustomPropertyMod : Mod
     {
         private static readonly string[] ActionModes = { "Set / Update Property", "Remove Property" };
-        private string _propKey = "CascadeMenu";
+        private string _propKey = "NonsenseMenu";
         private string _propValue = "1.0";
         private int _actionMode = 0;
 
@@ -173,7 +173,7 @@ namespace CascadeMenu.Mods.Player
                 "key", "Property key",
                 "Photon custom property key name",
                 () => _propKey,
-                value => _propKey = value ?? "CascadeMenu"));
+                value => _propKey = value ?? "NonsenseMenu"));
 
             AddSetting(ModSetting.Text(
                 "value", "Property value",
@@ -229,7 +229,7 @@ namespace CascadeMenu.Mods.Player
                     ModKit.Notify("Custom Property", remove
                         ? "Removed property '" + key + "'"
                         : "Set '" + key + "' = '" + val + "'");
-                    Plugin.Log?.LogInfo("Cascade Custom Property: " + (remove ? "removed " : "set ") + key + "=" + val);
+                    Plugin.Log?.LogInfo("Nonsense Custom Property: " + (remove ? "removed " : "set ") + key + "=" + val);
                 }
                 else
                 {
@@ -238,7 +238,7 @@ namespace CascadeMenu.Mods.Player
             }
             catch (Exception ex)
             {
-                Plugin.Log?.LogError("Cascade Custom Property failed: " + ex.Message);
+                Plugin.Log?.LogError("Nonsense Custom Property failed: " + ex.Message);
                 ModKit.Notify("Custom Property", "Failed to apply custom property.");
             }
         }
@@ -290,7 +290,7 @@ namespace CascadeMenu.Mods.Player
         {
             DisableTriggers();
             ModKit.Notify("Network Triggers", "Network triggers OFF (" + (_disabledObjects.Count + _disabledBehaviours.Count) + " disabled).");
-            Plugin.Log?.LogInfo("Cascade Network Triggers OFF: " + _disabledObjects.Count + " objects, " + _disabledBehaviours.Count + " components.");
+            Plugin.Log?.LogInfo("Nonsense Network Triggers OFF: " + _disabledObjects.Count + " objects, " + _disabledBehaviours.Count + " components.");
         }
 
         public override void OnDisable()
@@ -298,7 +298,7 @@ namespace CascadeMenu.Mods.Player
             int count = _disabledObjects.Count + _disabledBehaviours.Count;
             RestoreTriggers();
             ModKit.Notify("Network Triggers", "Network triggers ON (" + count + " restored).");
-            Plugin.Log?.LogInfo("Cascade Network Triggers ON: restored " + count + " triggers.");
+            Plugin.Log?.LogInfo("Nonsense Network Triggers ON: restored " + count + " triggers.");
         }
 
         private void DisableTriggers()

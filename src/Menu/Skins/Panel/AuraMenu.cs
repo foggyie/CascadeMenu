@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using BepInEx.Configuration;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Visual.Shaders;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Visual.Shaders;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Aura (menu style 8): a dark menu with a soft gradient glow. An icon
@@ -253,18 +253,18 @@ namespace CascadeMenu.Menu.Skins
                 else sq = Box(19f + off, y, d, d, new Color(1f, 1f, 1f, 0f), 14);
                 float icon = Mathf.Min(24f, d - 14f);
                 Icon(19f + off + (d - icon) * 0.5f, y + (d - icon) * 0.5f, icon, TabIcon(i), active ? Color.white : new Color(0.56f, 0.52f, 0.52f));
-                if (!active && counts.Length > i && counts[i] > 0) Sprite(19f + off + d - 8f, y + 4f, 7f, 7f, CascadeSprites.Circle(), Stops[2]);
+                if (!active && counts.Length > i && counts[i] > 0) Sprite(19f + off + d - 8f, y + 4f, 7f, 7f, NonsenseSprites.Circle(), Stops[2]);
                 Hit(19f + off, y, d, d, () => SelectTab(t), sq, active ? Color.white : new Color(1f, 1f, 1f, 0.08f));
             }
         }
 
-        private void SquareButton(float x, float y, CascadeIcon icon, Action click, bool power = false)
+        private void SquareButton(float x, float y, NonsenseIcon icon, Action click, bool power = false)
         {
             Image b = Box(x, y, 44f, 44f, new Color(1f, 1f, 1f, 0.13f), 12);
             if (power)
             {
                 // A plain power symbol: a ring with a bar.
-                Sprite(x + 12f, y + 13f, 20f, 20f, CascadeSprites.CircleRing(2.4f), Color.white);
+                Sprite(x + 12f, y + 13f, 20f, 20f, NonsenseSprites.CircleRing(2.4f), Color.white);
                 Box(x + 20.9f, y + 9f, 2.2f, 12f, Color.white, 0);
             }
             else Icon(x + 11f, y + 11f, 22f, icon, Color.white);
@@ -283,7 +283,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 Sprite(MX + 24f, 26f, 36f, 36f, Logo(Preset), Color.white);
                 tx = MX + 70f;
-                title = "Cascade";
+                title = "Nonsense";
                 subtitle = ModRegistry.EnabledCount + " mods on";
             }
             else
@@ -294,12 +294,12 @@ namespace CascadeMenu.Menu.Skins
             Text(tx, 20f, MW - (tx - MX) - 250f, 40f, "<b>" + title + "</b>", 30f, Color.white);
             Text(MX + 26f, 60f, MW - 170f, 22f, subtitle, 14f, new Color(1f, 1f, 1f, 0.72f));
 
-            SquareButton(MX + MW - 26f - 44f - 162f, 24f, CascadeIcon.Search, OpenSearch);
-            SquareButton(MX + MW - 26f - 44f - 108f, 24f, CascadeIcon.Palette, OpenStyles);
+            SquareButton(MX + MW - 26f - 44f - 162f, 24f, NonsenseIcon.Search, OpenSearch);
+            SquareButton(MX + MW - 26f - 44f - 108f, 24f, NonsenseIcon.Palette, OpenStyles);
 
-            SquareButton(MX + MW - 26f - 44f - 54f, 24f, CascadeIcon.Close, () => SetOpen(false), true);
+            SquareButton(MX + MW - 26f - 44f - 54f, 24f, NonsenseIcon.Close, () => SetOpen(false), true);
             int st = SettingsTab;
-            SquareButton(MX + MW - 26f - 44f, 24f, CascadeIcon.Gear, () => { if (Tab == st) GoHome(); else SelectTab(st); });
+            SquareButton(MX + MW - 26f - 44f, 24f, NonsenseIcon.Gear, () => { if (Tab == st) GoHome(); else SelectTab(st); });
 
             float y0 = 120f;
             if (Tab >= 0)
@@ -328,7 +328,7 @@ namespace CascadeMenu.Menu.Skins
             if (_groupStart > 0)
             {
                 Image prev = Box(x, y, 30f, h, new Color(1f, 1f, 1f, 0.08f), 17);
-                Icon(x + 7f, y + 9f, 16f, CascadeIcon.ChevronLeft, TextMain);
+                Icon(x + 7f, y + 9f, 16f, NonsenseIcon.ChevronLeft, TextMain);
                 Hit(x, y, 30f, h, () => _groupStart = Mathf.Max(0, _groupStart - 1), prev, new Color(1f, 1f, 1f, 0.16f));
                 x += 36f;
             }
@@ -340,7 +340,7 @@ namespace CascadeMenu.Menu.Skins
                 if (x + w > right - (last ? 0f : 36f))
                 {
                     Image next = Box(right - 30f, y, 30f, h, new Color(1f, 1f, 1f, 0.08f), 17);
-                    Icon(right - 23f, y + 9f, 16f, CascadeIcon.ChevronRight, TextMain);
+                    Icon(right - 23f, y + 9f, 16f, NonsenseIcon.ChevronRight, TextMain);
                     Hit(right - 30f, y, 30f, h, () => _groupStart++, next, new Color(1f, 1f, 1f, 0.16f));
                     break;
                 }
@@ -380,7 +380,7 @@ namespace CascadeMenu.Menu.Skins
                     {
                         bool open = ReferenceEquals(_settingsMod, mod);
                         Image b = Box(x + w - 48f, y + 7f, 38f, 38f, on || open ? new Color(0f, 0f, 0f, 0.22f) : new Color(1f, 1f, 1f, 0.06f), 12);
-                        Icon(x + w - 39f, y + 16f, 20f, CascadeIcon.Sliders, Color.white);
+                        Icon(x + w - 39f, y + 16f, 20f, NonsenseIcon.Sliders, Color.white);
                         Hit(x + w - 50f, y + 4f, 44f, 44f, () => OpenSettings(mod), b, new Color(0f, 0f, 0f, 0.36f));
                     }
                     return;
@@ -396,7 +396,7 @@ namespace CascadeMenu.Menu.Skins
                     }
                     else Text(x + 24f, y, w * 0.62f, RowH, l.Label, 18f, TextMain);
                     Text(x + w * 0.45f, y, w * 0.55f - 44f, RowH, l.ValueText, 15f, Stops[3], TextAlignmentOptions.MidlineRight, true);
-                    Icon(x + w - 36f, y + 17f, 18f, CascadeIcon.ChevronRight, TextDim);
+                    Icon(x + w - 36f, y + 17f, 18f, NonsenseIcon.ChevronRight, TextDim);
                     Hit(x, y, w, RowH, l.Click, bg, new Color(0.2f, 0.18f, 0.18f, 1f)).Line = l;
                     return;
                 }
@@ -418,10 +418,10 @@ namespace CascadeMenu.Menu.Skins
             Text(cx + 30f, cy, ctlW - 60f, ch, l.ValueText, font - 3f, Color.white, TextAlignmentOptions.Center, true);
             if (!IsStepper(l)) return;
             Image dec = Box(cx + 2f, cy + 2f, ch - 4f, ch - 4f, new Color(1f, 1f, 1f, 0.06f), (int)(ch / 2f - 2f));
-            Icon(cx + ch / 2f - 7f, cy + ch / 2f - 7f, 14f, CascadeIcon.ChevronLeft, TextMain);
+            Icon(cx + ch / 2f - 7f, cy + ch / 2f - 7f, 14f, NonsenseIcon.ChevronLeft, TextMain);
             Hit(cx, cy, ch + 4f, ch, l.Dec, dec, new Color(1f, 1f, 1f, 0.18f)).Line = l;
             Image inc = Box(cx + ctlW - ch + 2f, cy + 2f, ch - 4f, ch - 4f, new Color(1f, 1f, 1f, 0.06f), (int)(ch / 2f - 2f));
-            Icon(cx + ctlW - ch / 2f - 7f, cy + ch / 2f - 7f, 14f, CascadeIcon.ChevronRight, TextMain);
+            Icon(cx + ctlW - ch / 2f - 7f, cy + ch / 2f - 7f, 14f, NonsenseIcon.ChevronRight, TextMain);
             Hit(cx + ctlW - ch - 4f, cy, ch + 4f, ch, l.Inc, inc, new Color(1f, 1f, 1f, 0.18f)).Line = l;
         }
 
@@ -430,10 +430,10 @@ namespace CascadeMenu.Menu.Skins
             if (pages <= 1) return;
             float y = PagerY;
             Image a = Box(px + 20f, y, 38f, 38f, new Color(1f, 1f, 1f, page > 0 ? 0.1f : 0.04f), 19);
-            Icon(px + 31f, y + 11f, 16f, CascadeIcon.ChevronLeft, page > 0 ? TextMain : TextDim);
+            Icon(px + 31f, y + 11f, 16f, NonsenseIcon.ChevronLeft, page > 0 ? TextMain : TextDim);
             Hit(px + 20f, y, 38f, 38f, prev, a, new Color(1f, 1f, 1f, 0.2f));
             Image b = Box(px + pw - 58f, y, 38f, 38f, new Color(1f, 1f, 1f, page < pages - 1 ? 0.1f : 0.04f), 19);
-            Icon(px + pw - 47f, y + 11f, 16f, CascadeIcon.ChevronRight, page < pages - 1 ? TextMain : TextDim);
+            Icon(px + pw - 47f, y + 11f, 16f, NonsenseIcon.ChevronRight, page < pages - 1 ? TextMain : TextDim);
             Hit(px + pw - 58f, y, 38f, 38f, next, b, new Color(1f, 1f, 1f, 0.2f));
 
             int shown = Mathf.Min(pages, 12);
@@ -446,7 +446,7 @@ namespace CascadeMenu.Menu.Skins
                 bool on = p == page;
                 float w = on ? 26f : 8f;
                 if (on) Sprite(dx, y + 15f, w, 8f, PillOn(26, 8), Color.white);
-                else Sprite(dx, y + 15f, w, 8f, CascadeSprites.Circle(), new Color(1f, 1f, 1f, 0.25f));
+                else Sprite(dx, y + 15f, w, 8f, NonsenseSprites.Circle(), new Color(1f, 1f, 1f, 0.25f));
                 Hit(dx - 4f, y + 5f, w + 8f, 28f, () => jump(p));
                 dx += w + 8f;
             }
@@ -461,7 +461,7 @@ namespace CascadeMenu.Menu.Skins
             Text(SX + 24f, 20f, SW - 100f, 36f, "<b>" + mod.Name + "</b>", 26f, Color.white);
             Text(SX + 24f, 56f, SW - 100f, 22f, "Settings", 14f, new Color(1f, 1f, 1f, 0.72f));
             Image x = Box(SX + SW - 24f - 40f, 22f, 40f, 40f, new Color(1f, 1f, 1f, 0.13f), 12);
-            Icon(SX + SW - 24f - 30f, 32f, 20f, CascadeIcon.Close, Color.white);
+            Icon(SX + SW - 24f - 30f, 32f, 20f, NonsenseIcon.Close, Color.white);
             Hit(SX + SW - 24f - 40f, 22f, 40f, 40f, () => { _settingsMod = null; }, x, new Color(1f, 1f, 1f, 0.24f));
 
             List<PageLine> lines = SettingsLines();
@@ -502,7 +502,7 @@ namespace CascadeMenu.Menu.Skins
                     float sx = x + w - 62f, sy = y + 11f;
                     if (on) Sprite(sx, sy, 48f, 26f, PillOn(48, 26), Color.white);
                     else Box(sx, sy, 48f, 26f, new Color(0.18f, 0.16f, 0.16f, 1f), 13);
-                    Sprite(on ? sx + 25f : sx + 3f, sy + 3f, 20f, 20f, CascadeSprites.Circle(), Color.white);
+                    Sprite(on ? sx + 25f : sx + 3f, sy + 3f, 20f, 20f, NonsenseSprites.Circle(), Color.white);
                     Hit(x, y, w, SetRowH, l.Click, bg, new Color(1f, 1f, 1f, 0.08f)).Line = l;
                     return;
                 }

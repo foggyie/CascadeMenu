@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Defensive guard against throwable spam (popcorn, mashed potato, cracked
@@ -59,7 +59,7 @@ namespace CascadeMenu.Patches
         {
             get
             {
-                Menu.CascadeMenuBehaviour menu = Menu.CascadeMenuBehaviour.Instance;
+                Menu.NonsenseMenuBehaviour menu = Menu.NonsenseMenuBehaviour.Instance;
                 return menu == null || menu.Config == null || menu.Config.CrashProtection.Value;
             }
         }
@@ -82,7 +82,7 @@ namespace CascadeMenu.Patches
             if (now - _lastNotice >= 15f)
             {
                 _lastNotice = now;
-                UnityEngine.Debug.LogWarning("[Cascade] Impact flood: skipping extra hit effects (" + _skipped + " so far).");
+                UnityEngine.Debug.LogWarning("[Nonsense] Impact flood: skipping extra hit effects (" + _skipped + " so far).");
                 try
                 {
                     UI.StandaloneNotificationOverlay.Notify("Spam blocked",

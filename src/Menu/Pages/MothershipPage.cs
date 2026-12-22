@@ -1,7 +1,7 @@
-using CascadeMenu.Mods.Player;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Mothership tab: the game's own backend (AA.Mothership.dll). It shows who
@@ -14,11 +14,11 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class MothershipPage
     {
-        internal static CascadePage Build()
+        internal static NonsensePage Build()
         {
-            var page = new CascadePage("Mothership",
+            var page = new NonsensePage("Mothership",
                 "Gorilla Tag's own account service: identity, inventory and user data",
-                CascadeIcon.Cube);
+                NonsenseIcon.Cube);
 
             page.Section("Connection", "AA.Mothership is the backend the game uses for accounts, inventory and progression")
                 .InTab("Overview")

@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     internal sealed partial class FatefulMenu
     {
@@ -117,7 +117,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void BuildChrome()
         {
-            _panel = CascadeUI.Rect("Panel", _canvasRect);
+            _panel = NonsenseUI.Rect("Panel", _canvasRect);
             _panel.anchorMin = _panel.anchorMax = new Vector2(0.5f, 0.5f);
             _panel.pivot = new Vector2(0.5f, 0.5f);
             _panel.anchoredPosition = Vector2.zero;
@@ -131,7 +131,7 @@ namespace CascadeMenu.Menu.Skins
             var bg = Node("Background", _body, 0f, 0f, W, H);
             Box(bg, FatefulPalette.Panel, 22);
             var edge = Node("Edge", _body, 0f, 0f, W, H);
-            CascadeUI.Outline(edge, FatefulPalette.Border, 22, 1);
+            NonsenseUI.Outline(edge, FatefulPalette.Border, 22, 1);
 
             BuildHeader();
             BuildContent();
@@ -149,15 +149,15 @@ namespace CascadeMenu.Menu.Skins
                 FatefulPalette.Text, TextAlignmentOptions.MidlineLeft, true);
 
             var rule = Node("HeaderRule", _body, 20f, 51f, W - 40f, 1f);
-            CascadeUI.Solid(rule, FatefulPalette.Border);
+            NonsenseUI.Solid(rule, FatefulPalette.Border);
 
             BuildTabs();
             BuildSearch();
 
             var gear = Node("Gear", _body, 834f, 15f, 28f, 28f);
-            var gearBg = CascadeUI.Image(gear, CascadeSprites.Circle(), Color.clear, Image.Type.Simple);
-            var gearIcon = CascadeUI.Image(Node("Icon", gear, 6f, 6f, 16f, 16f),
-                CascadeIcons.Get(CascadeIcon.Gear), FatefulPalette.TextDim, Image.Type.Simple);
+            var gearBg = NonsenseUI.Image(gear, NonsenseSprites.Circle(), Color.clear, Image.Type.Simple);
+            var gearIcon = NonsenseUI.Image(Node("Icon", gear, 6f, 6f, 16f, 16f),
+                NonsenseIcons.Get(NonsenseIcon.Gear), FatefulPalette.TextDim, Image.Type.Simple);
             RegisterChrome(gear, OpenSettings, on =>
             {
                 if (gearBg != null) gearBg.color = on ? FatefulPalette.SurfaceHover : Color.clear;
@@ -174,7 +174,7 @@ namespace CascadeMenu.Menu.Skins
             Box(_tabTrack, FatefulPalette.SurfaceSunken, 12);
 
             _tabView = Node("TabView", _body, 132f, 14f, _tabViewW, 30f);
-            CascadeUI.Clip(_tabView);
+            NonsenseUI.Clip(_tabView);
             _tabStrip = Node("TabStrip", _tabView, 0f, 0f, 0f, 30f);
 
             var pillRect = Node("TabPill", _tabStrip, 0f, 1f, 0f, 28f);
@@ -189,7 +189,7 @@ namespace CascadeMenu.Menu.Skins
                 var row = Node("Tab" + i, _tabStrip, x, 0f, 220f, 30f);
                 var rowBg = Box(row, Color.clear, 9);
                 var iconRect = Node("Icon", row, 12f, 8f, 14f, 14f);
-                var icon = CascadeUI.Image(iconRect, CascadeIcons.Get(SimpleTabs.Tabs[i].Icon),
+                var icon = NonsenseUI.Image(iconRect, NonsenseIcons.Get(SimpleTabs.Tabs[i].Icon),
                     FatefulPalette.TextMuted, Image.Type.Simple);
                 var labelRect = Node("Label", row, 32f, 0f, 160f, 30f);
                 var label = Text(labelRect, name, 12.5f, FatefulPalette.TextDim, TextAlignmentOptions.MidlineLeft);
@@ -214,8 +214,8 @@ namespace CascadeMenu.Menu.Skins
             _tabStrip.sizeDelta = new Vector2(_tabContentW, 30f);
 
             _tabPrev = Node("TabPrev", _body, 108f, 14f, 24f, 30f);
-            _tabPrevIcon = CascadeUI.Image(Node("Icon", _tabPrev, 7f, 10f, 10f, 10f),
-                CascadeIcons.Get(CascadeIcon.ChevronLeft), FatefulPalette.TextMuted, Image.Type.Simple);
+            _tabPrevIcon = NonsenseUI.Image(Node("Icon", _tabPrev, 7f, 10f, 10f, 10f),
+                NonsenseIcons.Get(NonsenseIcon.ChevronLeft), FatefulPalette.TextMuted, Image.Type.Simple);
             RegisterChrome(_tabPrev, () =>
             {
                 _tabFollow = false;
@@ -223,8 +223,8 @@ namespace CascadeMenu.Menu.Skins
             }, on => _tabPrevHot = on);
 
             _tabNext = Node("TabNext", _body, 736f, 14f, 24f, 30f);
-            _tabNextIcon = CascadeUI.Image(Node("Icon", _tabNext, 7f, 10f, 10f, 10f),
-                CascadeIcons.Get(CascadeIcon.ChevronRight), FatefulPalette.TextMuted, Image.Type.Simple);
+            _tabNextIcon = NonsenseUI.Image(Node("Icon", _tabNext, 7f, 10f, 10f, 10f),
+                NonsenseIcons.Get(NonsenseIcon.ChevronRight), FatefulPalette.TextMuted, Image.Type.Simple);
             RegisterChrome(_tabNext, () =>
             {
                 _tabFollow = false;
@@ -236,9 +236,9 @@ namespace CascadeMenu.Menu.Skins
         private void BuildSearch()
         {
             _searchButton = Node("SearchButton", _body, 764f, 14f, 32f, 30f);
-            _searchButtonBg = CascadeUI.Image(_searchButton, CascadeSprites.Circle(), Color.clear, Image.Type.Simple);
-            _searchButtonIcon = CascadeUI.Image(Node("Icon", _searchButton, 8f, 7f, 16f, 16f),
-                CascadeIcons.Get(CascadeIcon.Search), FatefulPalette.TextDim, Image.Type.Simple);
+            _searchButtonBg = NonsenseUI.Image(_searchButton, NonsenseSprites.Circle(), Color.clear, Image.Type.Simple);
+            _searchButtonIcon = NonsenseUI.Image(Node("Icon", _searchButton, 8f, 7f, 16f, 16f),
+                NonsenseIcons.Get(NonsenseIcon.Search), FatefulPalette.TextDim, Image.Type.Simple);
             RegisterChrome(_searchButton, () => { _searchFocused = true; _dirty = true; }, on =>
             {
                 if (_searchButtonBg != null) _searchButtonBg.color = on ? FatefulPalette.SurfaceHover : Color.clear;
@@ -250,13 +250,13 @@ namespace CascadeMenu.Menu.Skins
             _searchFieldGroup.alpha = 0f;
             _searchFieldBg = Box(_searchField, FatefulPalette.Surface, 9);
             var fieldEdge = Node("Edge", _searchField, 0f, 0f, 180f, 30f);
-            CascadeUI.Outline(fieldEdge, FatefulPalette.Border, 9, 1);
+            NonsenseUI.Outline(fieldEdge, FatefulPalette.Border, 9, 1);
             _searchText = Text(Node("Text", _searchField, 12f, 0f, 138f, 30f), string.Empty, 11f,
                 FatefulPalette.TextMuted, TextAlignmentOptions.MidlineLeft);
 
             var clear = Node("Clear", _searchField, 150f, 3f, 24f, 24f);
             _searchClear = clear;
-            var clearIcon = CascadeUI.Image(Node("Icon", clear, 6f, 6f, 12f, 12f), CascadeIcons.Get(CascadeIcon.Close),
+            var clearIcon = NonsenseUI.Image(Node("Icon", clear, 6f, 6f, 12f, 12f), NonsenseIcons.Get(NonsenseIcon.Close),
                 FatefulPalette.TextMuted, Image.Type.Simple);
             RegisterChrome(_searchField, () => { _searchFocused = true; _dirty = true; }, on =>
             {
@@ -286,7 +286,7 @@ namespace CascadeMenu.Menu.Skins
 
             _subBar = Node("SubBar", _content, 12f, 0f, 724f, 30f);
             _viewport = Node("Viewport", _content, 20f, 42f, ContentW, ViewportH);
-            CascadeUI.Clip(_viewport);
+            NonsenseUI.Clip(_viewport);
             _contentRect = Node("Rows", _viewport, 0f, 0f, ContentW, ViewportH);
 
             _scrollThumb = Node("ScrollThumb", _body, W - 23f, HeaderH + 45f, 3f, 40f);
@@ -339,14 +339,14 @@ namespace CascadeMenu.Menu.Skins
             _keyboard = Node("Keyboard", _body, 20f, kbY, kbW, KbH);
             Box(_keyboard, new Color(0.075f, 0.075f, 0.08f, 0.985f), 16);
             RegisterChrome(_keyboard, null, null, true);
-            CascadeUI.Outline(Node("Edge", _keyboard, 0f, 0f, kbW, KbH), FatefulPalette.BorderStrong, 16, 1);
+            NonsenseUI.Outline(Node("Edge", _keyboard, 0f, 0f, kbW, KbH), FatefulPalette.BorderStrong, 16, 1);
 
             // Title strip: field name + live preview of the text.
             _keyboardTitle = Text(Node("Title", _keyboard, KbPad + 4f, 8f, 180f, 30f), "SEARCH", 9f,
                 FatefulPalette.TextMuted, TextAlignmentOptions.MidlineLeft, true);
             var preview = Node("Preview", _keyboard, KbPad + 190f, 8f, kbW - KbPad * 2f - 190f, 30f);
             Box(preview, FatefulPalette.SurfaceSunken, 9);
-            CascadeUI.Outline(Node("Edge", preview, 0f, 0f, kbW - KbPad * 2f - 190f, 30f), FatefulPalette.Accent, 9, 1);
+            NonsenseUI.Outline(Node("Edge", preview, 0f, 0f, kbW - KbPad * 2f - 190f, 30f), FatefulPalette.Accent, 9, 1);
             _keyboardText = Text(Node("Text", preview, 12f, 0f, kbW - KbPad * 2f - 214f, 30f), string.Empty, 12.5f,
                 FatefulPalette.Text, TextAlignmentOptions.MidlineLeft);
             _keyboardText.overflowMode = TextOverflowModes.Ellipsis;
@@ -483,7 +483,7 @@ namespace CascadeMenu.Menu.Skins
             var parts = new KeyParts();
             Color rest = special ? KeySpecial : KeyColor;
             parts.Bg = Box(rect, rest, 9);
-            CascadeUI.Outline(Node("Edge", rect, 0f, 0f, w, KbKeyH), KeyEdge, 9, 1);
+            NonsenseUI.Outline(Node("Edge", rect, 0f, 0f, w, KbKeyH), KeyEdge, 9, 1);
             parts.Key = Text(Node("Label", rect, 0f, 0f, w, KbKeyH), text, special ? 10f : 15f,
                 FatefulPalette.Text, TextAlignmentOptions.Center, special);
             RegisterChrome(rect, () => TypeKey(key), on =>
@@ -511,28 +511,28 @@ namespace CascadeMenu.Menu.Skins
             _barGroup = _bar.gameObject.AddComponent<CanvasGroup>();
             Box(_bar, FatefulPalette.Surface, 19);
             var barEdge = Node("BarEdge", _bar, 0f, 0f, BarW, BarH);
-            CascadeUI.Outline(barEdge, FatefulPalette.Border, 19, 1);
+            NonsenseUI.Outline(barEdge, FatefulPalette.Border, 19, 1);
 
             var rule = Node("Rule", _bar, 40f, 11f, 1f, 16f);
-            CascadeUI.Solid(rule, FatefulPalette.Border);
+            NonsenseUI.Solid(rule, FatefulPalette.Border);
 
-            AddBarButton(_bar, 4f, CascadeIcon.Sidebar, () =>
+            AddBarButton(_bar, 4f, NonsenseIcon.Sidebar, () =>
             {
                 if (_minimized) SetMinimized(false);
                 _searchFocused = true;
                 _dirty = true;
             });
-            AddBarButton(_bar, 47f, CascadeIcon.Minus, () => SetMinimized(!_minimized));
-            AddBarButton(_bar, 81f, CascadeIcon.Move, BringHere);
-            AddBarButton(_bar, 115f, CascadeIcon.Close, () => SetOpen(false));
+            AddBarButton(_bar, 47f, NonsenseIcon.Minus, () => SetMinimized(!_minimized));
+            AddBarButton(_bar, 81f, NonsenseIcon.Move, BringHere);
+            AddBarButton(_bar, 115f, NonsenseIcon.Close, () => SetOpen(false));
         }
 
-        private void AddBarButton(RectTransform bar, float x, CascadeIcon icon, Action click)
+        private void AddBarButton(RectTransform bar, float x, NonsenseIcon icon, Action click)
         {
             var button = Node("BarBtn", bar, x, 4f, 30f, 30f);
-            var bg = CascadeUI.Image(button, CascadeSprites.Circle(), Color.clear, Image.Type.Simple);
-            var iconImg = CascadeUI.Image(Node("Icon", button, 8f, 8f, 14f, 14f),
-                CascadeIcons.Get(icon), FatefulPalette.TextDim, Image.Type.Simple);
+            var bg = NonsenseUI.Image(button, NonsenseSprites.Circle(), Color.clear, Image.Type.Simple);
+            var iconImg = NonsenseUI.Image(Node("Icon", button, 8f, 8f, 14f, 14f),
+                NonsenseIcons.Get(icon), FatefulPalette.TextDim, Image.Type.Simple);
             RegisterChrome(button, click, on =>
             {
                 if (bg != null) bg.color = on ? FatefulPalette.SurfaceHover : Color.clear;
@@ -561,7 +561,7 @@ namespace CascadeMenu.Menu.Skins
             _tileGroup = _tile.gameObject.AddComponent<CanvasGroup>();
             _tileBg = Box(_tile, FatefulPalette.Surface, 26);
             var tileEdge = Node("Edge", _tile, 0f, 0f, 236f, 52f);
-            CascadeUI.Outline(tileEdge, FatefulPalette.Border, 26, 1);
+            NonsenseUI.Outline(tileEdge, FatefulPalette.Border, 26, 1);
 
             var mark = Node("Mark", _tile, 18f, 16f, 20f, 20f);
             Box(mark, FatefulPalette.Accent, 6);
@@ -581,18 +581,18 @@ namespace CascadeMenu.Menu.Skins
                         : FatefulPalette.Surface;
             });
 
-            AddTileButton("Restore", 161f, CascadeIcon.Recenter, () => SetMinimized(false));
-            AddTileButton("Close", 195f, CascadeIcon.Close, () => SetOpen(false));
+            AddTileButton("Restore", 161f, NonsenseIcon.Recenter, () => SetMinimized(false));
+            AddTileButton("Close", 195f, NonsenseIcon.Close, () => SetOpen(false));
 
             _tile.gameObject.SetActive(false);
         }
 
-        private void AddTileButton(string name, float x, CascadeIcon icon, Action click)
+        private void AddTileButton(string name, float x, NonsenseIcon icon, Action click)
         {
             var button = Node("Tile" + name, _tile, x, 11f, 30f, 30f);
-            var bg = CascadeUI.Image(button, CascadeSprites.Circle(), Color.clear, Image.Type.Simple);
-            var iconImg = CascadeUI.Image(Node("Icon", button, 8f, 8f, 14f, 14f),
-                CascadeIcons.Get(icon), FatefulPalette.TextDim, Image.Type.Simple);
+            var bg = NonsenseUI.Image(button, NonsenseSprites.Circle(), Color.clear, Image.Type.Simple);
+            var iconImg = NonsenseUI.Image(Node("Icon", button, 8f, 8f, 14f, 14f),
+                NonsenseIcons.Get(icon), FatefulPalette.TextDim, Image.Type.Simple);
             RegisterChrome(button, click, on =>
             {
                 if (bg != null) bg.color = on ? FatefulPalette.SurfaceHover : Color.clear;
@@ -875,7 +875,7 @@ namespace CascadeMenu.Menu.Skins
             Box(_subTrack, FatefulPalette.SurfaceSunken, 10);
 
             _subView = Node("SubView", _subBar, 0f, 0f, _subViewW, 30f);
-            CascadeUI.Clip(_subView);
+            NonsenseUI.Clip(_subView);
             _subContent = Node("SubContent", _subView, 0f, 0f, _subContentW, 30f);
 
             var pillRect = Node("SubPill", _subContent, 0f, 3f, 0f, 24f);
@@ -913,14 +913,14 @@ namespace CascadeMenu.Menu.Skins
 
             _subLeft = Node("SubPrev", _subBar, 0f, 3f, 26f, 24f);
             _subLeftBg = Box(_subLeft, FatefulPalette.SurfaceSunken, 8);
-            _subLeftIcon = CascadeUI.Image(Node("Icon", _subLeft, 8f, 7f, 10f, 10f),
-                CascadeIcons.Get(CascadeIcon.ChevronLeft), FatefulPalette.TextDim, Image.Type.Simple);
+            _subLeftIcon = NonsenseUI.Image(Node("Icon", _subLeft, 8f, 7f, 10f, 10f),
+                NonsenseIcons.Get(NonsenseIcon.ChevronLeft), FatefulPalette.TextDim, Image.Type.Simple);
             RegisterRow(_subLeft, () => SubScrollBy(-_subViewW * 0.6f), on => _subLeftHot = on, false, false);
 
             _subRight = Node("SubNext", _subBar, _subViewW - 26f, 3f, 26f, 24f);
             _subRightBg = Box(_subRight, FatefulPalette.SurfaceSunken, 8);
-            _subRightIcon = CascadeUI.Image(Node("Icon", _subRight, 8f, 7f, 10f, 10f),
-                CascadeIcons.Get(CascadeIcon.ChevronRight), FatefulPalette.TextDim, Image.Type.Simple);
+            _subRightIcon = NonsenseUI.Image(Node("Icon", _subRight, 8f, 7f, 10f, 10f),
+                NonsenseIcons.Get(NonsenseIcon.ChevronRight), FatefulPalette.TextDim, Image.Type.Simple);
             RegisterRow(_subRight, () => SubScrollBy(_subViewW * 0.6f), on => _subRightHot = on, false, false);
 
             float max = Mathf.Max(0f, _subContentW - _subViewW);
@@ -1024,7 +1024,7 @@ namespace CascadeMenu.Menu.Skins
                 var card = Node("Preview", _contentRect, 8f, y, width, cardH);
                 var cardBg = Box(card, FatefulPalette.Surface, 14);
                 var cardEdge = Node("Edge", card, 0f, 0f, width, cardH);
-                var cardEdgeImage = CascadeUI.Outline(cardEdge, FatefulPalette.Border, 14, 1);
+                var cardEdgeImage = NonsenseUI.Outline(cardEdge, FatefulPalette.Border, 14, 1);
 
                 Texture texture = null;
                 try
@@ -1064,7 +1064,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 var header = Node("Header", _contentRect, 8f, y, width, 30f);
                 var bar = Node("Bar", header, 8f, 9f, 3f, 12f);
-                CascadeUI.Solid(bar, FatefulPalette.Accent);
+                NonsenseUI.Solid(bar, FatefulPalette.Accent);
                 Text(Node("Label", header, 20f, 0f, width - 28f, 30f),
                     (line.Label ?? string.Empty).ToUpperInvariant(), 9.5f,
                     FatefulPalette.TextMuted, TextAlignmentOptions.MidlineLeft, true);
@@ -1075,7 +1075,7 @@ namespace CascadeMenu.Menu.Skins
             var row = Node("Row", _contentRect, 8f, y, width, RowH);
             var bg = Box(row, FatefulPalette.Surface, 14);
             var edge = Node("Edge", row, 0f, 0f, width, RowH);
-            var edgeImage = CascadeUI.Outline(edge, FatefulPalette.Border, 14, 1);
+            var edgeImage = NonsenseUI.Outline(edge, FatefulPalette.Border, 14, 1);
 
             bool interactive = line.Click != null || (line.Dec != null && line.Inc != null);
             float labelWidth = Mathf.Max(90f, width - 32f - 190f);
@@ -1103,14 +1103,14 @@ namespace CascadeMenu.Menu.Skins
                 {
                     float sx = width - 16f - 34f;
                     var track = Node("Switch", row, sx, (RowH - 19f) * 0.5f, 34f, 19f);
-                    var trackImage = CascadeUI.Image(track, CascadeSprites.Pill(),
+                    var trackImage = NonsenseUI.Image(track, NonsenseSprites.Pill(),
                         FatefulPalette.Track, Image.Type.Simple);
-                    var knob = CascadeUI.Rect("Knob", track);
+                    var knob = NonsenseUI.Rect("Knob", track);
                     knob.anchorMin = knob.anchorMax = new Vector2(0f, 0.5f);
                     knob.pivot = new Vector2(0f, 0.5f);
                     knob.sizeDelta = new Vector2(15f, 15f);
                     knob.anchoredPosition = new Vector2(2f, 0f);
-                    CascadeUI.Image(knob, CascadeSprites.Circle(), FatefulPalette.Knob, Image.Type.Simple);
+                    NonsenseUI.Image(knob, NonsenseSprites.Circle(), FatefulPalette.Knob, Image.Type.Simple);
 
                     var sw = row.gameObject.AddComponent<FatefulSwitch>();
                     sw.Bind(trackImage, knob, line.IsOn ?? (() => line.On));
@@ -1133,11 +1133,11 @@ namespace CascadeMenu.Menu.Skins
                         var pill = Node("Stepper", row, x, (RowH - 30f) * 0.5f, cw, 30f);
                         var pillBg = Box(pill, FatefulPalette.SurfaceSunken, 9);
                         var dec = Node("Dec", pill, 0f, 0f, 30f, 30f);
-                        var decIcon = CascadeUI.Image(Node("Icon", dec, 10f, 10f, 10f, 10f),
-                            CascadeIcons.Get(CascadeIcon.ChevronLeft), FatefulPalette.TextDim, Image.Type.Simple);
+                        var decIcon = NonsenseUI.Image(Node("Icon", dec, 10f, 10f, 10f, 10f),
+                            NonsenseIcons.Get(NonsenseIcon.ChevronLeft), FatefulPalette.TextDim, Image.Type.Simple);
                         var inc = Node("Inc", pill, cw - 30f, 0f, 30f, 30f);
-                        var incIcon = CascadeUI.Image(Node("Icon", inc, 10f, 10f, 10f, 10f),
-                            CascadeIcons.Get(CascadeIcon.ChevronRight), FatefulPalette.TextDim, Image.Type.Simple);
+                        var incIcon = NonsenseUI.Image(Node("Icon", inc, 10f, 10f, 10f, 10f),
+                            NonsenseIcons.Get(NonsenseIcon.ChevronRight), FatefulPalette.TextDim, Image.Type.Simple);
                         var value = Node("Value", pill, 30f, 0f, cw - 60f, 30f);
                         Text(value, line.ValueText, 11.5f, FatefulPalette.Text,
                             TextAlignmentOptions.Center);
@@ -1177,7 +1177,7 @@ namespace CascadeMenu.Menu.Skins
                     var field = Node("Field", row, width - 16f - fw, (RowH - 30f) * 0.5f, fw, 30f);
                     var fieldBg = Box(field, FatefulPalette.SurfaceSunken, 9);
                     var fieldEdge = Node("Edge", field, 0f, 0f, fw, 30f);
-                    var fieldEdgeImage = CascadeUI.Outline(fieldEdge,
+                    var fieldEdgeImage = NonsenseUI.Outline(fieldEdge,
                         editing ? FatefulPalette.Accent : FatefulPalette.Border, 9, 1);
                     string shown = empty && !editing ? (line.Placeholder ?? string.Empty) : current;
                     if (editing) shown += "|";
@@ -1346,18 +1346,18 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         private static RectTransform Node(string name, Transform parent, float x, float y, float width, float height)
         {
-            return CascadeUI.TopLeft(name, parent, x, y, width, height);
+            return NonsenseUI.TopLeft(name, parent, x, y, width, height);
         }
 
         private static Image Box(RectTransform rect, Color color, int radius)
         {
-            return CascadeUI.Panel(rect, color, radius);
+            return NonsenseUI.Panel(rect, color, radius);
         }
 
         private static TextMeshProUGUI Text(RectTransform rect, string text, float size, Color color,
             TextAlignmentOptions alignment, bool bold = false)
         {
-            return CascadeUI.Text(rect, text, size, color, alignment, bold);
+            return NonsenseUI.Text(rect, text, size, color, alignment, bold);
         }
     }
 }

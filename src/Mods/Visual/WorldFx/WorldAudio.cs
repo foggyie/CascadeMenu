@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Visual.World
+namespace NonsenseMenu.Mods.Visual.World
 {
     /// <summary>
     /// Procedurally generated ambience so the mod ships no audio files:
@@ -70,7 +70,7 @@ namespace CascadeMenu.Mods.Visual.World
 
             float[] loop = Seam(data, fade);
             Normalize(loop, 0.7f);
-            AudioClip clip = AudioClip.Create("CascadeRain", loop.Length, 1, Rate, false);
+            AudioClip clip = AudioClip.Create("NonsenseRain", loop.Length, 1, Rate, false);
             clip.SetData(loop, 0);
             return clip;
         }
@@ -98,7 +98,7 @@ namespace CascadeMenu.Mods.Visual.World
 
             float[] loop = Seam(data, fade);
             Normalize(loop, 0.6f);
-            AudioClip clip = AudioClip.Create("CascadeWind", loop.Length, 1, Rate, false);
+            AudioClip clip = AudioClip.Create("NonsenseWind", loop.Length, 1, Rate, false);
             clip.SetData(loop, 0);
             return clip;
         }
@@ -133,7 +133,7 @@ namespace CascadeMenu.Mods.Visual.World
             for (int i = 0; i < tail; i++) data[count - 1 - i] *= i / (float)tail;
 
             Normalize(data, 0.95f);
-            AudioClip clip = AudioClip.Create("CascadeThunder" + seed, count, 1, Rate, false);
+            AudioClip clip = AudioClip.Create("NonsenseThunder" + seed, count, 1, Rate, false);
             clip.SetData(data, 0);
             return clip;
         }

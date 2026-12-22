@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using BepInEx.Configuration;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Shared engine for the newer canvas skins (Click GUI, Aura, Orbit):
@@ -27,7 +27,7 @@ namespace CascadeMenu.Menu.Skins
         // ---- the skins that use this engine (for the menu's open/close logic) ----
         private static readonly List<PanelSkin> Skins = new List<PanelSkin>();
 
-        internal static void CreateAll(GameObject host, CascadeMenuBehaviour menu, MenuConfig config)
+        internal static void CreateAll(GameObject host, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             if (host == null) return;
             Add(host.AddComponent<ClickGuiMenu>(), menu, config);
@@ -36,7 +36,7 @@ namespace CascadeMenu.Menu.Skins
             Add(host.AddComponent<TemplateMenu>(), menu, config);
         }
 
-        private static void Add(PanelSkin skin, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void Add(PanelSkin skin, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             skin.Initialize(menu, config);
             Skins.Add(skin);
@@ -108,7 +108,7 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         // State
         // -----------------------------------------------------------------
-        protected CascadeMenuBehaviour Menu;
+        protected NonsenseMenuBehaviour Menu;
         protected MenuConfig Config;
         private ConfigEntry<float> _sizeEntry;
         private ConfigEntry<int> _pointerEntry;
@@ -154,7 +154,7 @@ namespace CascadeMenu.Menu.Skins
         protected string Group;
         protected int Page;
 
-        private List<CascadePage> _pages;
+        private List<NonsensePage> _pages;
         private float _pagesAt = -100f;
         private readonly Dictionary<string, List<PageLine>> _lineCache = new Dictionary<string, List<PageLine>>();
 
@@ -184,7 +184,7 @@ namespace CascadeMenu.Menu.Skins
         internal bool IsOpen { get { return _open; } }
         protected bool ScreenMode { get { return _screen; } }
 
-        internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
+        internal void Initialize(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             Menu = menu;
             Config = config;
@@ -227,7 +227,7 @@ namespace CascadeMenu.Menu.Skins
                 _target = 1f;
                 _active = true;
                 Panel.gameObject.SetActive(true);
-                ApplyMode(!CascadeMenuBehaviour.IsVrActive());
+                ApplyMode(!NonsenseMenuBehaviour.IsVrActive());
                 if (!_screen) PlaceOrRestore();
             }
             else
@@ -265,7 +265,7 @@ namespace CascadeMenu.Menu.Skins
                 }
 
                 if (_open && Menu != null) Menu.HidePointer();
-                bool screen = !CascadeMenuBehaviour.IsVrActive();
+                bool screen = !NonsenseMenuBehaviour.IsVrActive();
                 if (screen != _screen) ApplyMode(screen);
 
                 if (_open)
@@ -289,7 +289,7 @@ namespace CascadeMenu.Menu.Skins
         // -----------------------------------------------------------------
         protected static int TabCount { get { return SimpleTabs.Tabs.Length; } }
         protected static string TabName(int i) { return i >= 0 && i < SimpleTabs.Tabs.Length ? SimpleTabs.Tabs[i].Name : ""; }
-        protected static CascadeIcon TabIcon(int i) { return i >= 0 && i < SimpleTabs.Tabs.Length ? SimpleTabs.Tabs[i].Icon : CascadeIcon.Home; }
+        protected static NonsenseIcon TabIcon(int i) { return i >= 0 && i < SimpleTabs.Tabs.Length ? SimpleTabs.Tabs[i].Icon : NonsenseIcon.Home; }
 
         protected static int TabIndex(string name)
         {
@@ -298,7 +298,7 @@ namespace CascadeMenu.Menu.Skins
             return -1;
         }
 
-        protected List<CascadePage> Pages()
+        protected List<NonsensePage> Pages()
         {
             if (_pages == null || Time.unscaledTime - _pagesAt > 5f)
             {
@@ -314,11 +314,11 @@ namespace CascadeMenu.Menu.Skins
             return _pages;
         }
 
-        protected CascadePage TabPage(int tab) { return tab < 0 ? null : PageLines.TabPage(Pages(), tab); }
+        protected NonsensePage TabPage(int tab) { return tab < 0 ? null : PageLines.TabPage(Pages(), tab); }
 
         protected List<string> GroupsOf(int tab)
         {
-            CascadePage page = TabPage(tab);
+            NonsensePage page = TabPage(tab);
             return page != null ? PageLines.Groups(page) : new List<string>();
         }
 
@@ -329,7 +329,7 @@ namespace CascadeMenu.Menu.Skins
             List<PageLine> lines;
             if (_lineCache.TryGetValue(key, out lines)) return lines;
             lines = new List<PageLine>();
-            CascadePage page = TabPage(tab);
+            NonsensePage page = TabPage(tab);
             if (page != null)
             {
                 try { PageLines.BuildEditable(page, group, lines); }
@@ -415,40 +415,40 @@ namespace CascadeMenu.Menu.Skins
         /// <summary>A filled rounded box.</summary>
         protected Image Box(float x, float y, float w, float h, Color color, int radius, RectTransform parent = null)
         {
-            RectTransform r = CascadeUI.TopLeft("Box", parent ?? Root, x, y, w, h);
+            RectTransform r = NonsenseUI.TopLeft("Box", parent ?? Root, x, y, w, h);
             Image img = radius > 0
-                ? CascadeUI.Image(r, CascadeSprites.Rounded(radius), color)
-                : CascadeUI.Image(r, CascadeSprites.White(), color, Image.Type.Simple);
+                ? NonsenseUI.Image(r, NonsenseSprites.Rounded(radius), color)
+                : NonsenseUI.Image(r, NonsenseSprites.White(), color, Image.Type.Simple);
             img.raycastTarget = false;
             return img;
         }
 
         protected Image Sprite(float x, float y, float w, float h, Sprite sprite, Color color, Image.Type type = Image.Type.Simple, RectTransform parent = null)
         {
-            RectTransform r = CascadeUI.TopLeft("Img", parent ?? Root, x, y, w, h);
-            Image img = CascadeUI.Image(r, sprite, color, type);
+            RectTransform r = NonsenseUI.TopLeft("Img", parent ?? Root, x, y, w, h);
+            Image img = NonsenseUI.Image(r, sprite, color, type);
             img.raycastTarget = false;
             return img;
         }
 
         protected Image Outline(float x, float y, float w, float h, Color color, int radius, int thickness = 1, RectTransform parent = null)
         {
-            RectTransform r = CascadeUI.TopLeft("Edge", parent ?? Root, x, y, w, h);
-            Image img = CascadeUI.Image(r, CascadeSprites.Outline(radius, thickness), color);
+            RectTransform r = NonsenseUI.TopLeft("Edge", parent ?? Root, x, y, w, h);
+            Image img = NonsenseUI.Image(r, NonsenseSprites.Outline(radius, thickness), color);
             img.raycastTarget = false;
             return img;
         }
 
-        protected Image Icon(float x, float y, float size, CascadeIcon icon, Color color, RectTransform parent = null)
+        protected Image Icon(float x, float y, float size, NonsenseIcon icon, Color color, RectTransform parent = null)
         {
-            Sprite s = CascadeIcons.Get(icon);
+            Sprite s = NonsenseIcons.Get(icon);
             return s != null ? Sprite(x, y, size, size, s, color, Image.Type.Simple, parent) : null;
         }
 
         protected TextMeshProUGUI Text(float x, float y, float w, float h, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, bool bold = false, RectTransform parent = null)
         {
-            TextMeshProUGUI t = CascadeUI.Label(parent ?? Root, "Text", text ?? "", size, color, x, y, w, h, align, bold);
+            TextMeshProUGUI t = NonsenseUI.Label(parent ?? Root, "Text", text ?? "", size, color, x, y, w, h, align, bold);
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Ellipsis;
@@ -770,7 +770,7 @@ namespace CascadeMenu.Menu.Skins
             if (_laser == null)
             {
                 Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default");
-                var go = new GameObject("Cascade" + SkinName + "Laser");
+                var go = new GameObject("Nonsense" + SkinName + "Laser");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _laser = go.AddComponent<LineRenderer>();
                 _laser.positionCount = 2; _laser.useWorldSpace = true; _laser.numCapVertices = 6;
@@ -833,7 +833,7 @@ namespace CascadeMenu.Menu.Skins
             else
             {
                 _canvas.renderMode = RenderMode.WorldSpace;
-                _canvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+                _canvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (_scaler != null) _scaler.enabled = false;
                 _canvasRect.sizeDelta = new Vector2(W, H);
                 Panel.anchoredPosition = Vector2.zero;
@@ -871,7 +871,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void Place()
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null || _canvasRect == null) return;
             MenuAnchor.GetPose(Config, cam, out Vector3 pos, out Quaternion rot);
             _canvasRect.SetPositionAndRotation(pos, rot);
@@ -905,7 +905,7 @@ namespace CascadeMenu.Menu.Skins
         private static bool HeadFrame(out Vector3 origin, out Quaternion yaw)
         {
             origin = Vector3.zero; yaw = Quaternion.identity;
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null) return false;
             Transform head = cam.transform;
             Vector3 flat = Vector3.ProjectOnPlane(head.forward, Vector3.up);
@@ -959,7 +959,7 @@ namespace CascadeMenu.Menu.Skins
 
         private void HoldInHand(Transform hold)
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (hold == null || cam == null || _canvasRect == null) return;
             float s = Mathf.Abs(_canvasRect.lossyScale.x);
             Vector3 flat = Vector3.ProjectOnPlane(hold.position - cam.transform.position, Vector3.up);
@@ -1005,7 +1005,7 @@ namespace CascadeMenu.Menu.Skins
             if (_built) return;
             _built = true;
 
-            var go = new GameObject("Cascade" + SkinName + "Menu");
+            var go = new GameObject("Nonsense" + SkinName + "Menu");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _canvasRect = go.AddComponent<RectTransform>();
             _canvas = go.AddComponent<Canvas>();
@@ -1015,23 +1015,23 @@ namespace CascadeMenu.Menu.Skins
             go.AddComponent<GraphicRaycaster>();
             _canvasRect.sizeDelta = new Vector2(W, H);
 
-            Panel = CascadeUI.Rect("Panel", _canvasRect);
+            Panel = NonsenseUI.Rect("Panel", _canvasRect);
             Panel.anchorMin = Panel.anchorMax = Panel.pivot = new Vector2(0.5f, 0.5f);
             Panel.sizeDelta = new Vector2(W, H);
             Panel.anchoredPosition = Vector2.zero;
             _group = Panel.gameObject.AddComponent<CanvasGroup>();
 
-            RectTransform chrome = CascadeUI.TopLeft("Chrome", Panel, 0f, 0f, W, H);
+            RectTransform chrome = NonsenseUI.TopLeft("Chrome", Panel, 0f, 0f, W, H);
             BuildChrome(chrome);
-            Root = CascadeUI.TopLeft("Root", Panel, 0f, 0f, W, H);
+            Root = NonsenseUI.TopLeft("Root", Panel, 0f, 0f, W, H);
 
-            _cursorRect = CascadeUI.TopLeft("Cursor", Panel, 0f, 0f, 16f, 16f);
-            RectTransform fill = CascadeUI.Rect("Fill", _cursorRect);
-            CascadeUI.Stretch(fill);
-            CascadeUI.Image(fill, CascadeSprites.Circle(), Color.white, Image.Type.Simple);
-            RectTransform ring = CascadeUI.Rect("Ring", _cursorRect);
-            CascadeUI.Stretch(ring);
-            _cursorRing = CascadeUI.Image(ring, CascadeSprites.CircleRing(2f), new Color(0f, 0f, 0f, 0.5f), Image.Type.Simple);
+            _cursorRect = NonsenseUI.TopLeft("Cursor", Panel, 0f, 0f, 16f, 16f);
+            RectTransform fill = NonsenseUI.Rect("Fill", _cursorRect);
+            NonsenseUI.Stretch(fill);
+            NonsenseUI.Image(fill, NonsenseSprites.Circle(), Color.white, Image.Type.Simple);
+            RectTransform ring = NonsenseUI.Rect("Ring", _cursorRect);
+            NonsenseUI.Stretch(ring);
+            _cursorRing = NonsenseUI.Image(ring, NonsenseSprites.CircleRing(2f), new Color(0f, 0f, 0f, 0.5f), Image.Type.Simple);
             _cursorRect.gameObject.SetActive(false);
 
             Panel.gameObject.SetActive(false);
@@ -1094,7 +1094,7 @@ namespace CascadeMenu.Menu.Skins
             if (mod == null) return lines;
             try
             {
-                CascadePage page = ModRegistry.BuildSettingsPage(Menu, mod);
+                NonsensePage page = ModRegistry.BuildSettingsPage(Menu, mod);
                 if (page != null) PageLines.BuildEditable(page, null, lines);
                 UseDropdowns(lines);
             }

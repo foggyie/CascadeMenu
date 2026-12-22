@@ -8,13 +8,13 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.Video;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     // =====================================================================
     // Playback
@@ -59,7 +59,7 @@ namespace CascadeMenu.Mods.Fun
         internal static void Ensure()
         {
             if (_instance != null) return;
-            var go = new GameObject("CascadeMediaPlayer");
+            var go = new GameObject("NonsenseMediaPlayer");
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<MediaEngine>();
         }
@@ -250,7 +250,7 @@ namespace CascadeMenu.Mods.Fun
                 int h = Mathf.Clamp((int)player.height, 16, 1080);
                 _texture = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32)
                 {
-                    name = "CascadeMediaTV",
+                    name = "NonsenseMediaTV",
                     filterMode = FilterMode.Bilinear,
                     anisoLevel = 4,
                     useMipMap = false
@@ -338,7 +338,7 @@ namespace CascadeMenu.Mods.Fun
         /// <summary>An AudioSource-shaped place at the TV, used as a position for our speaker.</summary>
         private AudioSource ScreenAnchor(Renderer screen)
         {
-            var go = new GameObject("CascadeMediaTVAnchor");
+            var go = new GameObject("NonsenseMediaTVAnchor");
             go.transform.SetParent(screen.transform, false);
             go.transform.position = screen.bounds.center;
             var source = go.AddComponent<AudioSource>();
@@ -358,7 +358,7 @@ namespace CascadeMenu.Mods.Fun
             float volume = Settings != null ? Settings.Volume : 0.8f;
             if (places.Count == 0)
             {
-                var go = new GameObject("CascadeMediaOut");
+                var go = new GameObject("NonsenseMediaOut");
                 go.transform.SetParent(transform, false);
                 var flat = go.AddComponent<AudioSource>();
                 flat.playOnAwake = false;
@@ -370,7 +370,7 @@ namespace CascadeMenu.Mods.Fun
             for (int i = 0; i < places.Count; i++)
             {
                 AudioSource from = places[i];
-                var go = new GameObject("CascadeMediaSpeaker");
+                var go = new GameObject("NonsenseMediaSpeaker");
                 go.transform.SetParent(from.transform, false);
                 var output = go.AddComponent<AudioSource>();
                 output.playOnAwake = false;
@@ -445,7 +445,7 @@ namespace CascadeMenu.Mods.Fun
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Unlit/Texture");
             if (shader == null) shader = Shader.Find("Sprites/Default");
-            var material = new Material(shader) { name = "CascadeMediaTV" };
+            var material = new Material(shader) { name = "NonsenseMediaTV" };
             material.mainTexture = texture;
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);

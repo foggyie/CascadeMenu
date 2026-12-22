@@ -1,19 +1,19 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     // -------------------------------------------------------------------------
     // Proximity Radar HUD (Overlays)
@@ -102,15 +102,15 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             CreateHud();
-            Plugin.Log?.LogInfo("Cascade Proximity Radar active.");
+            Plugin.Log?.LogInfo("Nonsense Proximity Radar active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Proximity Radar stopped.");
+            Plugin.Log?.LogInfo("Nonsense Proximity Radar stopped.");
         }
 
         public override void LateUpdate()
@@ -121,7 +121,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -174,65 +174,65 @@ namespace CascadeMenu.Mods.Overlays
         private void CreateHud()
         {
             DestroyHud();
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             Transform fallback = Plugin.Root != null ? Plugin.Root.transform : null;
 
-            _canvas = OverlayCanvas.Create("CascadeProximityRadar", _camera, fallback, 226,
+            _canvas = OverlayCanvas.Create("NonsenseProximityRadar", _camera, fallback, 226,
                 new Vector2(CanvasSize, CanvasSize + 22f),
                 CanvasScale * Mathf.Max(0.1f, _size),
                 GetCornerOffset(_corner), out _canvasRect, out _);
 
-            RectTransform bg = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(bg);
-            _panel = CascadeUI.Panel(bg, new Color(0.03f, 0.045f, 0.06f, _opacity), 14);
+            RectTransform bg = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(bg);
+            _panel = NonsenseUI.Panel(bg, new Color(0.03f, 0.045f, 0.06f, _opacity), 14);
 
-            RectTransform border = CascadeUI.Rect("Border", _canvasRect);
-            CascadeUI.Stretch(border);
-            CascadeUI.Outline(border, new Color(0.25f, 0.78f, 0.95f, 0.32f), 14);
+            RectTransform border = NonsenseUI.Rect("Border", _canvasRect);
+            NonsenseUI.Stretch(border);
+            NonsenseUI.Outline(border, new Color(0.25f, 0.78f, 0.95f, 0.32f), 14);
 
-            RectTransform titleRect = CascadeUI.TopLeft("Header", _canvasRect, 10f, 5f, CanvasSize - 20f, 16f);
-            _rangeLabel = CascadeUI.Text(titleRect, "RADAR · 35m", 10.5f,
+            RectTransform titleRect = NonsenseUI.TopLeft("Header", _canvasRect, 10f, 5f, CanvasSize - 20f, 16f);
+            _rangeLabel = NonsenseUI.Text(titleRect, "RADAR · 35m", 10.5f,
                 new Color(0.55f, 0.88f, 1f, 0.95f), TextAlignmentOptions.Center, true, false);
 
-            RectTransform disc = CascadeUI.Center("Disc", _canvasRect, 0f, -8f, RadarRadius * 2f, RadarRadius * 2f);
-            Image discBg = CascadeUI.Image(disc, CascadeSprites.Circle(), new Color(0.01f, 0.08f, 0.11f, 0.65f), Image.Type.Simple);
+            RectTransform disc = NonsenseUI.Center("Disc", _canvasRect, 0f, -8f, RadarRadius * 2f, RadarRadius * 2f);
+            Image discBg = NonsenseUI.Image(disc, NonsenseSprites.Circle(), new Color(0.01f, 0.08f, 0.11f, 0.65f), Image.Type.Simple);
             discBg.raycastTarget = false;
 
             BuildRing(disc, RadarRadius * 2f, new Color(0.3f, 0.85f, 1f, 0.24f));
             BuildRing(disc, RadarRadius, new Color(0.3f, 0.85f, 1f, 0.14f));
 
-            RectTransform hLine = CascadeUI.Center("HLine", disc, 0f, 0f, RadarRadius * 2f - 4f, 1f);
-            CascadeUI.Solid(hLine, new Color(0.3f, 0.85f, 1f, 0.16f));
-            RectTransform vLine = CascadeUI.Center("VLine", disc, 0f, 0f, 1f, RadarRadius * 2f - 4f);
-            CascadeUI.Solid(vLine, new Color(0.3f, 0.85f, 1f, 0.16f));
+            RectTransform hLine = NonsenseUI.Center("HLine", disc, 0f, 0f, RadarRadius * 2f - 4f, 1f);
+            NonsenseUI.Solid(hLine, new Color(0.3f, 0.85f, 1f, 0.16f));
+            RectTransform vLine = NonsenseUI.Center("VLine", disc, 0f, 0f, 1f, RadarRadius * 2f - 4f);
+            NonsenseUI.Solid(vLine, new Color(0.3f, 0.85f, 1f, 0.16f));
 
-            _sweepRect = CascadeUI.Center("Sweep", disc, 0f, 0f, 2f, RadarRadius * 2f);
-            RectTransform sweepHalf = CascadeUI.Rect("Blade", _sweepRect);
+            _sweepRect = NonsenseUI.Center("Sweep", disc, 0f, 0f, 2f, RadarRadius * 2f);
+            RectTransform sweepHalf = NonsenseUI.Rect("Blade", _sweepRect);
             sweepHalf.anchorMin = sweepHalf.anchorMax = new Vector2(0.5f, 0.5f);
             sweepHalf.pivot = new Vector2(0.5f, 0f);
             sweepHalf.anchoredPosition = Vector2.zero;
             sweepHalf.sizeDelta = new Vector2(2f, RadarRadius - 2f);
-            CascadeUI.Solid(sweepHalf, new Color(0.35f, 1f, 0.68f, 0.55f));
+            NonsenseUI.Solid(sweepHalf, new Color(0.35f, 1f, 0.68f, 0.55f));
 
-            RectTransform selfDot = CascadeUI.Center("Self", disc, 0f, 0f, 6f, 6f);
-            CascadeUI.Image(selfDot, CascadeSprites.Circle(), Color.white, Image.Type.Simple);
+            RectTransform selfDot = NonsenseUI.Center("Self", disc, 0f, 0f, 6f, 6f);
+            NonsenseUI.Image(selfDot, NonsenseSprites.Circle(), Color.white, Image.Type.Simple);
 
             for (int i = 0; i < MaxBlips; i++)
             {
-                RectTransform blip = CascadeUI.Center("Blip" + i, disc, 0f, 0f, 8f, 8f);
+                RectTransform blip = NonsenseUI.Center("Blip" + i, disc, 0f, 0f, 8f, 8f);
                 _blipRects[i] = blip;
-                _blipImages[i] = CascadeUI.Image(blip, CascadeSprites.Circle(), new Color(0.3f, 1f, 0.6f, 1f), Image.Type.Simple);
+                _blipImages[i] = NonsenseUI.Image(blip, NonsenseSprites.Circle(), new Color(0.3f, 1f, 0.6f, 1f), Image.Type.Simple);
 
-                RectTransform lblRect = CascadeUI.Center("Callsign", blip, 0f, 9f, 44f, 12f);
-                _blipLabels[i] = CascadeUI.Text(lblRect, string.Empty, 8.5f, Color.white, TextAlignmentOptions.Center, true, false);
+                RectTransform lblRect = NonsenseUI.Center("Callsign", blip, 0f, 9f, 44f, 12f);
+                _blipLabels[i] = NonsenseUI.Text(lblRect, string.Empty, 8.5f, Color.white, TextAlignmentOptions.Center, true, false);
                 blip.gameObject.SetActive(false);
             }
         }
 
         private static void BuildRing(RectTransform parent, float diameter, Color color)
         {
-            RectTransform ring = CascadeUI.Center("Ring", parent, 0f, 0f, diameter, diameter);
-            CascadeUI.Outline(ring, color, Mathf.RoundToInt(diameter * 0.5f));
+            RectTransform ring = NonsenseUI.Center("Ring", parent, 0f, 0f, diameter, diameter);
+            NonsenseUI.Outline(ring, color, Mathf.RoundToInt(diameter * 0.5f));
         }
 
         private void UpdateBlips()

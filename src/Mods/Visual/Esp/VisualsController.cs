@@ -3,21 +3,21 @@ using System;
 using System.Reflection;
 using System.Text;
 using GorillaNetworking;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.XR;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Visual player overlay: ESP boxes (3D, Corner, 2D), bone skeletons,
@@ -126,7 +126,7 @@ namespace CascadeMenu.Mods.Visual
             if (shader == null) shader = Shader.Find("Unlit/Color");
             if (shader == null)
             {
-                Plugin.Log?.LogWarning("Cascade ESP: no usable shader found.");
+                Plugin.Log?.LogWarning("Nonsense ESP: no usable shader found.");
                 return;
             }
 
@@ -136,7 +136,7 @@ namespace CascadeMenu.Mods.Visual
                 ?? shader;
             _lineMaterial = CreateOverlayMaterial(shader, Color.white);
             _highlightMaterial = CreateOverlayMaterial(shader, HighlightColors[0]);
-            Plugin.Log?.LogInfo("Cascade ESP ready (" + shader.name + ", chams=" + (_chamShader != null ? _chamShader.name : "none") + "). Enabled=" + config.EspEnabled.Value);
+            Plugin.Log?.LogInfo("Nonsense ESP ready (" + shader.name + ", chams=" + (_chamShader != null ? _chamShader.name : "none") + "). Enabled=" + config.EspEnabled.Value);
         }
 
         private int _fontVersion;
@@ -144,9 +144,9 @@ namespace CascadeMenu.Mods.Visual
         /// <summary>Settings → Fonts changed the ESP font: switch every label and keep it see-through.</summary>
         private void ApplyEspFont()
         {
-            if (_fontVersion == CascadeFonts.Version) return;
-            _fontVersion = CascadeFonts.Version;
-            TMP_FontAsset font = CascadeFonts.Visual;
+            if (_fontVersion == NonsenseFonts.Version) return;
+            _fontVersion = NonsenseFonts.Version;
+            TMP_FontAsset font = NonsenseFonts.Visual;
             if (font == null) return;
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -177,7 +177,7 @@ namespace CascadeMenu.Mods.Visual
             bool drawEspAll = !espLocked && anyEsp;
             // ESP Preview: the real ESP is also drawn on your own rig, on a layer
             // only the preview camera sees (the lobby lock does not apply to you).
-            Camera previewCam = CascadeMenu.Menu.Skins.EspPreview.SelfCamera;
+            Camera previewCam = NonsenseMenu.Menu.Skins.EspPreview.SelfCamera;
             VRRig selfRig = previewCam != null && GorillaTagger.Instance != null ? GorillaTagger.Instance.offlineVRRig : null;
             bool cosmeticTags = _config.EspCosmeticTags.Value;
             bool cosmeticNotify = _config.CosmeticNotifications.Value;
@@ -195,7 +195,7 @@ namespace CascadeMenu.Mods.Visual
                 _highlightMaterial.color = hl;
             }
 
-            Camera viewCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera viewCamera = NonsenseMenuBehaviour.ResolveViewCamera();
             Vector3 viewEye = viewCamera != null ? viewCamera.transform.position : transform.position;
             float range = _config.EspRange.Value;
             bool matchPlayerColor = _config.EspMatchPlayerColor.Value;
@@ -268,7 +268,7 @@ namespace CascadeMenu.Mods.Visual
                 if (drawEsp && !inRange && !(cosmeticTags && meta.Has)) continue;
 
                 bool isInfected = PlayerActions.IsInfected(rig, player) ||
-                                  (self && CascadeMenu.Menu.Skins.EspPreview.PretendInfected);
+                                  (self && NonsenseMenu.Menu.Skins.EspPreview.PretendInfected);
                 int filterMode = _config.EspFilterMode.Value;
                 bool passesFilter = filterMode == 0 ||
                                     (filterMode == 1 && isInfected) ||
@@ -384,7 +384,7 @@ namespace CascadeMenu.Mods.Visual
                     DestroyCosmeticTag(slot);
 
                 // Your own ESP lives on the preview layer, so only the preview camera sees it.
-                SetSlotLayer(slot, self ? CascadeMenu.Menu.Skins.EspPreview.Layer : 0);
+                SetSlotLayer(slot, self ? NonsenseMenu.Menu.Skins.EspPreview.Layer : 0);
             }
 
             if (_announcedCosmetics.Count > 0)
@@ -448,7 +448,7 @@ namespace CascadeMenu.Mods.Visual
             int idx = _config != null ? _config.EspColorIndex.Value : 0;
             if (idx == 4)
             {
-                CascadeTheme theme = CascadeTheme.Active;
+                NonsenseTheme theme = NonsenseTheme.Active;
                 return theme != null ? (Color)theme.Accent : HighlightColors[0];
             }
             if (idx == 5)
@@ -489,7 +489,7 @@ namespace CascadeMenu.Mods.Visual
         private Slot CreateSlot(int index)
         {
             var slot = new Slot();
-            slot.Root = new GameObject("CascadeEsp_" + index);
+            slot.Root = new GameObject("NonsenseEsp_" + index);
             slot.Root.transform.SetParent(transform, false);
 
             return slot;
@@ -711,7 +711,7 @@ namespace CascadeMenu.Mods.Visual
                 var tagObject = new GameObject("CosmeticRoleTag");
                 tagObject.transform.SetParent(slot.Root.transform, false);
                 slot.CosmeticTag = tagObject.AddComponent<TextMeshPro>();
-                if (CascadeFonts.Visual != null) slot.CosmeticTag.font = CascadeFonts.Visual;
+                if (NonsenseFonts.Visual != null) slot.CosmeticTag.font = NonsenseFonts.Visual;
                 slot.CosmeticTag.fontSize = 4.8f;
                 slot.CosmeticTag.alignment = TextAlignmentOptions.Center;
                 slot.CosmeticTag.rectTransform.sizeDelta = new Vector2(8f, 1.1f);
@@ -734,7 +734,7 @@ namespace CascadeMenu.Mods.Visual
             slot.CosmeticTag.transform.position = tagPos;
             slot.CosmeticTag.transform.localScale = Vector3.one * (0.25f * rig.scaleFactor);
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             Quaternion facing = slot.CosmeticTag.transform.rotation;
             if (camera != null)
             {
@@ -923,7 +923,7 @@ namespace CascadeMenu.Mods.Visual
         private Material CreateChamMaterial(Color color)
         {
             // Shader looks (chrome, glass, glow, hologram, wireframe) from the bundle.
-            Material look = CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Create(PlayerChamsEspMod.Look, color, PlayerChamsEspMod.ThroughWalls);
+            Material look = NonsenseMenu.Mods.Visual.Shaders.ChamsLooks.Create(PlayerChamsEspMod.Look, color, PlayerChamsEspMod.ThroughWalls);
             if (look != null) return look;
 
             Shader sh = _chamShader ?? _overlayShader;
@@ -974,9 +974,9 @@ namespace CascadeMenu.Mods.Visual
                 _rigChamMaterials[rig] = chamMat;
                 _ownedChamMaterials.Add(chamMat);
             }
-            else if (CascadeMenu.Mods.Visual.Shaders.ChamsLooks.Owns(chamMat))
+            else if (NonsenseMenu.Mods.Visual.Shaders.ChamsLooks.Owns(chamMat))
             {
-                CascadeMenu.Mods.Visual.Shaders.ChamsLooks.SetColor(chamMat, PlayerChamsEspMod.Look, color);
+                NonsenseMenu.Mods.Visual.Shaders.ChamsLooks.SetColor(chamMat, PlayerChamsEspMod.Look, color);
             }
             else
             {
@@ -1335,7 +1335,7 @@ namespace CascadeMenu.Mods.Visual
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogWarning("Cascade ESP text through-wall setup failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense ESP text through-wall setup failed: " + exception.Message);
             }
         }
 
@@ -1577,7 +1577,7 @@ namespace CascadeMenu.Mods.Visual
                     nameObject.transform.SetParent(slot.Root.transform, false);
 
                     TextMeshPro text = nameObject.AddComponent<TextMeshPro>();
-                    if (CascadeFonts.Visual != null) text.font = CascadeFonts.Visual;
+                    if (NonsenseFonts.Visual != null) text.font = NonsenseFonts.Visual;
                     text.fontSize = 34f;
                     text.alignment = TextAlignmentOptions.Bottom;
                     text.color = nameColor;
@@ -1594,7 +1594,7 @@ namespace CascadeMenu.Mods.Visual
                 }
                 catch (System.Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade ESP name text failed: " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense ESP name text failed: " + exception.Message);
                     return;
                 }
             }

@@ -5,11 +5,11 @@ using BepInEx;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace CascadeMenu.Mods.Fun.Sounds
+namespace NonsenseMenu.Mods.Fun.Sounds
 {
     /// <summary>
     /// Sound files for Custom Menu Sounds and Custom Hand Taps: the folders
-    /// under BepInEx/config/CascadeMenu, the packs (sub-folders) in them, and
+    /// under BepInEx/config/NonsenseMenu, the packs (sub-folders) in them, and
     /// loading .wav / .ogg / .mp3 files in the background (call
     /// <see cref="Poll"/> each frame; <see cref="Get"/> returns null until a
     /// file is ready).
@@ -22,10 +22,10 @@ namespace CascadeMenu.Mods.Fun.Sounds
         private static readonly HashSet<string> Failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<string> Done = new List<string>();
 
-        /// <summary>BepInEx/config/CascadeMenu/&lt;name&gt;, created with a short how-to the first time.</summary>
+        /// <summary>BepInEx/config/NonsenseMenu/&lt;name&gt;, created with a short how-to the first time.</summary>
         internal static string Folder(string name, string howTo)
         {
-            string folder = Path.Combine(Paths.ConfigPath, "CascadeMenu", name);
+            string folder = Path.Combine(Paths.ConfigPath, "NonsenseMenu", name);
             try
             {
                 Directory.CreateDirectory(folder);

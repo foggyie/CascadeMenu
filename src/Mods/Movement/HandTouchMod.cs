@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Hand Touch: VR-style hands on PC.
@@ -144,8 +144,8 @@ namespace CascadeMenu.Mods.Movement
         {
             Keyboard keys = ModKit.Keys;
             Mouse mouse = Mouse.current;
-            bool menu = CascadeMenuBehaviour.IsMenuOpen;
-            Camera display = CascadeMenuBehaviour.ResolveViewCamera();
+            bool menu = NonsenseMenuBehaviour.IsMenuOpen;
+            Camera display = NonsenseMenuBehaviour.ResolveViewCamera();
             GTPlayer player = GTPlayer.Instance;
             if (player == null) return;
             // First person: everything is measured from your own head.
@@ -162,7 +162,7 @@ namespace CascadeMenu.Mods.Movement
 
             // Xbox controller: bumpers hold the hands, aimed at the screen centre.
             Gamepad pad = GamepadInput.Pad;
-            CascadeMenuBehaviour behaviour = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour behaviour = NonsenseMenuBehaviour.Instance;
             bool padFree = pad != null && !menu && (behaviour == null || !behaviour.AnyMenuOpen);
             bool rbHeld = padFree && pad.rightShoulder.isPressed;
             bool lbHeld = padFree && pad.leftShoulder.isPressed;
@@ -364,7 +364,7 @@ namespace CascadeMenu.Mods.Movement
                     hand.SavedOverride = map.overrideTarget;
                     if (hand.Drive == null)
                     {
-                        var go = new GameObject("CascadeHandTouch_" + (hand.Left ? "Left" : "Right"));
+                        var go = new GameObject("NonsenseHandTouch_" + (hand.Left ? "Left" : "Right"));
                         if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                         hand.Drive = go.transform;
                     }
@@ -561,9 +561,9 @@ namespace CascadeMenu.Mods.Movement
     }
 }
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
-    using CascadeMenu.Mods.Movement;
+    using NonsenseMenu.Mods.Movement;
 
     /// <summary>Hand Touch's buttons: written after the game reads the controllers, before it uses them.</summary>
     [HarmonyPatch(typeof(ControllerInputPoller), "_UpdatePressFlags")]

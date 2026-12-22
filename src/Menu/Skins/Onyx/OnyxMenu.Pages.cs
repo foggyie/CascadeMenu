@@ -4,15 +4,15 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using BepInEx.Configuration;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.UI;
 using GorillaNetworking;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     internal sealed partial class OnyxMenu
     {
@@ -172,7 +172,7 @@ namespace CascadeMenu.Menu.Skins
             };
             try
             {
-                CascadePage page = ModRegistry.BuildSettingsPage(_menu, mod);
+                NonsensePage page = ModRegistry.BuildSettingsPage(_menu, mod);
                 if (page != null)
                 {
                     List<PageLine> lines = Lines(page, null);
@@ -367,7 +367,7 @@ namespace CascadeMenu.Menu.Skins
         // Configs
         // -----------------------------------------------------------------
         private string _groupFilter = string.Empty;   // "" = Global (every config)
-        private const string SharePrefix = "CASCADECFG1:";
+        private const string SharePrefix = "NONSENSECFG1:";
 
         private string CurrentConfig { get { return _config != null ? _config.CurrentProfile.Value ?? "" : ""; } }
 
@@ -531,11 +531,13 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 string code = (GUIUtility.systemCopyBuffer ?? "").Trim();
-                if (!code.StartsWith(SharePrefix, StringComparison.Ordinal)) { Toast("Nothing to import", "Copy a Cascade share code first"); return; }
+                if (code.StartsWith(OldNameUpgrade.OldSharePrefix, StringComparison.Ordinal))
+                    code = SharePrefix + code.Substring(OldNameUpgrade.OldSharePrefix.Length);
+                if (!code.StartsWith(SharePrefix, StringComparison.Ordinal)) { Toast("Nothing to import", "Copy a Nonsense share code first"); return; }
                 string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(code.Substring(SharePrefix.Length)));
                 int nl = decoded.IndexOf('\n');
                 if (nl <= 0 || decoded.Length > 2 * 1024 * 1024) { Toast("Not a config", "That share code is broken"); return; }
-                string body = decoded.Substring(nl + 1);
+                string body = OldNameUpgrade.Config(decoded.Substring(nl + 1));
                 if (body.IndexOf('[') < 0 || body.IndexOf('=') < 0) { Toast("Not a config", "That share code is broken"); return; }
                 string name = UniqueName(decoded.Substring(0, nl));
                 Directory.CreateDirectory(ConfigProfiles.Folder);
@@ -668,7 +670,7 @@ namespace CascadeMenu.Menu.Skins
                 string sub = (current ? "<color=#" + AccentHexNow + ">In use</color>" : "") + (current && group.Length > 0 ? "  \u00B7  " : "") + Esc(group);
                 Lbl(_scrollRoot, "CfS" + i, sub.Length > 0 ? sub : "No group", 11f, p.Sub, x, ry + 23f, w - 230f, 16f, TextAlignmentOptions.MidlineLeft);
                 float bx = x + w - 34f;
-                Image dots = CascadeUI.Image(CascadeUI.TopLeft("CfD" + i, _scrollRoot, bx, ry + 7f, 30f, 30f), CascadeSprites.Rounded(8), new Color(0f, 0f, 0f, 0f));
+                Image dots = NonsenseUI.Image(NonsenseUI.TopLeft("CfD" + i, _scrollRoot, bx, ry + 7f, 30f, 30f), NonsenseSprites.Rounded(8), new Color(0f, 0f, 0f, 0f));
                 Icon(_scrollRoot, "CfDI" + i, FlowIcons.Get("dots"), bx + 7f, ry + 14f, 16f, p.Sub);
                 string captured = name;
                 float dy = ry;
@@ -678,11 +680,11 @@ namespace CascadeMenu.Menu.Skins
                 Lbl(_scrollRoot, "CfSvT" + i, "Save", 12f, p.Text, bx, ry + 8f, 70f, 28f, TextAlignmentOptions.Center);
                 AddScrollHit(bx, ry + 8f, 70f, 28f, () => { if (ConfigProfiles.Save(captured, out string err)) Toast("Config saved", captured); else Toast("Could not save", err); _cardCache.Clear(); }, save, p.Field, p.Hover);
                 bx -= 78f;
-                Image load = CascadeUI.Image(CascadeUI.TopLeft("CfL" + i, _scrollRoot, bx, ry + 8f, 70f, 28f), CascadeSprites.Rounded(8), current ? new Color(acc.r, acc.g, acc.b, 0.16f) : acc);
+                Image load = NonsenseUI.Image(NonsenseUI.TopLeft("CfL" + i, _scrollRoot, bx, ry + 8f, 70f, 28f), NonsenseSprites.Rounded(8), current ? new Color(acc.r, acc.g, acc.b, 0.16f) : acc);
                 Lbl(_scrollRoot, "CfLT" + i, current ? "Loaded" : "Load", 12f, current ? acc : Color.white, bx, ry + 8f, 70f, 28f, TextAlignmentOptions.Center, true);
                 AddScrollHit(bx, ry + 8f, 70f, 28f, () => LoadConfig(captured), load, load.color, Color.Lerp(load.color, Color.white, 0.15f));
                 if (i < names.Count - 1)
-                    CascadeUI.Image(CascadeUI.TopLeft("CfLn" + i, _scrollRoot, x, ry + 45f, w, 1f), CascadeSprites.White(), p.Edge, Image.Type.Simple);
+                    NonsenseUI.Image(NonsenseUI.TopLeft("CfLn" + i, _scrollRoot, x, ry + 45f, w, 1f), NonsenseSprites.White(), p.Edge, Image.Type.Simple);
             }
         }
 
@@ -831,8 +833,8 @@ namespace CascadeMenu.Menu.Skins
         {
             Pal p = P;
             float ph = Mathf.Min(w * 0.75f, 300f);
-            CascadeUI.Image(CascadeUI.TopLeft("PvB", _scrollRoot, x, y + 4f, w, ph), CascadeSprites.Rounded(10), p.Field);
-            RectTransform r = CascadeUI.TopLeft("Pv", _scrollRoot, x + 2f, y + 6f, w - 4f, ph - 4f);
+            NonsenseUI.Image(NonsenseUI.TopLeft("PvB", _scrollRoot, x, y + 4f, w, ph), NonsenseSprites.Rounded(10), p.Field);
+            RectTransform r = NonsenseUI.TopLeft("Pv", _scrollRoot, x + 2f, y + 6f, w - 4f, ph - 4f);
             RawImage raw = r.gameObject.AddComponent<RawImage>();
             raw.raycastTarget = false;
             try { raw.texture = EspPreview.Texture; } catch { }
@@ -841,7 +843,7 @@ namespace CascadeMenu.Menu.Skins
             float by = y + ph + 14f, bw = (w - 8f) * 0.5f;
             Color acc = Accent;
             bool spoof = SpoofOn;
-            Image unlock = CascadeUI.Image(CascadeUI.TopLeft("PvU", _scrollRoot, x, by, bw, 32f), CascadeSprites.Rounded(8), spoof ? acc : new Color(acc.r, acc.g, acc.b, 0.16f));
+            Image unlock = NonsenseUI.Image(NonsenseUI.TopLeft("PvU", _scrollRoot, x, by, bw, 32f), NonsenseSprites.Rounded(8), spoof ? acc : new Color(acc.r, acc.g, acc.b, 0.16f));
             Lbl(_scrollRoot, "PvUT", spoof ? "Unlock all: on" : "Unlock all", 12f, spoof ? Color.white : acc, x, by, bw, 32f, TextAlignmentOptions.Center, true);
             AddScrollHit(x, by, bw, 32f, () => { Mod m = SpoofMod; if (m != null) ModRegistry.SetEffect(m, !m.Enabled); _invKey = null; }, unlock, unlock.color, Color.Lerp(unlock.color, Color.white, 0.15f));
             Image off = Field(_scrollRoot, "PvO", x + bw + 8f, by, bw, 32f, p);
@@ -885,7 +887,7 @@ namespace CascadeMenu.Menu.Skins
                 float cw = Measure(word, 12.5f) + 26f;
                 if (cx + cw > w && cx > 0f) { cy += 38f; cx = 0f; }
                 bool sel = (i - 1) == _invCat || (i == 0 && _invCat < 0);
-                Image chip = sel ? CascadeUI.Image(CascadeUI.TopLeft("IcC" + i, _scrollRoot, x + cx, y + cy, cw, 30f), CascadeSprites.Rounded(9), acc)
+                Image chip = sel ? NonsenseUI.Image(NonsenseUI.TopLeft("IcC" + i, _scrollRoot, x + cx, y + cy, cw, 30f), NonsenseSprites.Rounded(9), acc)
                                  : Field(_scrollRoot, "IcC" + i, x + cx, y + cy, cw, 30f, p);
                 Lbl(_scrollRoot, "IcCT" + i, Esc(word), 12.5f, sel ? Color.white : p.Text, x + cx, y + cy, cw, 30f, TextAlignmentOptions.Center, sel);
                 int idx = i - 1;
@@ -901,7 +903,7 @@ namespace CascadeMenu.Menu.Skins
             {
                 float ow = Measure(owned[i], 12f) + 22f;
                 bool sel = CosmeticBrowser.OwnedFilter == i;
-                Image b = CascadeUI.Image(CascadeUI.TopLeft("IcO" + i, _scrollRoot, ox, ry, ow, 28f), CascadeSprites.Rounded(8), sel ? new Color(acc.r, acc.g, acc.b, 0.18f) : new Color(0f, 0f, 0f, 0f));
+                Image b = NonsenseUI.Image(NonsenseUI.TopLeft("IcO" + i, _scrollRoot, ox, ry, ow, 28f), NonsenseSprites.Rounded(8), sel ? new Color(acc.r, acc.g, acc.b, 0.18f) : new Color(0f, 0f, 0f, 0f));
                 Lbl(_scrollRoot, "IcOT" + i, owned[i], 12f, sel ? acc : p.Sub, ox, ry, ow, 28f, TextAlignmentOptions.Center, sel);
                 int f = i;
                 AddScrollHit(ox, ry, ow, 28f, () => { CosmeticBrowser.OwnedFilter = f; _invLimit = 36; }, b, b.color, p.Hover);
@@ -939,14 +941,14 @@ namespace CascadeMenu.Menu.Skins
                 bool worn = IsWorn(c, item);
                 bool ownedItem = false;
                 try { ownedItem = CosmeticBrowser.IsOwned(c, item); } catch { }
-                Image tile = worn ? CascadeUI.Image(CascadeUI.TopLeft("It" + i, _scrollRoot, tx, ty, tw, TileH), CascadeSprites.Rounded(10), new Color(acc.r, acc.g, acc.b, 0.18f))
+                Image tile = worn ? NonsenseUI.Image(NonsenseUI.TopLeft("It" + i, _scrollRoot, tx, ty, tw, TileH), NonsenseSprites.Rounded(10), new Color(acc.r, acc.g, acc.b, 0.18f))
                                   : Field(_scrollRoot, "It" + i, tx, ty, tw, TileH, p);
-                if (worn) CascadeUI.Outline(CascadeUI.TopLeft("ItE" + i, _scrollRoot, tx, ty, tw, TileH), acc, 10, 2);
+                if (worn) NonsenseUI.Outline(NonsenseUI.TopLeft("ItE" + i, _scrollRoot, tx, ty, tw, TileH), acc, 10, 2);
                 Sprite pic = null;
                 try { pic = item.itemPicture; } catch { }
                 if (pic != null)
                 {
-                    Image im = CascadeUI.Image(CascadeUI.TopLeft("ItP" + i, _scrollRoot, tx + (tw - 52f) * 0.5f, ty + 8f, 52f, 52f), pic, Color.white, Image.Type.Simple);
+                    Image im = NonsenseUI.Image(NonsenseUI.TopLeft("ItP" + i, _scrollRoot, tx + (tw - 52f) * 0.5f, ty + 8f, 52f, 52f), pic, Color.white, Image.Type.Simple);
                     im.preserveAspect = true;
                     im.raycastTarget = false;
                 }

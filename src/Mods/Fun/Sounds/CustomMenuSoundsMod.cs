@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.IO;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun.Sounds
+namespace NonsenseMenu.Mods.Fun.Sounds
 {
     /// <summary>
     /// Custom Menu Sounds: sounds for opening and closing the menu, clicks,
@@ -65,7 +65,7 @@ namespace CascadeMenu.Mods.Fun.Sounds
             }
 
             AddSetting(ModSetting.Dropdown("pack", "Sounds",
-                "Built-in blips, one of Gorilla Tag's own sounds, or a folder of your files (BepInEx/config/CascadeMenu/MenuSounds)",
+                "Built-in blips, one of Gorilla Tag's own sounds, or a folder of your files (BepInEx/config/NonsenseMenu/MenuSounds)",
                 _packNames, () => _pack, v => { _pack = Mathf.Clamp(v, 0, _packNames.Length - 1); Preload(); }));
             AddSetting(ModSetting.Info("gameSound", "Gorilla Tag sound", "Used when Sounds is \"Gorilla Tag sound\" (#67 is the game's button click)",
                 () => GameSounds.Describe(_gameSound)));
@@ -88,7 +88,7 @@ namespace CascadeMenu.Mods.Fun.Sounds
             AddSetting(ModSetting.Button("test", "Test", "Play every sound once", "Play", TestAll));
             AddSetting(ModSetting.Button("reload", "Reload files", "Load the sound files again after you change them", "Reload",
                 () => { SoundFiles.Reload(); Preload(); }));
-            AddSetting(ModSetting.Button("openFolder", "Sounds folder", "Open BepInEx/config/CascadeMenu/MenuSounds in File Explorer", "Open",
+            AddSetting(ModSetting.Button("openFolder", "Sounds folder", "Open BepInEx/config/NonsenseMenu/MenuSounds in File Explorer", "Open",
                 () => OpenFolder(_folder)));
             AddSetting(ModSetting.Info("external", "Uses outside program",
                 "Note: only the Open folder button starts a program (File Explorer). The sounds themselves play inside the game",
@@ -183,7 +183,7 @@ namespace CascadeMenu.Mods.Fun.Sounds
         private void EnsureSource()
         {
             if (_source != null) return;
-            _host = new GameObject("CascadeMenuSounds");
+            _host = new GameObject("NonsenseMenuSounds");
             Object.DontDestroyOnLoad(_host);
             _source = _host.AddComponent<AudioSource>();
             _source.playOnAwake = false;
@@ -233,12 +233,12 @@ namespace CascadeMenu.Mods.Fun.Sounds
             {
                 _builtIn = new[]
                 {
-                    SoundFiles.Blip("cascade_open", 520f, 900f, 0.13f, 0.35f),
-                    SoundFiles.Blip("cascade_close", 900f, 460f, 0.13f, 0.35f),
-                    SoundFiles.Blip("cascade_click", 1250f, 1050f, 0.035f, 0.3f),
-                    SoundFiles.Blip("cascade_tab", 720f, 780f, 0.06f, 0.3f),
-                    SoundFiles.Blip("cascade_on", 660f, 1000f, 0.09f, 0.32f),
-                    SoundFiles.Blip("cascade_off", 1000f, 560f, 0.09f, 0.32f),
+                    SoundFiles.Blip("nonsense_open", 520f, 900f, 0.13f, 0.35f),
+                    SoundFiles.Blip("nonsense_close", 900f, 460f, 0.13f, 0.35f),
+                    SoundFiles.Blip("nonsense_click", 1250f, 1050f, 0.035f, 0.3f),
+                    SoundFiles.Blip("nonsense_tab", 720f, 780f, 0.06f, 0.3f),
+                    SoundFiles.Blip("nonsense_on", 660f, 1000f, 0.09f, 0.32f),
+                    SoundFiles.Blip("nonsense_off", 1000f, 560f, 0.09f, 0.32f),
                 };
             }
             return _builtIn[(int)sound];

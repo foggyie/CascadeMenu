@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using BepInEx.Configuration;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Template (menu style 10): the classic hand-held Gorilla Tag menu
@@ -18,7 +18,7 @@ namespace CascadeMenu.Menu.Skins
     /// fill with a gradient when on, and values get - and + pieces.
     ///
     /// Layout and themes inspired by StupidTemplate by ZlothY29IQ (Apache-2.0,
-    /// itself from iiTemplate); drawn here with Cascade's own panel engine.
+    /// itself from iiTemplate); drawn here with Nonsense's own panel engine.
     /// </summary>
     internal sealed class TemplateMenu : PanelSkin
     {
@@ -291,7 +291,7 @@ namespace CascadeMenu.Menu.Skins
             int pages = Mathf.Max(1, (items.Count + Rows - 1) / Rows);
             Page = Mathf.Clamp(Page, 0, pages - 1);
 
-            // Title  "Cascade [1]"  and FPS.
+            // Title  "Nonsense [1]"  and FPS.
             string title = "<i>" + MenuBrand.Name + " <color=#9a9a9a>[</color>" + (Page + 1) + "<color=#9a9a9a>]</color></i>";
             Text(BodyX + 10f, BodyY + 10f, BodyW - 20f, 46f, title, 30f, text, TextAlignmentOptions.Center);
             _fpsText = null;
@@ -424,7 +424,7 @@ namespace CascadeMenu.Menu.Skins
         private void Gear(float x, float y, float w, float h, Mod mod, Color hover)
         {
             ButtonBg(x, y, w, h, false);
-            Image icon = Icon(x + (w - 22f) * 0.5f, y + (h - 22f) * 0.5f, 22f, CascadeIcon.Gear, new Color(1f, 1f, 1f, 0.8f));
+            Image icon = Icon(x + (w - 22f) * 0.5f, y + (h - 22f) * 0.5f, 22f, NonsenseIcon.Gear, new Color(1f, 1f, 1f, 0.8f));
             Hit(x, y, w, h, () => OpenModSettingsHere(mod), icon, Color.white, null, hover);
         }
 

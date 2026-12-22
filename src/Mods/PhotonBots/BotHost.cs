@@ -6,9 +6,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using CascadeMenu.Mods.Util;
+using NonsenseMenu.Mods.Util;
 
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     /// <summary>
     /// PhotonBots: runs the Rust bot engine (photonbots-engine.exe) as a child
@@ -119,7 +119,7 @@ namespace CascadeMenu.Mods.PhotonBots
                 if (!File.Exists(file))
                 {
                     File.WriteAllText(file,
-                        "# PhotonBots accounts (CascadeMenu) - one Steam account per line:\n" +
+                        "# PhotonBots accounts (NonsenseMenu) - one Steam account per line:\n" +
                         "#   username:password\n" +
                         "#   username:password:sharedSecret   (Steam Guard mobile secret, optional)\n" +
                         "# Lines starting with # are ignored.\n");
@@ -617,12 +617,12 @@ namespace CascadeMenu.Mods.PhotonBots
             return null;
         }
 
-        /// <summary>A CascadeMenu toast, if the menu is up.</summary>
+        /// <summary>A NonsenseMenu toast, if the menu is up.</summary>
         internal static void Toast(string title, string message)
         {
             try
             {
-                CascadeMenu.Menu.CascadeMenuBehaviour menu = CascadeMenu.Menu.CascadeMenuBehaviour.Instance;
+                NonsenseMenu.Menu.NonsenseMenuBehaviour menu = NonsenseMenu.Menu.NonsenseMenuBehaviour.Instance;
                 if (menu != null) menu.ShowToast(title, message);
             }
             catch { }

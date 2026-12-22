@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Controller-button binding checker.
@@ -22,7 +22,7 @@ namespace CascadeMenu.Menu
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 return menu != null ? menu.Config : null;
             }
         }
@@ -132,7 +132,7 @@ namespace CascadeMenu.Menu
 
         internal static void Toast(string title, string message)
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null) menu.ShowToast(title, message);
         }
     }
@@ -225,10 +225,10 @@ namespace CascadeMenu.Menu
         internal bool Held()
         {
             if (Button == VrButton.None || VrBinds.OpensMenu(Button)) return false;
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null && (menu.IsTyping || menu.IsRebinding)) return false;
             // The stick scrolls and moves the menu while it is open.
-            if (VrInput.IsStickPush(Button) && CascadeMenuBehaviour.IsMenuOpen) return false;
+            if (VrInput.IsStickPush(Button) && NonsenseMenuBehaviour.IsMenuOpen) return false;
             try
             {
                 return VrInput.Held(Button);

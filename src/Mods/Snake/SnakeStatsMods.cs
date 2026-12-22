@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Snake
+namespace NonsenseMenu.Mods.Snake
 {
     /// <summary>Live Snake state, score, best score and board size.</summary>
     [PluginToggleable]
@@ -76,14 +76,14 @@ namespace CascadeMenu.Mods.Snake
             _pathLine = ModKit.Line("PathLine", _pathRoot.transform, 100, 0.02f, false);
             _pathLine.startColor = new Color(0f, 1f, 0f, 0.6f);
             _pathLine.endColor = new Color(1f, 1f, 0f, 0.6f);
-            Plugin.Log?.LogInfo("Cascade Snake Path Visualizer active.");
+            Plugin.Log?.LogInfo("Nonsense Snake Path Visualizer active.");
         }
 
         public override void OnDisable()
         {
             if (_pathRoot != null) Object.Destroy(_pathRoot);
             _pathLine = null;
-            Plugin.Log?.LogInfo("Cascade Snake Path Visualizer stopped.");
+            Plugin.Log?.LogInfo("Nonsense Snake Path Visualizer stopped.");
         }
 
         public override void Update()

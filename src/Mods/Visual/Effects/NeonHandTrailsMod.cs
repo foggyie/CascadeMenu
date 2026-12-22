@@ -1,9 +1,9 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Smooth glowing neon ribbon trails streaming behind your left and right hands.
@@ -12,7 +12,7 @@ namespace CascadeMenu.Mods.Visual
     [ModCategory("Visual")]
     public sealed class NeonHandTrailsMod : Mod
     {
-        private static readonly string[] ColorModes = { "Rainbow Cycle", "Match Cascade Theme", "Cyber Cyan", "Neon Rose", "Solar Gold" };
+        private static readonly string[] ColorModes = { "Rainbow Cycle", "Match Nonsense Theme", "Cyber Cyan", "Neon Rose", "Solar Gold" };
 
         private int _colorMode = 0;
         private float _trailTime = 0.55f;
@@ -81,12 +81,12 @@ namespace CascadeMenu.Mods.Visual
 
             if (_leftObj == null)
             {
-                _leftObj = new GameObject("CascadeLeftHandTrail");
+                _leftObj = new GameObject("NonsenseLeftHandTrail");
                 _leftTrail = ConfigureTrail(_leftObj);
             }
             if (_rightObj == null)
             {
-                _rightObj = new GameObject("CascadeRightHandTrail");
+                _rightObj = new GameObject("NonsenseRightHandTrail");
                 _rightTrail = ConfigureTrail(_rightObj);
             }
         }
@@ -117,7 +117,7 @@ namespace CascadeMenu.Mods.Visual
         {
             switch (_colorMode)
             {
-                case 1: return CascadeTheme.Active != null ? (Color)CascadeTheme.Active.Accent : new Color(0.28f, 0.66f, 1f);
+                case 1: return NonsenseTheme.Active != null ? (Color)NonsenseTheme.Active.Accent : new Color(0.28f, 0.66f, 1f);
                 case 2: return new Color(0.18f, 0.90f, 1f);
                 case 3: return new Color(1f, 0.28f, 0.68f);
                 case 4: return new Color(1f, 0.80f, 0.22f);

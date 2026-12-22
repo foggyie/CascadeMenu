@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// Gorilla helpers for tag (helper brain only, never "Real fly brain only"):

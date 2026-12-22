@@ -1,22 +1,22 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Dedicated settings pages for each module and individual visual/ESP mod.
@@ -26,7 +26,7 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class ModuleSettings
     {
-        internal const string TagPrefix = "cascade.settings.";
+        internal const string TagPrefix = "nonsense.settings.";
 
         private static readonly string[] EspColorPresetNames =
         {
@@ -44,9 +44,9 @@ namespace CascadeMenu.Menu
             public readonly string Key;
             public readonly string Title;
             public readonly string Description;
-            public readonly CascadeIcon Icon;
+            public readonly NonsenseIcon Icon;
 
-            public Module(string key, string title, string description, CascadeIcon icon)
+            public Module(string key, string title, string description, NonsenseIcon icon)
             {
                 Key = key;
                 Title = title;
@@ -58,18 +58,18 @@ namespace CascadeMenu.Menu
         /// <summary>Order used by the Settings tab listing and gear lookups.</summary>
         internal static readonly Module[] Modules =
         {
-            new Module("fly", "Flight settings", "Speed, direction and stick mapping", CascadeIcon.Sliders),
-            new Module("acrobatics", "Acrobatics settings", "Body rotation, smoothing and its key", CascadeIcon.Recenter),
-            new Module("esp", "ESP master settings", "Global ESP filter, infected rules, colors and range", CascadeIcon.Eye),
-            new Module("esp.box", "Box ESP settings", "3D wireframe, corner brackets, 2D billboard and colors", CascadeIcon.Cube),
-            new Module("esp.skeleton", "Skeleton ESP settings", "Bone chains, finger joints, thickness and infected filter", CascadeIcon.Person),
-            new Module("esp.tracers", "Tracer ESP settings", "Snapline origin, thickness, player color and infected filter", CascadeIcon.Bolt),
-            new Module("esp.chams", "Chams ESP settings", "Through-wall body shader, player color and infected highlight", CascadeIcon.Palette),
-            new Module("esp.names", "Name ESP settings", "Through-wall name tags, distance readout and infected badge", CascadeIcon.Eye),
-            new Module("esp.marker", "Marker ESP settings", "Overhead diamond beacon, thickness and infected filter", CascadeIcon.Sparkle),
-            new Module("hud", "HUD & Overlay settings", "Configure every mod that has an in-world HUD", CascadeIcon.Layers),
-            new Module("gun", "Gun settings", "Target gun behaviour and ring", CascadeIcon.Person),
-            new Module("cosmetics", "Cosmetic settings", "Cosmetic ESP, alerts and shortcuts", CascadeIcon.Sparkle)
+            new Module("fly", "Flight settings", "Speed, direction and stick mapping", NonsenseIcon.Sliders),
+            new Module("acrobatics", "Acrobatics settings", "Body rotation, smoothing and its key", NonsenseIcon.Recenter),
+            new Module("esp", "ESP master settings", "Global ESP filter, infected rules, colors and range", NonsenseIcon.Eye),
+            new Module("esp.box", "Box ESP settings", "3D wireframe, corner brackets, 2D billboard and colors", NonsenseIcon.Cube),
+            new Module("esp.skeleton", "Skeleton ESP settings", "Bone chains, finger joints, thickness and infected filter", NonsenseIcon.Person),
+            new Module("esp.tracers", "Tracer ESP settings", "Snapline origin, thickness, player color and infected filter", NonsenseIcon.Bolt),
+            new Module("esp.chams", "Chams ESP settings", "Through-wall body shader, player color and infected highlight", NonsenseIcon.Palette),
+            new Module("esp.names", "Name ESP settings", "Through-wall name tags, distance readout and infected badge", NonsenseIcon.Eye),
+            new Module("esp.marker", "Marker ESP settings", "Overhead diamond beacon, thickness and infected filter", NonsenseIcon.Sparkle),
+            new Module("hud", "HUD & Overlay settings", "Configure every mod that has an in-world HUD", NonsenseIcon.Layers),
+            new Module("gun", "Gun settings", "Target gun behaviour and ring", NonsenseIcon.Person),
+            new Module("cosmetics", "Cosmetic settings", "Cosmetic ESP, alerts and shortcuts", NonsenseIcon.Sparkle)
         };
 
         internal static string Tag(string key)
@@ -92,11 +92,11 @@ namespace CascadeMenu.Menu
         }
 
         /// <summary>Builds the settings page for one module key.</summary>
-        internal static CascadePage Build(string key, CascadeMenuBehaviour menu, MenuConfig config)
+        internal static NonsensePage Build(string key, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             string moduleKey = key ?? "fly";
             Module module = Find(moduleKey);
-            var page = new CascadePage(module.Title, module.Description, module.Icon);
+            var page = new NonsensePage(module.Title, module.Description, module.Icon);
             page.Tag = Tag(module.Key);
             page.HiddenFromSidebar = true;
 
@@ -146,7 +146,7 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Flight
         // -----------------------------------------------------------------
-        private static void BuildFlight(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildFlight(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Flight", "Applies the next time you fly")
                 .Label("Flying", "Current flight state", JoystickFlyController.IsFlying ? "ON" : "OFF")
@@ -207,7 +207,7 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Acrobatics
         // -----------------------------------------------------------------
-        private static void BuildAcrobatics(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildAcrobatics(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Body rotation", "VR only - the menu stays level while your body rotates")
                 .Toggle("Acrobatics", "Turn body rotation on or off",
@@ -233,7 +233,7 @@ namespace CascadeMenu.Menu
         // Dedicated Per-Visual-Mod Settings Panels
         // -----------------------------------------------------------------
 
-        private static void AppendSharedEspFilterAndColor(CascadePage page, MenuConfig config)
+        private static void AppendSharedEspFilterAndColor(NonsensePage page, MenuConfig config)
         {
             page.Section("Infected & Player Filtering", "Filter or highlight players by infection / tag state")
                 .Dropdown("Player filter", "Show all players, only infected/tagged players, or only survivors",
@@ -257,7 +257,7 @@ namespace CascadeMenu.Menu
                     value => value.ToString("0") + " m");
         }
 
-        private static void BuildEspBox(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspBox(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Box ESP", "Through-wall bounding boxes around remote players")
                 .Hero("Box ESP", "3D wireframe, 3D corner brackets or 2D camera-facing billboard", "VISUAL")
@@ -277,7 +277,7 @@ namespace CascadeMenu.Menu
             AddBack(page, menu, "Visual");
         }
 
-        private static void BuildEspSkeleton(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspSkeleton(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Skeleton ESP", "Full anatomical bone hierarchy + 3-joint finger chains")
                 .Hero("Skeleton ESP", "Live rig bone tracking with thumb, index and middle finger phalanges", "BONES")
@@ -297,7 +297,7 @@ namespace CascadeMenu.Menu
             AddBack(page, menu, "Visual");
         }
 
-        private static void BuildEspTracers(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspTracers(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Tracer ESP", "Direct snaplines connecting you to every tracked player")
                 .Hero("Tracer ESP", "Through-wall target snaplines with customizable anchor origin", "LINES")
@@ -317,7 +317,7 @@ namespace CascadeMenu.Menu
             AddBack(page, menu, "Visual");
         }
 
-        private static void BuildEspChams(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspChams(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Chams ESP", "Depth-independent unlit shader applied to player meshes")
                 .Hero("Chams ESP", "Full-body X-ray highlight visible through walls and terrain", "SHADER")
@@ -329,7 +329,7 @@ namespace CascadeMenu.Menu
             AddBack(page, menu, "Visual");
         }
 
-        private static void BuildEspNames(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspNames(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Name ESP", "Through-wall floating nameplates above players")
                 .Hero("Name ESP", "Crisp outlined player callsigns with live range and infection status", "TAGS")
@@ -347,7 +347,7 @@ namespace CascadeMenu.Menu
             AddBack(page, menu, "Visual");
         }
 
-        private static void BuildEspMarker(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspMarker(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Marker ESP", "3D diamond prism beacon floating above each player's head")
                 .Hero("Marker ESP", "High-visibility geometric diamond crown visible through walls", "BEACON")
@@ -367,7 +367,7 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Master ESP Overview Page
         // -----------------------------------------------------------------
-        private static void BuildEspMaster(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildEspMaster(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Individual Visual Mod Panels", "Open the dedicated UI panel for any ESP visual mod")
                 .Button("Box ESP panel", "3D Box, Corner Box, 2D Billboard & thickness", "Open",
@@ -414,13 +414,13 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // HUD & Overlays Hub
         // -----------------------------------------------------------------
-        private static void BuildHud(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildHud(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("ArrayList & watermark", "Your active mods + the menu watermark, styled like the menu you use (macOS window, Glass Handheld or Dear ImGui)")
                 .Toggle("ArrayList", "List every mod that is on, longest name first",
                     () => config.ArrayListOn.Value,
                     value => config.ArrayListOn.Value = value)
-                .Toggle("Watermark", "Cascade, version, FPS, ping and time in the corner",
+                .Toggle("Watermark", "Nonsense, version, FPS, ping and time in the corner",
                     () => config.WatermarkOn.Value,
                     value => config.WatermarkOn.Value = value)
                 .Dropdown("Side", "Where the list sits (the watermark takes the other corner)",
@@ -438,11 +438,11 @@ namespace CascadeMenu.Menu
                     () => config.ArrayListRainbow.Value,
                     value => config.ArrayListRainbow.Value = value);
 
-            page.Section("Main Cascade HUD", "Old text HUD in the top-left (hidden while the ArrayList is on)")
-                .Toggle("HUD enabled", "Master switch for the main Cascade HUD",
+            page.Section("Main Nonsense HUD", "Old text HUD in the top-left (hidden while the ArrayList is on)")
+                .Toggle("HUD enabled", "Master switch for the main Nonsense HUD",
                     () => config.HudEnabled.Value,
                     value => config.HudEnabled.Value = value)
-                .Toggle("Show mod title", "Display Cascade " + PluginInfo.DisplayVersion + " header",
+                .Toggle("Show mod title", "Display Nonsense " + PluginInfo.DisplayVersion + " header",
                     () => config.HudModName.Value,
                     value => config.HudModName.Value = value)
                 .Toggle("Show player name", "Display your local player nickname",
@@ -455,12 +455,12 @@ namespace CascadeMenu.Menu
                     () => config.HudArrayList.Value,
                     value => config.HudArrayList.Value = value);
 
-            CascadeSection rigHuds = page.Section("Player & Voice HUDs", "World-space cards and voice activity monitors");
+            NonsenseSection rigHuds = page.Section("Player & Voice HUDs", "World-space cards and voice activity monitors");
             AddHudModRow(rigHuds, menu, "Player HUD", "Detailed 3D telemetry card floating above each player");
             AddHudModRow(rigHuds, menu, "Name Tags", "Clean overhead nameplate with platform subtitle");
             AddHudModRow(rigHuds, menu, "Talking Players", "Live speaker list tinted with each speaker's gorilla color");
 
-            CascadeSection customHuds = page.Section("Interactive & Graphical HUDs", "Custom instruments, gauges, radar and graphs");
+            NonsenseSection customHuds = page.Section("Interactive & Graphical HUDs", "Custom instruments, gauges, radar and graphs");
             AddHudModRow(customHuds, menu, "Frosted Glass HUD", "Head or wrist frosted glass HUD with hand-to-target tracer beam");
             AddHudModRow(customHuds, menu, "Proximity Radar", "360° circular radar scanner with rotating sweep & player blips");
             AddHudModRow(customHuds, menu, "Input Visualizer", "Live controller thumbstick pads, trigger bars & button lights");
@@ -471,7 +471,7 @@ namespace CascadeMenu.Menu
             AddHudModRow(customHuds, menu, "Crosshair", "Center-of-view dot, cross or ring reticle");
             AddHudModRow(customHuds, menu, "Session Stats", "Room population, region, FPS and session uptime badge");
 
-            CascadeSection infoHuds = page.Section("Telemetry Readout HUDs", "Distinct themed telemetry badges");
+            NonsenseSection infoHuds = page.Section("Telemetry Readout HUDs", "Distinct themed telemetry badges");
             string[] readouts =
             {
                 "Coordinates", "Altitude", "Attitude", "Velocity", "Hand Speed",
@@ -488,7 +488,7 @@ namespace CascadeMenu.Menu
             AddBack(page, menu, "Settings");
         }
 
-        internal static void AddHudModRow(CascadeSection section, CascadeMenuBehaviour menu, string modName, string subtitle)
+        internal static void AddHudModRow(NonsenseSection section, NonsenseMenuBehaviour menu, string modName, string subtitle)
         {
             if (section == null) return;
             Mod mod = ModRegistry.Find(modName);
@@ -511,7 +511,7 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Gun
         // -----------------------------------------------------------------
-        private static void BuildGun(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildGun(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Target gun", "Thin client-side player gun")
                 .Toggle("Target gun", "Enable the gun on your right hand",
@@ -549,7 +549,7 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Cosmetics
         // -----------------------------------------------------------------
-        private static void BuildCosmetics(CascadePage page, CascadeMenuBehaviour menu, MenuConfig config)
+        private static void BuildCosmetics(NonsensePage page, NonsenseMenuBehaviour menu, MenuConfig config)
         {
             page.Section("Recognition", "Cosmetic roles and spoof detection")
                 .Toggle("Cosmetic ESP", "Show recognized special cosmetic roles above players",
@@ -574,7 +574,7 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Shared
         // -----------------------------------------------------------------
-        private static void AddBack(CascadePage page, CascadeMenuBehaviour menu, string moduleTitle)
+        private static void AddBack(NonsensePage page, NonsenseMenuBehaviour menu, string moduleTitle)
         {
             page.Section("Navigation", "Return to the previous tab")
                 .Button("Back to " + moduleTitle, "Return to the " + moduleTitle + " tab", "Back",

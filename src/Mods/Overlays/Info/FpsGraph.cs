@@ -1,17 +1,17 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Camera-parented frame-rate graph. Sixty thin bars scroll right-to-left so
@@ -96,7 +96,7 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             _fpsAccum = 0f;
             _fpsFrames = 0;
             _fps = 0f;
@@ -105,13 +105,13 @@ namespace CascadeMenu.Mods.Overlays
             for (int i = 0; i < _samples.Length; i++) _samples[i] = 0f;
             CreateHud();
             ProfilerStats.Register("fpsgraph", "FPS Graph", "Scrolling frame-rate bars");
-            Plugin.Log?.LogInfo("Cascade FPS Graph active.");
+            Plugin.Log?.LogInfo("Nonsense FPS Graph active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade FPS Graph stopped.");
+            Plugin.Log?.LogInfo("Nonsense FPS Graph stopped.");
         }
 
         public override void LateUpdate()
@@ -122,7 +122,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -157,47 +157,47 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             Transform fallback = Plugin.Root != null ? Plugin.Root.transform : null;
-            _canvas = OverlayCanvas.Create("CascadeFpsGraph", _camera, fallback, 221,
+            _canvas = OverlayCanvas.Create("NonsenseFpsGraph", _camera, fallback, 221,
                 new Vector2(CanvasWidth, CanvasHeight),
                 CanvasScale * Mathf.Max(0.1f, _size),
                 Vector3.zero, out _canvasRect, out _);
 
-            RectTransform background = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(background);
-            _panel = CascadeUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
+            RectTransform background = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(background);
+            _panel = NonsenseUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
 
-            RectTransform captionRect = CascadeUI.TopLeft("Caption", _canvasRect, 14f, 8f, 90f, 18f);
-            CascadeUI.Text(captionRect, "FPS", 13f,
+            RectTransform captionRect = NonsenseUI.TopLeft("Caption", _canvasRect, 14f, 8f, 90f, 18f);
+            NonsenseUI.Text(captionRect, "FPS", 13f,
                 new Color(0.72f, 0.78f, 0.86f, 1f), TextAlignmentOptions.Left, true, false);
 
-            RectTransform valueRect = CascadeUI.Rect("Value", _canvasRect);
+            RectTransform valueRect = NonsenseUI.Rect("Value", _canvasRect);
             valueRect.anchorMin = valueRect.anchorMax = new Vector2(1f, 1f);
             valueRect.pivot = new Vector2(1f, 1f);
             valueRect.anchoredPosition = new Vector2(-14f, -4f);
             valueRect.sizeDelta = new Vector2(80f, 26f);
-            _valueLabel = CascadeUI.Text(valueRect, "-", 20f, Color.white,
+            _valueLabel = NonsenseUI.Text(valueRect, "-", 20f, Color.white,
                 TextAlignmentOptions.Right, true, false);
 
-            _chartRect = CascadeUI.TopLeft("Chart", _canvasRect, 14f, 36f, GraphWidth, GraphHeight);
+            _chartRect = NonsenseUI.TopLeft("Chart", _canvasRect, 14f, 36f, GraphWidth, GraphHeight);
 
-            RectTransform chartBackground = CascadeUI.Rect("ChartBackground", _chartRect);
-            CascadeUI.Stretch(chartBackground);
-            CascadeUI.Panel(chartBackground, new Color(1f, 1f, 1f, 0.06f), 6);
+            RectTransform chartBackground = NonsenseUI.Rect("ChartBackground", _chartRect);
+            NonsenseUI.Stretch(chartBackground);
+            NonsenseUI.Panel(chartBackground, new Color(1f, 1f, 1f, 0.06f), 6);
 
             float barWidth = (GraphWidth - (SampleCount - 1) * BarGap) / SampleCount;
             for (int i = 0; i < SampleCount; i++)
             {
-                RectTransform bar = CascadeUI.Rect("Bar" + i, _chartRect);
+                RectTransform bar = NonsenseUI.Rect("Bar" + i, _chartRect);
                 bar.anchorMin = new Vector2(0f, 0f);
                 bar.anchorMax = new Vector2(0f, 0f);
                 bar.pivot = new Vector2(0f, 0f);
                 bar.anchoredPosition = new Vector2(2f + i * (barWidth + BarGap), 2f);
                 bar.sizeDelta = new Vector2(barWidth, 0f);
                 _bars[i] = bar;
-                _barImages[i] = CascadeUI.Solid(bar, BarHigh);
+                _barImages[i] = NonsenseUI.Solid(bar, BarHigh);
             }
 
             ApplyPlacement();

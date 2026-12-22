@@ -1,12 +1,12 @@
 using System;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
-    /// Quest &amp; Server Pop-ups: a Cascade notification when you finish a
+    /// Quest &amp; Server Pop-ups: a Nonsense notification when you finish a
     /// quest, and when the game shows a server announcement. Idea from
     /// SpUtilities by Spanky (MIT).
     /// </summary>
@@ -42,7 +42,7 @@ namespace CascadeMenu.Mods.Overlays
             if (_harmony != null) return;
             try
             {
-                _harmony = new Harmony("cascade.game.alerts");
+                _harmony = new Harmony("nonsense.game.alerts");
                 var target = AccessTools.Method(typeof(ProgressionController), "ReportQuestComplete");
                 if (target != null)
                     _harmony.Patch(target, postfix: new HarmonyMethod(typeof(GameAlertsMod), nameof(QuestPostfix)));

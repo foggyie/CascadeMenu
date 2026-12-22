@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     internal sealed partial class OnyxMenu
     {
@@ -91,7 +91,7 @@ namespace CascadeMenu.Menu.Skins
         private string _signature;
         private float _nextCheck, _lastBuild = -100f;
 
-        private List<CascadePage> _pages;
+        private List<NonsensePage> _pages;
         private float _pagesAt = -100f;
         private readonly Dictionary<string, List<Card>> _cardCache = new Dictionary<string, List<Card>>();
 
@@ -135,7 +135,7 @@ namespace CascadeMenu.Menu.Skins
             if (_screen) SetOpen(false);
         }
 
-        private List<CascadePage> Pages()
+        private List<NonsensePage> Pages()
         {
             if (_pages == null || Time.unscaledTime - _pagesAt > 5f)
             {
@@ -207,8 +207,8 @@ namespace CascadeMenu.Menu.Skins
 
         private List<Card> TabCards(int tab)
         {
-            List<CascadePage> pages = Pages();
-            CascadePage page = PageLines.TabPage(pages, tab);
+            List<NonsensePage> pages = Pages();
+            NonsensePage page = PageLines.TabPage(pages, tab);
             string key = "tab" + tab + "|" + (page != null ? page.GetHashCode() : 0);
             if (_cardCache.TryGetValue(key, out List<Card> cached)) return cached;
             var cards = new List<Card>();
@@ -238,7 +238,7 @@ namespace CascadeMenu.Menu.Skins
             return n;
         }
 
-        private List<PageLine> Lines(CascadePage page, string group)
+        private List<PageLine> Lines(NonsensePage page, string group)
         {
             var lines = new List<PageLine>();
             try { PageLines.BuildEditable(page, group, lines); }
@@ -284,12 +284,12 @@ namespace CascadeMenu.Menu.Skins
             Pal p = P;
 
             // Window, sidebar and top bar.
-            CascadeUI.Image(CascadeUI.TopLeft("Edge", _root, -1f, -1f, W + 2f, H + 2f), CascadeSprites.Rounded(19), p.Edge);
-            CascadeUI.Image(CascadeUI.TopLeft("Bg", _root, 0f, 0f, W, H), CascadeSprites.Rounded(18), p.Bg);
-            CascadeUI.Image(CascadeUI.TopLeft("Side", _root, 0f, 0f, SideW, H), CascadeSprites.Rounded(18), p.Side);
-            CascadeUI.Image(CascadeUI.TopLeft("SideFix", _root, SideW - 20f, 0f, 20f, H), CascadeSprites.White(), p.Side, Image.Type.Simple);
-            CascadeUI.Image(CascadeUI.TopLeft("SideLine", _root, SideW, 0f, 1f, H), CascadeSprites.White(), p.Edge, Image.Type.Simple);
-            CascadeUI.Image(CascadeUI.TopLeft("TopLine", _root, SideW, TopH, W - SideW, 1f), CascadeSprites.White(), p.Edge, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("Edge", _root, -1f, -1f, W + 2f, H + 2f), NonsenseSprites.Rounded(19), p.Edge);
+            NonsenseUI.Image(NonsenseUI.TopLeft("Bg", _root, 0f, 0f, W, H), NonsenseSprites.Rounded(18), p.Bg);
+            NonsenseUI.Image(NonsenseUI.TopLeft("Side", _root, 0f, 0f, SideW, H), NonsenseSprites.Rounded(18), p.Side);
+            NonsenseUI.Image(NonsenseUI.TopLeft("SideFix", _root, SideW - 20f, 0f, 20f, H), NonsenseSprites.White(), p.Side, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("SideLine", _root, SideW, 0f, 1f, H), NonsenseSprites.White(), p.Edge, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("TopLine", _root, SideW, TopH, W - SideW, 1f), NonsenseSprites.White(), p.Edge, Image.Type.Simple);
 
             BuildSidebar(p);
             BuildTopBar(p);
@@ -316,8 +316,8 @@ namespace CascadeMenu.Menu.Skins
         {
             // Logo and name.
             Color acc = Accent;
-            CascadeUI.Image(CascadeUI.TopLeft("Logo", _root, 18f, 18f, 34f, 34f), CascadeSprites.Rounded(10), acc);
-            string brand = string.IsNullOrEmpty(MenuBrand.Name) ? "Cascade" : MenuBrand.Name;
+            NonsenseUI.Image(NonsenseUI.TopLeft("Logo", _root, 18f, 18f, 34f, 34f), NonsenseSprites.Rounded(10), acc);
+            string brand = string.IsNullOrEmpty(MenuBrand.Name) ? "Nonsense" : MenuBrand.Name;
             Lbl(_root, "LogoL", brand.Substring(0, 1).ToUpperInvariant(), 20f, Color.white, 18f, 18f, 34f, 34f, TextAlignmentOptions.Center, true);
             Lbl(_root, "Brand", brand, 17f, p.Text, 62f, 16f, SideW - 70f, 22f, TextAlignmentOptions.MidlineLeft, true);
             Lbl(_root, "BrandSub", "Gorilla Tag", 12f, p.Sub, 62f, 37f, SideW - 70f, 16f, TextAlignmentOptions.MidlineLeft);
@@ -356,7 +356,7 @@ namespace CascadeMenu.Menu.Skins
                 {
                     float x = 10f, w = SideW - 20f;
                     Color bg = item.Selected ? p.Hover : new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f);
-                    Image img = CascadeUI.Image(CascadeUI.TopLeft("SI" + item.Label, _root, x, y, w, rowH - 3f), CascadeSprites.Rounded(8), bg);
+                    Image img = NonsenseUI.Image(NonsenseUI.TopLeft("SI" + item.Label, _root, x, y, w, rowH - 3f), NonsenseSprites.Rounded(8), bg);
                     Color ic = item.Selected ? acc : p.Sub;
                     Icon(_root, "SII" + item.Label, FlowIcons.Get(item.Icon), x + 10f, y + 6f, 16f, ic);
                     Lbl(_root, "SIL" + item.Label, item.Label, 14f, item.Selected ? p.Text : p.Sub, x + 34f, y, w - 70f, rowH - 3f, TextAlignmentOptions.MidlineLeft);
@@ -371,11 +371,11 @@ namespace CascadeMenu.Menu.Skins
 
             // Profile card at the bottom: you, and the way into the menu's own settings.
             float py = H - 62f;
-            CascadeUI.Image(CascadeUI.TopLeft("ProfLine", _root, 0f, py - 8f, SideW, 1f), CascadeSprites.White(), p.Edge, Image.Type.Simple);
-            Image pimg = CascadeUI.Image(CascadeUI.TopLeft("Prof", _root, 10f, py, SideW - 20f, 50f), CascadeSprites.Rounded(10),
+            NonsenseUI.Image(NonsenseUI.TopLeft("ProfLine", _root, 0f, py - 8f, SideW, 1f), NonsenseSprites.White(), p.Edge, Image.Type.Simple);
+            Image pimg = NonsenseUI.Image(NonsenseUI.TopLeft("Prof", _root, 10f, py, SideW - 20f, 50f), NonsenseSprites.Rounded(10),
                 _view == View.Menu ? p.Hover : new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f));
             Color me = MyColor();
-            CascadeUI.Image(CascadeUI.TopLeft("Ava", _root, 18f, py + 7f, 36f, 36f), CascadeSprites.Circle(), new Color(me.r, me.g, me.b, 0.22f), Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("Ava", _root, 18f, py + 7f, 36f, 36f), NonsenseSprites.Circle(), new Color(me.r, me.g, me.b, 0.22f), Image.Type.Simple);
             Icon(_root, "AvaI", OnyxArt.Avatar(), 18f, py + 7f, 36f, me);
             Lbl(_root, "Name", MyName(), 14f, p.Text, 62f, py + 6f, SideW - 100f, 20f, TextAlignmentOptions.MidlineLeft, true);
             Lbl(_root, "Ver", "v" + PluginInfo.VERSION + "  \u00B7  Menu settings", 11f, p.Sub, 62f, py + 25f, SideW - 100f, 18f, TextAlignmentOptions.MidlineLeft);
@@ -417,14 +417,14 @@ namespace CascadeMenu.Menu.Skins
                 string q = string.IsNullOrEmpty(_query) ? "<color=#" + ColorUtility.ToHtmlStringRGB(p.Faint) + ">Search mods and settings</color>" : Esc(_query);
                 Lbl(_root, "SearchT", q, 13f, p.Text, sx + 34f, y, sw - 70f, h, TextAlignmentOptions.MidlineLeft);
                 AddHit(sx, y, sw - 36f, h, OpenSearchKeys, f, p.Field, p.Hover);
-                Image close = CascadeUI.Image(CascadeUI.TopLeft("SearchX", _root, sx + sw - 34f, y + 4f, 28f, 28f), CascadeSprites.Rounded(8), new Color(0f, 0f, 0f, 0f));
+                Image close = NonsenseUI.Image(NonsenseUI.TopLeft("SearchX", _root, sx + sw - 34f, y + 4f, 28f, 28f), NonsenseSprites.Rounded(8), new Color(0f, 0f, 0f, 0f));
                 Icon(_root, "SearchXI", FlowIcons.Get("close"), sx + sw - 28f, y + 10f, 16f, p.Sub);
                 AddHit(sx + sw - 34f, y + 4f, 28f, 28f, () => { _query = string.Empty; Go(View.Tab); }, close, new Color(0f, 0f, 0f, 0f), p.Hover);
             }
             else
             {
                 float sx = W - 14f - h;
-                Image b = CascadeUI.Image(CascadeUI.TopLeft("Search", _root, sx, y, h, h), CascadeSprites.Rounded(9), new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f));
+                Image b = NonsenseUI.Image(NonsenseUI.TopLeft("Search", _root, sx, y, h, h), NonsenseSprites.Rounded(9), new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f));
                 Icon(_root, "SearchI", FlowIcons.Get("search"), sx + 9f, y + 9f, 18f, p.Sub);
                 AddHit(sx, y, h, h, StartSearch, b, b.color, p.Hover);
             }
@@ -448,7 +448,7 @@ namespace CascadeMenu.Menu.Skins
             float x = VX + 2f;
             if (_view == View.Mod)
             {
-                Image b = CascadeUI.Image(CascadeUI.TopLeft("Back", _root, x - 4f, y - 2f, 70f, 24f), CascadeSprites.Rounded(7), new Color(0f, 0f, 0f, 0f));
+                Image b = NonsenseUI.Image(NonsenseUI.TopLeft("Back", _root, x - 4f, y - 2f, 70f, 24f), NonsenseSprites.Rounded(7), new Color(0f, 0f, 0f, 0f));
                 Icon(_root, "BackI", OnyxArt.ChevronLeft(), x, y + 3f, 14f, Accent);
                 Lbl(_root, "BackT", "Back", 12f, Accent, x + 16f, y - 2f, 50f, 24f, TextAlignmentOptions.MidlineLeft, true);
                 AddHit(x - 4f, y - 2f, 70f, 24f, () => Go(_modBack), b, b.color, p.Hover);
@@ -488,14 +488,14 @@ namespace CascadeMenu.Menu.Skins
         {
             string n = "C" + i;
             if (Quality <= 1)
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Sh", _scrollRoot, x + 1f, y + 3f, w, h), CascadeSprites.Rounded(14),
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Sh", _scrollRoot, x + 1f, y + 3f, w, h), NonsenseSprites.Rounded(14),
                     new Color(0f, 0f, 0f, _theme != null && _theme.Value == 1 ? 0.05f : 0.25f));
-            CascadeUI.Image(CascadeUI.TopLeft(n + "E", _scrollRoot, x, y, w, h), CascadeSprites.Rounded(14), p.Edge);
-            CascadeUI.Image(CascadeUI.TopLeft(n + "F", _scrollRoot, x + 1f, y + 1f, w - 2f, h - 2f), CascadeSprites.Rounded(13), p.Card);
+            NonsenseUI.Image(NonsenseUI.TopLeft(n + "E", _scrollRoot, x, y, w, h), NonsenseSprites.Rounded(14), p.Edge);
+            NonsenseUI.Image(NonsenseUI.TopLeft(n + "F", _scrollRoot, x + 1f, y + 1f, w - 2f, h - 2f), NonsenseSprites.Rounded(13), p.Card);
             Lbl(_scrollRoot, n + "T", card.Title ?? string.Empty, 14f, p.Text, x + CardPad + 2f, y + 10f, w - 2f * CardPad - 100f, 22f, TextAlignmentOptions.MidlineLeft, true);
             if (!string.IsNullOrEmpty(card.Note))
                 Lbl(_scrollRoot, n + "N", card.Note, 11f, p.Sub, x + w - CardPad - 160f, y + 10f, 158f, 22f, TextAlignmentOptions.MidlineRight);
-            CascadeUI.Image(CascadeUI.TopLeft(n + "L", _scrollRoot, x + CardPad, y + CardHead - 4f, w - 2f * CardPad, 1f), CascadeSprites.White(), p.Edge, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft(n + "L", _scrollRoot, x + CardPad, y + CardHead - 4f, w - 2f * CardPad, 1f), NonsenseSprites.White(), p.Edge, Image.Type.Simple);
             float bx = x + CardPad, by = y + CardHead, bw = w - 2f * CardPad;
             if (card.Draw != null) { card.Draw(bx, by, bw); return; }
             float ly = by;
@@ -543,8 +543,8 @@ namespace CascadeMenu.Menu.Skins
             {
                 float ih = h - 8f, iw = Mathf.Min(w, ih / 0.66f);
                 float ix = x + (w - iw) * 0.5f;
-                CascadeUI.Image(CascadeUI.TopLeft(n + "IB", t, ix, y + 2f, iw, ih), CascadeSprites.Rounded(10), p.Field);
-                RectTransform r = CascadeUI.TopLeft(n + "I", t, ix + 2f, y + 4f, iw - 4f, ih - 4f);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "IB", t, ix, y + 2f, iw, ih), NonsenseSprites.Rounded(10), p.Field);
+                RectTransform r = NonsenseUI.TopLeft(n + "I", t, ix + 2f, y + 4f, iw - 4f, ih - 4f);
                 RawImage raw = r.gameObject.AddComponent<RawImage>();
                 raw.raycastTarget = false;
                 try { raw.texture = l.Image != null ? l.Image() : null; } catch { }
@@ -555,7 +555,7 @@ namespace CascadeMenu.Menu.Skins
 
             // Row hover background (the whole row is the button for switches).
             bool rowClick = IsSwitch(l) || (l.Kind == LineKind.Action && l.Click != null && l.Options == null);
-            Image rowImg = CascadeUI.Image(CascadeUI.TopLeft(n + "B", t, x - 6f, y + 2f, w + 12f, h - 4f), CascadeSprites.Rounded(8), new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f));
+            Image rowImg = NonsenseUI.Image(NonsenseUI.TopLeft(n + "B", t, x - 6f, y + 2f, w + 12f, h - 4f), NonsenseSprites.Rounded(8), new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f));
 
             bool slider = l.SliderSet != null && l.Options == null;
             float labelW = slider ? w * 0.65f : w * 0.55f;
@@ -569,8 +569,8 @@ namespace CascadeMenu.Menu.Skins
                 bool on = l.On;
                 Mod mod = ModRegistry.Find(label);
                 float sx = x + w - 40f, sy = y + (h - 22f) * 0.5f;
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Sw", t, sx, sy, 40f, 22f), CascadeSprites.Rounded(11), on ? acc : p.Off);
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Kn", t, on ? sx + 20f : sx + 2f, sy + 2f, 18f, 18f), CascadeSprites.Circle(), p.Knob, Image.Type.Simple);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Sw", t, sx, sy, 40f, 22f), NonsenseSprites.Rounded(11), on ? acc : p.Off);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Kn", t, on ? sx + 20f : sx + 2f, sy + 2f, 18f, 18f), NonsenseSprites.Circle(), p.Knob, Image.Type.Simple);
                 Action click = l.Click;
                 string usage = mod != null ? mod.Name : null;
                 AddScrollHit(x - 6f, y + 2f, w + 12f, h - 4f, () => { click?.Invoke(); if (usage != null) CountUse(usage); }, rowImg, rowImg.color, p.Hover);
@@ -578,7 +578,7 @@ namespace CascadeMenu.Menu.Skins
                 if (mod != null && mod.HasSettings)
                 {
                     float dx = sx - 36f;
-                    Image dots = CascadeUI.Image(CascadeUI.TopLeft(n + "Dt", t, dx, y + (h - 28f) * 0.5f, 28f, 28f), CascadeSprites.Rounded(8), new Color(0f, 0f, 0f, 0f));
+                    Image dots = NonsenseUI.Image(NonsenseUI.TopLeft(n + "Dt", t, dx, y + (h - 28f) * 0.5f, 28f, 28f), NonsenseSprites.Rounded(8), new Color(0f, 0f, 0f, 0f));
                     Icon(t, n + "DtI", FlowIcons.Get("dots"), dx + 6f, y + (h - 16f) * 0.5f, 16f, p.Sub);
                     Mod m = mod;
                     AddScrollHit(dx, y + (h - 28f) * 0.5f, 28f, 28f, () => OpenMod(m), dots, dots.color, p.Hover);
@@ -599,10 +599,10 @@ namespace CascadeMenu.Menu.Skins
                 float frac = l.Max > l.Min ? Mathf.Clamp01((v - l.Min) / (l.Max - l.Min)) : 0f;
                 Lbl(t, n + "V", Esc(l.ValueText), 12.5f, p.Sub, x + w * 0.6f, ly, w * 0.4f, lh, TextAlignmentOptions.MidlineRight);
                 float ty = y + 36f;
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Tk", t, x, ty, w, 5f), CascadeSprites.Rounded(3), p.Off);
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Fl", t, x, ty, Mathf.Max(5f, w * frac), 5f), CascadeSprites.Rounded(3), acc);
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Kn", t, x + w * frac - 8f, ty - 6f, 16f, 16f), CascadeSprites.Circle(), p.Knob, Image.Type.Simple);
-                CascadeUI.Image(CascadeUI.TopLeft(n + "KnR", t, x + w * frac - 8f, ty - 6f, 16f, 16f), CascadeSprites.CircleRing(2f), acc, Image.Type.Simple);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Tk", t, x, ty, w, 5f), NonsenseSprites.Rounded(3), p.Off);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Fl", t, x, ty, Mathf.Max(5f, w * frac), 5f), NonsenseSprites.Rounded(3), acc);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Kn", t, x + w * frac - 8f, ty - 6f, 16f, 16f), NonsenseSprites.Circle(), p.Knob, Image.Type.Simple);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "KnR", t, x + w * frac - 8f, ty - 6f, 16f, 16f), NonsenseSprites.CircleRing(2f), acc, Image.Type.Simple);
                 PageLine line = l;
                 float min = l.Min, max = l.Max;
                 bool whole = l.Whole;
@@ -637,7 +637,7 @@ namespace CascadeMenu.Menu.Skins
                 try { c = l.ColorGet(); } catch { }
                 float sw = 46f;
                 Image sw0 = Field(t, n + "CoB", x + w - sw, cy, sw, 28f, p);
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Co", t, x + w - sw + 4f, cy + 4f, sw - 8f, 20f), CascadeSprites.Rounded(5), c);
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Co", t, x + w - sw + 4f, cy + 4f, sw - 8f, 20f), NonsenseSprites.Rounded(5), c);
                 Lbl(t, n + "CoH", "#" + ColorUtility.ToHtmlStringRGB(c), 11.5f, p.Sub, x + w - sw - 90f, cy, 84f, 28f, TextAlignmentOptions.MidlineRight);
                 PageLine line = l;
                 AddScrollHit(x + w - sw - 90f, cy, sw + 90f, 28f, () => OpenColor(line.Label, line.ColorGet, line.ColorSet), sw0, p.Field, p.Hover);
@@ -669,7 +669,7 @@ namespace CascadeMenu.Menu.Skins
                 string val = l.ValueText;
                 if (string.IsNullOrEmpty(val)) val = "Run";
                 float bw = Mathf.Clamp(Measure(val, 12f) + 26f, 60f, ctrlW);
-                CascadeUI.Image(CascadeUI.TopLeft(n + "Ab", t, x + w - bw, cy, bw, 28f), CascadeSprites.Rounded(8), new Color(acc.r, acc.g, acc.b, 0.16f));
+                NonsenseUI.Image(NonsenseUI.TopLeft(n + "Ab", t, x + w - bw, cy, bw, 28f), NonsenseSprites.Rounded(8), new Color(acc.r, acc.g, acc.b, 0.16f));
                 Lbl(t, n + "AbT", Esc(Cap(val)), 12f, acc, x + w - bw, cy, bw, 28f, TextAlignmentOptions.Center, true);
                 AddScrollHit(x - 6f, y + 2f, w + 12f, h - 4f, l.Click, rowImg, rowImg.color, p.Hover);
                 return;
@@ -690,8 +690,8 @@ namespace CascadeMenu.Menu.Skins
         // ---- small helpers -----------------------------------------------------
         private Image Field(Transform parent, string name, float x, float y, float w, float h, Pal p)
         {
-            CascadeUI.Image(CascadeUI.TopLeft(name + "E", parent, x, y, w, h), CascadeSprites.Rounded(9), p.FieldEdge);
-            return CascadeUI.Image(CascadeUI.TopLeft(name, parent, x + 1f, y + 1f, w - 2f, h - 2f), CascadeSprites.Rounded(8), p.Field);
+            NonsenseUI.Image(NonsenseUI.TopLeft(name + "E", parent, x, y, w, h), NonsenseSprites.Rounded(9), p.FieldEdge);
+            return NonsenseUI.Image(NonsenseUI.TopLeft(name, parent, x + 1f, y + 1f, w - 2f, h - 2f), NonsenseSprites.Rounded(8), p.Field);
         }
 
         private void AddHit(float x, float y, float w, float h, Action click, Image img, Color baseCol, Color over)
@@ -707,14 +707,14 @@ namespace CascadeMenu.Menu.Skins
         private static void Icon(Transform parent, string name, Sprite sprite, float x, float y, float size, Color color)
         {
             if (sprite == null) return;
-            Image img = CascadeUI.Image(CascadeUI.TopLeft(name, parent, x, y, size, size), sprite, color, Image.Type.Simple);
+            Image img = NonsenseUI.Image(NonsenseUI.TopLeft(name, parent, x, y, size, size), sprite, color, Image.Type.Simple);
             img.raycastTarget = false;
         }
 
         private static TextMeshProUGUI Lbl(Transform parent, string name, string text, float size, Color color, float x, float y, float w, float h,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool bold = false)
         {
-            TextMeshProUGUI label = CascadeUI.Label(parent, name, text, size, color, x, y, w, h, align, bold);
+            TextMeshProUGUI label = NonsenseUI.Label(parent, name, text, size, color, x, y, w, h, align, bold);
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.richText = true;

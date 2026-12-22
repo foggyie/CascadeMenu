@@ -1,7 +1,7 @@
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Performance
+namespace NonsenseMenu.Mods.Performance
 {
     /// <summary>
     /// Performance Preset: one switch for three levels of FPS boost.

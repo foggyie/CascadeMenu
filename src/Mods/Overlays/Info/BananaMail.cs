@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Banana Mail HUD: the update added in-game mail on the computer. This
@@ -29,7 +29,7 @@ namespace CascadeMenu.Mods.Fun
             DefaultSlot = 7;
             Design = HudDesign.WindowCard;
             AccentColor = new Color(1f, 0.85f, 0.25f, 1f);
-            BadgeIcon = CascadeIcon.Bell;
+            BadgeIcon = NonsenseIcon.Bell;
             CardWidth = 330f;
             CardHeight = 120f;
             FontSize = 16f;

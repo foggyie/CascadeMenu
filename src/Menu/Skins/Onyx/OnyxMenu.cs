@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// Onyx (menu style 12): a clean desktop-client style window. A sidebar
@@ -44,7 +44,7 @@ namespace CascadeMenu.Menu.Skins
         private static readonly float[] HideSeconds = { 0f, 10f, 20f, 30f, 60f, 120f };
         internal static readonly string[] ThemeNames = { "Dark", "Light" };
 
-        private CascadeMenuBehaviour _menu;
+        private NonsenseMenuBehaviour _menu;
         private MenuConfig _config;
         private ConfigEntry<int> _interact, _place, _quality, _autoHide, _theme, _anchor;
         private ConfigEntry<float> _size, _height;
@@ -102,7 +102,7 @@ namespace CascadeMenu.Menu.Skins
         private float ShownSize { get { return _pendingSize > 0f ? _pendingSize : AppliedSize; } }
         private float ShownHeight { get { return _pendingHeight > -50f ? _pendingHeight : AppliedHeight; } }
 
-        internal void Initialize(CascadeMenuBehaviour menu, MenuConfig config)
+        internal void Initialize(NonsenseMenuBehaviour menu, MenuConfig config)
         {
             _menu = menu;
             _config = config;
@@ -145,7 +145,7 @@ namespace CascadeMenu.Menu.Skins
                 _lastActive = Time.unscaledTime;
                 _panel.gameObject.SetActive(true);
                 if (_view == View.Inventory) EnterInventory();
-                ApplyMode(!CascadeMenuBehaviour.IsVrActive());
+                ApplyMode(!NonsenseMenuBehaviour.IsVrActive());
             }
             else
             {
@@ -191,7 +191,7 @@ namespace CascadeMenu.Menu.Skins
                     else if (_view != View.Search && (kb.slashKey.wasPressedThisFrame || (kb.ctrlKey.isPressed && kb.fKey.wasPressedThisFrame))) StartSearch();
                 }
 
-                bool screen = !CascadeMenuBehaviour.IsVrActive();
+                bool screen = !NonsenseMenuBehaviour.IsVrActive();
                 if (screen != _screen) ApplyMode(screen);
 
                 // Auto hide: closes after you leave it alone for a while.
@@ -285,7 +285,7 @@ namespace CascadeMenu.Menu.Skins
             float s = PlayerScale;
             int mode = PlaceMode;
             scale = Mathf.Clamp(size, 0.3f, 2f) * WorldWidth * s / W * (mode == 1 ? 0.55f : 1f);
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null) return false;
             Vector3 head = cam.transform.position;
             if (mode == 2)
@@ -327,7 +327,7 @@ namespace CascadeMenu.Menu.Skins
         private void PlaceWorldPanel()
         {
             Transform body = Body;
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (body == null || cam == null) return;
             if (TryLoadSpot(out Vector3 lp, out Quaternion lr)) { _localPos = lp; _localRot = lr; _placed = true; return; }
             Transform head = cam.transform;
@@ -421,19 +421,19 @@ namespace CascadeMenu.Menu.Skins
 
         private void BuildGhost()
         {
-            _ghostGo = new GameObject("CascadeOnyxGhost");
+            _ghostGo = new GameObject("NonsenseOnyxGhost");
             if (Plugin.Root != null) _ghostGo.transform.SetParent(Plugin.Root.transform, false);
             _ghostRect = _ghostGo.AddComponent<RectTransform>();
             Canvas c = _ghostGo.AddComponent<Canvas>();
             c.renderMode = RenderMode.WorldSpace;
             c.sortingOrder = 111;
             _ghostRect.sizeDelta = new Vector2(W, H);
-            RectTransform fill = CascadeUI.Rect("Fill", _ghostRect);
-            CascadeUI.Stretch(fill);
-            CascadeUI.Image(fill, CascadeSprites.Rounded(18), new Color(1f, 1f, 1f, 0.06f));
-            RectTransform edge = CascadeUI.Rect("Edge", _ghostRect);
-            CascadeUI.Stretch(edge);
-            CascadeUI.Outline(edge, new Color(1f, 1f, 1f, 0.7f), 18, 3);
+            RectTransform fill = NonsenseUI.Rect("Fill", _ghostRect);
+            NonsenseUI.Stretch(fill);
+            NonsenseUI.Image(fill, NonsenseSprites.Rounded(18), new Color(1f, 1f, 1f, 0.06f));
+            RectTransform edge = NonsenseUI.Rect("Edge", _ghostRect);
+            NonsenseUI.Stretch(edge);
+            NonsenseUI.Outline(edge, new Color(1f, 1f, 1f, 0.7f), 18, 3);
             _ghostGo.SetActive(false);
         }
 
@@ -678,7 +678,7 @@ namespace CascadeMenu.Menu.Skins
             if (_laser == null)
             {
                 Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default");
-                var go = new GameObject("CascadeOnyxLaser");
+                var go = new GameObject("NonsenseOnyxLaser");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _laser = go.AddComponent<LineRenderer>();
                 _laser.positionCount = 2; _laser.useWorldSpace = true; _laser.numCapVertices = 6;
@@ -741,7 +741,7 @@ namespace CascadeMenu.Menu.Skins
             else
             {
                 _canvas.renderMode = RenderMode.WorldSpace;
-                _canvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+                _canvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (_scaler != null) _scaler.enabled = false;
                 _canvasRect.sizeDelta = new Vector2(W, H);
                 _panel.anchoredPosition = Vector2.zero;
@@ -764,7 +764,7 @@ namespace CascadeMenu.Menu.Skins
         {
             if (_built) return;
             _built = true;
-            var go = new GameObject("CascadeOnyxMenu");
+            var go = new GameObject("NonsenseOnyxMenu");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _canvasRect = go.AddComponent<RectTransform>();
             _canvas = go.AddComponent<Canvas>();
@@ -774,30 +774,30 @@ namespace CascadeMenu.Menu.Skins
             go.AddComponent<GraphicRaycaster>();
             _canvasRect.sizeDelta = new Vector2(W, H);
 
-            _panel = CascadeUI.Rect("Panel", _canvasRect);
+            _panel = NonsenseUI.Rect("Panel", _canvasRect);
             _panel.anchorMin = _panel.anchorMax = _panel.pivot = new Vector2(0.5f, 0.5f);
             _panel.sizeDelta = new Vector2(W, H);
             _group = _panel.gameObject.AddComponent<CanvasGroup>();
-            _root = CascadeUI.TopLeft("Root", _panel, 0f, 0f, W, H);
+            _root = NonsenseUI.TopLeft("Root", _panel, 0f, 0f, W, H);
 
             // The cards scroll inside a clipped viewport.
-            _viewport = CascadeUI.TopLeft("Viewport", _panel, VX, VY, VW, VH);
-            CascadeUI.Clip(_viewport);
-            _scrollRoot = CascadeUI.TopLeft("Scroll", _viewport, 0f, 0f, VW, VH);
-            _popRoot = CascadeUI.TopLeft("Pop", _panel, 0f, 0f, W, H);
+            _viewport = NonsenseUI.TopLeft("Viewport", _panel, VX, VY, VW, VH);
+            NonsenseUI.Clip(_viewport);
+            _scrollRoot = NonsenseUI.TopLeft("Scroll", _viewport, 0f, 0f, VW, VH);
+            _popRoot = NonsenseUI.TopLeft("Pop", _panel, 0f, 0f, W, H);
 
-            _cursorRect = CascadeUI.TopLeft("Cursor", _panel, 0f, 0f, 16f, 16f);
-            RectTransform fill = CascadeUI.Rect("Fill", _cursorRect);
-            CascadeUI.Stretch(fill);
-            CascadeUI.Image(fill, CascadeSprites.Circle(), Color.white, Image.Type.Simple);
-            RectTransform ring = CascadeUI.Rect("Ring", _cursorRect);
-            CascadeUI.Stretch(ring);
-            _cursorRing = CascadeUI.Image(ring, CascadeSprites.CircleRing(2f), new Color(0f, 0f, 0f, 0.55f), Image.Type.Simple);
+            _cursorRect = NonsenseUI.TopLeft("Cursor", _panel, 0f, 0f, 16f, 16f);
+            RectTransform fill = NonsenseUI.Rect("Fill", _cursorRect);
+            NonsenseUI.Stretch(fill);
+            NonsenseUI.Image(fill, NonsenseSprites.Circle(), Color.white, Image.Type.Simple);
+            RectTransform ring = NonsenseUI.Rect("Ring", _cursorRect);
+            NonsenseUI.Stretch(ring);
+            _cursorRing = NonsenseUI.Image(ring, NonsenseSprites.CircleRing(2f), new Color(0f, 0f, 0f, 0.55f), Image.Type.Simple);
             _cursorRect.gameObject.SetActive(false);
 
-            _ghostScreen = CascadeUI.Rect("GhostScreen", _canvasRect);
+            _ghostScreen = NonsenseUI.Rect("GhostScreen", _canvasRect);
             _ghostScreen.anchorMin = _ghostScreen.anchorMax = _ghostScreen.pivot = new Vector2(0.5f, 0.5f);
-            CascadeUI.Outline(_ghostScreen, new Color(1f, 1f, 1f, 0.75f), 18, 3);
+            NonsenseUI.Outline(_ghostScreen, new Color(1f, 1f, 1f, 0.75f), 18, 3);
             _ghostScreen.gameObject.SetActive(false);
 
             _panel.gameObject.SetActive(false);

@@ -1,15 +1,15 @@
 using GorillaLocomotion;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Shared plumbing for the gravity mods. The game asks every registered
@@ -53,7 +53,7 @@ namespace CascadeMenu.Mods.Movement
 
             if (_key == null)
             {
-                var keyObject = new GameObject("CascadeGravityOverride");
+                var keyObject = new GameObject("NonsenseGravityOverride");
                 keyObject.hideFlags = HideFlags.HideAndDontSave;
                 _key = keyObject;
             }
@@ -100,7 +100,7 @@ namespace CascadeMenu.Mods.Movement
         public override void OnEnable()
         {
             base.OnEnable();
-            Plugin.Log?.LogInfo("Cascade Gravity Scale active at " + ModKit.F(_scale, "0.00") + "x.");
+            Plugin.Log?.LogInfo("Nonsense Gravity Scale active at " + ModKit.F(_scale, "0.00") + "x.");
         }
     }
 
@@ -121,7 +121,7 @@ namespace CascadeMenu.Mods.Movement
         public override void OnEnable()
         {
             base.OnEnable();
-            Plugin.Log?.LogInfo("Cascade Weightless active.");
+            Plugin.Log?.LogInfo("Nonsense Weightless active.");
         }
     }
 
@@ -142,7 +142,7 @@ namespace CascadeMenu.Mods.Movement
         public override void OnEnable()
         {
             base.OnEnable();
-            Plugin.Log?.LogInfo("Cascade Heavy Gravity active.");
+            Plugin.Log?.LogInfo("Nonsense Heavy Gravity active.");
         }
     }
 
@@ -370,7 +370,7 @@ namespace CascadeMenu.Mods.Movement
             _previous = player.MaxArmLengthAllowed;
             _saved = true;
             player.MaxArmLengthAllowed = _length;
-            Plugin.Log?.LogInfo("Cascade Long Arms active.");
+            Plugin.Log?.LogInfo("Nonsense Long Arms active.");
         }
 
         public override void OnDisable()
@@ -378,7 +378,7 @@ namespace CascadeMenu.Mods.Movement
             GTPlayer player = ModKit.Player;
             if (player != null && _saved) player.MaxArmLengthAllowed = _previous;
             _saved = false;
-            Plugin.Log?.LogInfo("Cascade Long Arms stopped.");
+            Plugin.Log?.LogInfo("Nonsense Long Arms stopped.");
         }
     }
 
@@ -470,14 +470,14 @@ namespace CascadeMenu.Mods.Movement
             _previous = Time.timeScale;
             _saved = true;
             Time.timeScale = _scale;
-            Plugin.Log?.LogInfo("Cascade Slow Motion active.");
+            Plugin.Log?.LogInfo("Nonsense Slow Motion active.");
         }
 
         public override void OnDisable()
         {
             if (_saved) Time.timeScale = _previous;
             _saved = false;
-            Plugin.Log?.LogInfo("Cascade Slow Motion stopped.");
+            Plugin.Log?.LogInfo("Nonsense Slow Motion stopped.");
         }
     }
 
@@ -499,7 +499,7 @@ namespace CascadeMenu.Mods.Movement
             _previous = Time.timeScale;
             _saved = true;
             Time.timeScale = 0.18f;
-            Plugin.Log?.LogInfo("Cascade Bullet Time active.");
+            Plugin.Log?.LogInfo("Nonsense Bullet Time active.");
         }
 
         public override void OnDisable()
@@ -578,7 +578,7 @@ namespace CascadeMenu.Mods.Movement
 
             Vector3 direction = head.forward;
             player.AddForce(direction * _power + Vector3.up * 2.5f, ForceMode.VelocityChange);
-            Plugin.Log?.LogInfo("Cascade Air Dash used.");
+            Plugin.Log?.LogInfo("Nonsense Air Dash used.");
         }
     }
 
@@ -609,7 +609,7 @@ namespace CascadeMenu.Mods.Movement
             if (player == null) return;
 
             player.AddForce(Vector3.up * _power, ForceMode.VelocityChange);
-            Plugin.Log?.LogInfo("Cascade Rocket Jump used.");
+            Plugin.Log?.LogInfo("Nonsense Rocket Jump used.");
         }
     }
 

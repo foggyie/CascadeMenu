@@ -1,21 +1,21 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Live frame-cost view for the features that do the most per-frame work.
@@ -24,11 +24,11 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class ProfilerPage
     {
-        internal const string Tag = "cascade.profiler";
+        internal const string Tag = "nonsense.profiler";
 
-        internal static CascadePage Build(CascadeMenuBehaviour menu, MenuConfig config)
+        internal static NonsensePage Build(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var page = new CascadePage("Profiler", "Per-frame cost of the heavy features", CascadeIcon.Sliders);
+            var page = new NonsensePage("Profiler", "Per-frame cost of the heavy features", NonsenseIcon.Sliders);
             page.Tag = Tag;
 
             // Make sure every entry exists before the first frame it runs.

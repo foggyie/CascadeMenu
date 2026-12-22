@@ -1,10 +1,10 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Controller Play: play Gorilla Tag on PC with an Xbox (360 / One / Series)
@@ -66,7 +66,7 @@ namespace CascadeMenu.Mods.Movement
             Name = "Controller Play (Xbox)";
             isToggle = true;
             AddSetting(ModSetting.Info("status", "Controller",
-                "The controller Cascade is reading and the type it detected (Xbox, PlayStation, Nintendo or other)",
+                "The controller Nonsense is reading and the type it detected (Xbox, PlayStation, Nintendo or other)",
                 () =>
                 {
                     Gamepad pad = Gamepad.current;
@@ -269,8 +269,8 @@ namespace CascadeMenu.Mods.Movement
         private void MenuDrive(Gamepad pad)
         {
             PadNav.ImGuiGamepad = false;
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
-            bool open = pad != null && menu != null && menu.AnyMenuOpen && !CascadeMenuBehaviour.IsVrActive();
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
+            bool open = pad != null && menu != null && menu.AnyMenuOpen && !NonsenseMenuBehaviour.IsVrActive();
             if (!open)
             {
                 ReleaseVirtualButtons();

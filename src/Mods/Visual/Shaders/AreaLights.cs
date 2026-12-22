@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// Area lights you place in the world: glowing rectangular panels that light
@@ -92,7 +92,7 @@ namespace CascadeMenu.Mods.Visual.Shaders
                 TwoSided = NewTwoSided
             };
             panel.Go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            panel.Go.name = "Cascade Area Light";
+            panel.Go.name = "Nonsense Area Light";
             Collider col = panel.Go.GetComponent<Collider>();
             if (col != null) Object.Destroy(col);
             panel.Go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(normal, up));

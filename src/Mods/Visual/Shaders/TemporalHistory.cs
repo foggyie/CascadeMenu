@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
-namespace CascadeMenu.Mods.Visual.Shaders
+namespace NonsenseMenu.Mods.Visual.Shaders
 {
     /// <summary>
     /// Frame-to-frame memory for temporal accumulation: per camera, two textures
@@ -85,8 +85,8 @@ namespace CascadeMenu.Mods.Visual.Shaders
             if (!fits)
             {
                 Release(slot);
-                slot.A = Alloc(desc, slices, "Cascade History A" + effect);
-                slot.B = Alloc(desc, slices, "Cascade History B" + effect);
+                slot.A = Alloc(desc, slices, "Nonsense History A" + effect);
+                slot.B = Alloc(desc, slices, "Nonsense History B" + effect);
                 slot.Width = desc.width;
                 slot.Height = desc.height;
                 slot.Slices = slices;

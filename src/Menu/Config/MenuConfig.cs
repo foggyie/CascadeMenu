@@ -1,21 +1,21 @@
 ﻿using BepInEx.Configuration;
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     internal sealed class MenuConfig
     {
@@ -354,7 +354,7 @@ namespace CascadeMenu.Menu
                 "Appearance",
                 "Theme Preset",
                 "Default",
-                "Name of a preset in CascadeThemePreset.All, or \"Custom\" for the saved palette.");
+                "Name of a preset in NonsenseThemePreset.All, or \"Custom\" for the saved palette.");
 
             ThemeAuto = config.Bind(
                 "Appearance",
@@ -385,7 +385,7 @@ namespace CascadeMenu.Menu
                 "Window",
                 "Menu Style",
                 0,
-                new ConfigDescription("0 = Cascade Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow, 6 = Sketch, 7 = Click GUI, 8 = Aura, 9 = Orbit, 10 = Template, 11 = Synapse, 12 = Onyx",
+                new ConfigDescription("0 = Nonsense Window (macOS), 1 = Glass Handheld (Wrist & Dot), 2 = Dear ImGui, 3 = Wave, 4 = Fateful, 5 = Flow, 6 = Sketch, 7 = Click GUI, 8 = Aura, 9 = Orbit, 10 = Template, 11 = Synapse, 12 = Onyx",
                     new AcceptableValueRange<int>(0, 12)));
 
             WaveSize = config.Bind("Wave", "Size", 0.9f,
@@ -532,7 +532,7 @@ namespace CascadeMenu.Menu
             FewerTabs = config.Bind("Menu", "Fewer Tabs", true,
                 "Rarely used pages (themes, profiler, about, shop...) open from Settings, Cosmetics or Home instead of the sidebar");
             ImGuiSkin = config.Bind("Dear ImGui", "Skin", 1,
-                new ConfigDescription("0 = Cascade, 1 = Primordial, 2 = Astral, 3 = Neverlose, 4 = Panorama, 5 = VGUI, 6 = Skeet (each brings its own frame, panels, widgets and font)",
+                new ConfigDescription("0 = Nonsense, 1 = Primordial, 2 = Astral, 3 = Neverlose, 4 = Panorama, 5 = VGUI, 6 = Skeet (each brings its own frame, panels, widgets and font)",
                     new AcceptableValueRange<int>(0, 6)));
             ImGuiCleanHeader = config.Bind("Dear ImGui", "Clean Header", true,
                 "One slim top row (title, room, search, settings menu, leave) instead of the info line and toolbar");
@@ -557,7 +557,7 @@ namespace CascadeMenu.Menu
                 "Cycle the line through the rainbow");
             AccentLineThickness = config.Bind("Color Line", "Thickness", 3f,
                 new ConfigDescription("Line thickness in pixels", new AcceptableValueRange<float>(1f, 8f)));
-            ImGuiTitle = config.Bind("Dear ImGui", "Title", "Cascade", "Text in the ImGui title bar");            ImGuiDensity = config.Bind("Dear ImGui", "Density", 0,
+            ImGuiTitle = config.Bind("Dear ImGui", "Title", "Nonsense", "Text in the ImGui title bar");            ImGuiDensity = config.Bind("Dear ImGui", "Density", 0,
                 new ConfigDescription("Spacing: 0 = Compact, 1 = Normal, 2 = Comfy", new AcceptableValueRange<int>(0, 2)));
             ImGuiCollapsedSections = config.Bind("Dear ImGui", "Toggled Settings Sections", string.Empty,
                 "Internal: Settings sections you opened or minimized (they start minimized, except Quick)");
@@ -583,7 +583,7 @@ namespace CascadeMenu.Menu
                 new ConfigDescription("0 = follow the menu theme, 1 = custom accent color, 2 = classic ImGui grey",
                     new AcceptableValueRange<int>(0, 2)));
             ImGuiFont = config.Bind("Dear ImGui", "Font", 1,
-                new ConfigDescription("0 = Pixel (classic ImGui), 1 = Segoe UI, 2 = Consolas, 3 = Inter, 4 = Bahnschrift, 5 = Tahoma, 6 = Verdana (skins other than Cascade bring their own font)",
+                new ConfigDescription("0 = Pixel (classic ImGui), 1 = Segoe UI, 2 = Consolas, 3 = Inter, 4 = Bahnschrift, 5 = Tahoma, 6 = Verdana (skins other than Nonsense bring their own font)",
                     new AcceptableValueRange<int>(0, 6)));
             ImGuiFontOverSkin = config.Bind("Dear ImGui", "Font Over Skin", false,
                 "When true, Font is used in every skin; when false a skin (Skeet, Neverlose...) brings its own font.");
@@ -732,7 +732,7 @@ namespace CascadeMenu.Menu
                 "Appearance",
                 "Background Image",
                 string.Empty,
-                "Filename inside BepInEx/config/CascadeMenu/Backgrounds/ (or full path) to a PNG/JPG/JPEG menu background image.");
+                "Filename inside BepInEx/config/NonsenseMenu/Backgrounds/ (or full path) to a PNG/JPG/JPEG menu background image.");
 
             BackgroundImageOpacity = config.Bind(
                 "Appearance",
@@ -873,13 +873,13 @@ namespace CascadeMenu.Menu
                 "Visual",
                 "HUD Enabled",
                 true,
-                "Show the compact Cascade HUD in front of the player.");
+                "Show the compact Nonsense HUD in front of the player.");
 
             HudModName = config.Bind(
                 "Visual",
                 "HUD Mod Name",
                 true,
-                "Show the Cascade mod name in the HUD.");
+                "Show the Nonsense mod name in the HUD.");
 
             HudPlayerName = config.Bind(
                 "Visual",
@@ -904,7 +904,7 @@ namespace CascadeMenu.Menu
             ArrayListRainbow = config.Bind("ArrayList", "Rainbow", false, "Each row cycles through the rainbow");
             ArrayListSize = config.Bind("ArrayList", "Size", 1, new ConfigDescription("0 Small, 1 Medium, 2 Large", new AcceptableValueRange<int>(0, 2)));
             MenuFont = config.Bind("Fonts", "Menu Font", 0, new ConfigDescription("Font of every menu, HUD and notification (0 = default Segoe UI; Dear ImGui has its own)", new AcceptableValueRange<int>(0, 11)));
-            MenuName = config.Bind("Window", "Menu Name", "Cascade", "The name shown in every menu, HUD, watermark and notification instead of Cascade");
+            MenuName = config.Bind("Window", "Menu Name", "Nonsense", "The name shown in every menu, HUD, watermark and notification instead of Nonsense");
             VisualFont = config.Bind("Fonts", "Nametag And ESP Font", 0, new ConfigDescription("Font of nametags and ESP text (0 = default Segoe UI)", new AcceptableValueRange<int>(0, 11)));
             ArrayListCategory = config.Bind("ArrayList", "Show Category", true, "Show each mod's category (Movement, Visual...) after its name");
 
@@ -981,7 +981,7 @@ namespace CascadeMenu.Menu
                 "GunLib",
                 "Use Theme Colors",
                 true,
-                "Take the beam and ring color from the active Cascade theme. Turn off to use the hex colors below.");
+                "Take the beam and ring color from the active Nonsense theme. Turn off to use the hex colors below.");
 
             GunBeamColor = config.Bind(
                 "GunLib",
@@ -1125,7 +1125,7 @@ namespace CascadeMenu.Menu
                 true,
                 "Append [INFECTED] or [TAGGED] badge to infected players' ESP name tags.");
             EspCosmeticTags = config.Bind("Visual", "Cosmetic ESP", false, "Show special cosmetic role tags above players.");
-            CosmeticNotifications = config.Bind("Visual", "Cosmetic Notifications", false, "Show a standalone Cascade notification when a special cosmetic is detected.");
+            CosmeticNotifications = config.Bind("Visual", "Cosmetic Notifications", false, "Show a standalone Nonsense notification when a special cosmetic is detected.");
             EspColorIndex = config.Bind(
                 "Visual", "ESP Highlight Color", 0,
                 new ConfigDescription("0 = cyan, 1 = green, 2 = orange, 3 = magenta, 4 = theme accent, 5 = rainbow", new AcceptableValueRange<int>(0, 5)));
@@ -1320,7 +1320,7 @@ namespace CascadeMenu.Menu
                 "Verbose Logging",
                 false,
                 "Master switch for all Plugin.Log output. When off, no Plugin.Log messages print.");
-            CascadeLogger.Enabled = VerboseLogging.Value;
+            NonsenseLogger.Enabled = VerboseLogging.Value;
 
             DebugConsoleEnabled = config.Bind(
                 "Debug",
@@ -1457,7 +1457,7 @@ namespace CascadeMenu.Menu
             LastPageTag.Value = string.Empty;
             LastPageTitle.Value = string.Empty;
             VerboseLogging.Value = false;
-            CascadeLogger.Enabled = false;
+            NonsenseLogger.Enabled = false;
             DebugConsoleEnabled.Value = true;
             DebugConsolePlacement.Value = "Debug";
             AutoSave.Value = true;

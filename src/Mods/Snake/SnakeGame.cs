@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Reflection;
 using GorillaNetworking;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Snake
+namespace NonsenseMenu.Mods.Snake
 {
     /// <summary>
     /// Reflection bridge to the computer's Snake minigame. Everything in
@@ -213,7 +213,7 @@ namespace CascadeMenu.Mods.Snake
             if (direction == Vector2Int.zero) return;
 
             try { _turn.Invoke(computer, new object[] { direction }); }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake turn failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake turn failed: " + exception.Message); }
         }
 
         internal static void Reset()
@@ -226,7 +226,7 @@ namespace CascadeMenu.Mods.Snake
                 _reset.Invoke(computer, Args(_reset, HardMode));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake reset failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake reset failed: " + exception.Message); }
         }
 
         /// <summary>The game's new title screen (pick 1 = Normal, 2 = Hard).</summary>
@@ -248,7 +248,7 @@ namespace CascadeMenu.Mods.Snake
                 _reset.Invoke(computer, Args(_reset, hard));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake start failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake start failed: " + exception.Message); }
         }
 
         internal static void Open()
@@ -265,7 +265,7 @@ namespace CascadeMenu.Mods.Snake
                 if (_reset != null) _reset.Invoke(computer, Args(_reset, HardMode));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake open failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake open failed: " + exception.Message); }
         }
 
         internal static void Exit()
@@ -278,7 +278,7 @@ namespace CascadeMenu.Mods.Snake
                 computer.PressButton(GorillaKeyboardBindings.delete);
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake exit failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake exit failed: " + exception.Message); }
         }
 
         internal static void PressRestart()
@@ -287,7 +287,7 @@ namespace CascadeMenu.Mods.Snake
             if (computer == null) return;
 
             try { computer.PressButton(GorillaKeyboardBindings.enter); }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake restart failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake restart failed: " + exception.Message); }
         }
 
         internal static void End(bool newBest)
@@ -303,7 +303,7 @@ namespace CascadeMenu.Mods.Snake
                     : Args(_end, newBest));
                 if (_updateScreen != null) _updateScreen.Invoke(computer, null);
             }
-            catch (Exception exception) { Plugin.Log?.LogError("Cascade snake end failed: " + exception.Message); }
+            catch (Exception exception) { Plugin.Log?.LogError("Nonsense snake end failed: " + exception.Message); }
         }
 
         /// <summary>
@@ -334,7 +334,7 @@ namespace CascadeMenu.Mods.Snake
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade snake set best score failed: " + exception.Message);
+                Plugin.Log?.LogError("Nonsense snake set best score failed: " + exception.Message);
                 return false;
             }
         }
@@ -365,7 +365,7 @@ namespace CascadeMenu.Mods.Snake
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade snake set pellet failed: " + exception.Message);
+                Plugin.Log?.LogError("Nonsense snake set pellet failed: " + exception.Message);
                 return false;
             }
         }
@@ -401,7 +401,7 @@ namespace CascadeMenu.Mods.Snake
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade snake instant win failed: " + exception.Message);
+                Plugin.Log?.LogError("Nonsense snake instant win failed: " + exception.Message);
                 return false;
             }
         }
@@ -496,12 +496,12 @@ namespace CascadeMenu.Mods.Snake
             catch (Exception exception)
             {
                 _ready = false;
-                Plugin.Log?.LogWarning("Cascade snake bridge could not be resolved: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense snake bridge could not be resolved: " + exception.Message);
             }
 
             if (!_ready)
             {
-                Plugin.Log?.LogWarning("Cascade snake: this game build has no Snake minigame; Snake mods stay disabled.");
+                Plugin.Log?.LogWarning("Nonsense snake: this game build has no Snake minigame; Snake mods stay disabled.");
             }
         }
     }

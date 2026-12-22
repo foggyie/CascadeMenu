@@ -1,6 +1,6 @@
-# Builds the Cascade screen shaders (shaders/CascadePost) into
-# shaders/build/cascadepost.bundle with the game's exact Unity version.
-# After this, `dotnet build` embeds the bundle in CascadeMenu.dll.
+# Builds the Nonsense screen shaders (shaders/NonsensePost) into
+# shaders/build/nonsensepost.bundle with the game's exact Unity version.
+# After this, `dotnet build` embeds the bundle in NonsenseMenu.dll.
 #
 # Needs: Unity Hub + editor 6000.2.9f1 (Windows Build Support is included).
 # Usage:  powershell -ExecutionPolicy Bypass -File shaders\build-shaders.ps1 [-Unity "path\to\Unity.exe"]
@@ -9,7 +9,7 @@ param([string]$Unity = "")
 $ErrorActionPreference = "Stop"
 $version = "6000.2.9f1"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$project = Join-Path $here "CascadePost"
+$project = Join-Path $here "NonsensePost"
 $build = Join-Path $here "build"
 $log = Join-Path $build "unity-build.log"
 
@@ -33,7 +33,7 @@ Write-Host "Building shader bundle with $Unity ..."
 $p = Start-Process -FilePath $Unity -PassThru -NoNewWindow -ArgumentList @(
     "-batchmode", "-nographics", "-quit",
     "-projectPath", "`"$project`"",
-    "-executeMethod", "CascadePostBuild.Build",
+    "-executeMethod", "NonsensePostBuild.Build",
     "-logFile", "`"$log`""
 )
 # Wait for Unity itself only: -Wait would also wait for helper processes it leaves running.
@@ -41,7 +41,7 @@ $p = Start-Process -FilePath $Unity -PassThru -NoNewWindow -ArgumentList @(
 $null = $p.Handle
 $p.WaitForExit()
 
-$bundle = Join-Path $build "cascadepost.bundle"
+$bundle = Join-Path $build "nonsensepost.bundle"
 if ($p.ExitCode -ne 0 -or -not (Test-Path $bundle)) {
     Write-Host "Shader build failed (exit $($p.ExitCode)). Errors:" -ForegroundColor Red
     Select-String $log -Pattern "error|Shader error|FAILED" | Select-Object -First 30 | ForEach-Object { $_.Line }

@@ -3,7 +3,7 @@ using ExitGames.Client.Photon;
 using HarmonyLib;
 using Photon.Pun;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Defensive guard against crasher mods.
@@ -43,7 +43,7 @@ namespace CascadeMenu.Patches
         {
             get
             {
-                Menu.CascadeMenuBehaviour menu = Menu.CascadeMenuBehaviour.Instance;
+                Menu.NonsenseMenuBehaviour menu = Menu.NonsenseMenuBehaviour.Instance;
                 // Default to protecting even before the menu finishes loading.
                 return menu == null || menu.Config == null || menu.Config.CrashProtection.Value;
             }
@@ -101,7 +101,7 @@ namespace CascadeMenu.Patches
             if (_dropped == 1 || now - _lastLogTime > 2f)
             {
                 _lastLogTime = now;
-                Plugin.Log?.LogWarning("Cascade crash protection blocked an RPC: " + reason + " (total " + _dropped + ").");
+                Plugin.Log?.LogWarning("Nonsense crash protection blocked an RPC: " + reason + " (total " + _dropped + ").");
             }
             return false; // skip the original ExecuteRpc: the message is never processed
         }

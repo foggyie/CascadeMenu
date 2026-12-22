@@ -1,27 +1,27 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 using UnityEngine.XR;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Desktop
+namespace NonsenseMenu.Mods.Desktop
 {
     /// <summary>
-    /// Cascade-styled Windows 10/11 Overlay Manager for Gorilla Tag (VR & PC).
-    /// - Click "Add Windows" on the Cascade Dock to open a dedicated Cascade Window Chooser UI
+    /// Nonsense-styled Windows 10/11 Overlay Manager for Gorilla Tag (VR & PC).
+    /// - Click "Add Windows" on the Nonsense Dock to open a dedicated Nonsense Window Chooser UI
     ///   displaying real Windows 10/11 app icons, titles, process names and resolutions.
     /// - Click any app card to spawn it into the world (up to 4 simultaneous windows).
     /// - Dock any window to your HUD (stays smoothly on screen) or undock it into
@@ -94,8 +94,8 @@ namespace CascadeMenu.Mods.Desktop
                 }));
 
             AddSetting(ModSetting.Dropdown(
-                "dockMode", "Cascade Dock placement",
-                "Keep the Cascade overlay dock in your lower view or leave it stationary in world space",
+                "dockMode", "Nonsense Dock placement",
+                "Keep the Nonsense overlay dock in your lower view or leave it stationary in world space",
                 DockPlacementNames,
                 () => _dockPlacement,
                 value =>
@@ -150,8 +150,8 @@ namespace CascadeMenu.Mods.Desktop
                 value => value.ToString("0.00") + "x"));
 
             AddSetting(ModSetting.Toggle(
-                "dock", "Show Cascade Dock",
-                "Show the floating Cascade Dock bar with Add Windows, app tiles, keyboard and clock",
+                "dock", "Show Nonsense Dock",
+                "Show the floating Nonsense Dock bar with Add Windows, app tiles, keyboard and clock",
                 () => _showDock,
                 value =>
                 {
@@ -161,7 +161,7 @@ namespace CascadeMenu.Mods.Desktop
 
             AddSetting(ModSetting.Toggle(
                 "media", "Show media controls",
-                "Show the compact Prev / Play-Pause / Next bar under the Cascade Dock",
+                "Show the compact Prev / Play-Pause / Next bar under the Nonsense Dock",
                 () => _showMediaBar,
                 value =>
                 {
@@ -214,13 +214,13 @@ namespace CascadeMenu.Mods.Desktop
         public override void OnEnable()
         {
             if (_host != null) UnityEngine.Object.Destroy(_host);
-            _host = new GameObject("CascadeWindowsOverlayHost");
+            _host = new GameObject("NonsenseWindowsOverlayHost");
             if (Plugin.Root != null) _host.transform.SetParent(Plugin.Root.transform, false);
 
             _controller = _host.AddComponent<WindowsVrOverlayController>();
             _controller.Initialize(this);
             SyncController();
-            Plugin.Log?.LogInfo("Cascade Windows VR Overlay active.");
+            Plugin.Log?.LogInfo("Nonsense Windows VR Overlay active.");
         }
 
         public override void OnDisable()
@@ -231,7 +231,7 @@ namespace CascadeMenu.Mods.Desktop
                 _host = null;
                 _controller = null;
             }
-            Plugin.Log?.LogInfo("Cascade Windows VR Overlay stopped.");
+            Plugin.Log?.LogInfo("Nonsense Windows VR Overlay stopped.");
         }
 
         private void SyncController()
@@ -253,7 +253,7 @@ namespace CascadeMenu.Mods.Desktop
     }
 
     // =========================================================================
-    // Cascade Multi-Window Overlay Manager (VR + PC)
+    // Nonsense Multi-Window Overlay Manager (VR + PC)
     // =========================================================================
     internal sealed class WindowsVrOverlayController : MonoBehaviour
     {
@@ -346,7 +346,7 @@ namespace CascadeMenu.Mods.Desktop
         private Material _laserMaterial;
         private Material _uiOverlayMaterial;
 
-        // Cascade Dock
+        // Nonsense Dock
         private GameObject _dockRoot;
         private Canvas _dockCanvas;
         private RectTransform _dockBarRect;
@@ -369,7 +369,7 @@ namespace CascadeMenu.Mods.Desktop
         private bool _pickerVisible;
         private readonly List<InteractiveRect> _pickerButtons = new List<InteractiveRect>();
 
-        // Cascade VR Keyboard
+        // Nonsense VR Keyboard
         private GameObject _keyboardRoot;
         private Canvas _keyboardCanvas;
         private RectTransform _keyboardRect;
@@ -408,7 +408,7 @@ namespace CascadeMenu.Mods.Desktop
         private Vector3 _grabLocalPos;
         private Quaternion _grabLocalRot;
 
-        // Cached Cascade theme colors
+        // Cached Nonsense theme colors
         private Color _colGlassBg;
         private Color _colTitleBg;
         private Color _colBorder;
@@ -425,7 +425,7 @@ namespace CascadeMenu.Mods.Desktop
             RefreshThemePalette();
             BuildMaterials();
             BuildLaserAndCursor();
-            BuildCascadeDock();
+            BuildNonsenseDock();
             BuildAddWindowChooserUi();
             BuildVrKeyboard();
 
@@ -471,7 +471,7 @@ namespace CascadeMenu.Mods.Desktop
 
         private void RefreshThemePalette()
         {
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             if (theme != null)
             {
                 _colGlassBg = theme.ContentBg.WithAlpha(0.68f);
@@ -664,14 +664,14 @@ namespace CascadeMenu.Mods.Desktop
                 Scale = Mathf.Clamp(DefaultScale, 0.5f, 2.0f)
             };
 
-            panel.Root = new GameObject("CascadeWinPanel_" + entry.ProcessName);
+            panel.Root = new GameObject("NonsenseWinPanel_" + entry.ProcessName);
             panel.Root.transform.SetParent(transform, false);
 
             var canvasGo = new GameObject("Canvas");
             canvasGo.transform.SetParent(panel.Root.transform, false);
             panel.Canvas = canvasGo.AddComponent<Canvas>();
             panel.Canvas.renderMode = RenderMode.WorldSpace;
-            panel.Canvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            panel.Canvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             float aspect = (entry.Width > 0 && entry.Height > 0)
                 ? Mathf.Clamp((float)entry.Width / entry.Height, 0.7f, 2.3f)
@@ -683,23 +683,23 @@ namespace CascadeMenu.Mods.Desktop
             panel.RootRect.sizeDelta = new Vector2(screenW + 14f, screenH + HeaderHeightPx + 14f);
             panel.RootRect.localScale = Vector3.one * (BaseCanvasScale * panel.Scale);
 
-            // Cascade macOS glass frame
-            RectTransform frame = CascadeUI.Rect("Frame", panel.RootRect);
-            CascadeUI.Stretch(frame);
-            ApplyUiMat(CascadeUI.Panel(frame, _colGlassBg, 14));
+            // Nonsense macOS glass frame
+            RectTransform frame = NonsenseUI.Rect("Frame", panel.RootRect);
+            NonsenseUI.Stretch(frame);
+            ApplyUiMat(NonsenseUI.Panel(frame, _colGlassBg, 14));
 
-            RectTransform border = CascadeUI.Rect("Border", panel.RootRect);
-            CascadeUI.Stretch(border);
-            ApplyUiMat(CascadeUI.Outline(border, _colBorder, 14));
+            RectTransform border = NonsenseUI.Rect("Border", panel.RootRect);
+            NonsenseUI.Stretch(border);
+            ApplyUiMat(NonsenseUI.Outline(border, _colBorder, 14));
 
             // macOS Titlebar with traffic-light dots (drag this bar with Left Click / Trigger to move!)
-            RectTransform header = CascadeUI.Rect("Header", panel.RootRect);
+            RectTransform header = NonsenseUI.Rect("Header", panel.RootRect);
             header.anchorMin = new Vector2(0f, 1f);
             header.anchorMax = new Vector2(1f, 1f);
             header.pivot = new Vector2(0.5f, 1f);
             header.anchoredPosition = new Vector2(0f, -2f);
             header.sizeDelta = new Vector2(-4f, HeaderHeightPx);
-            ApplyUiMat(CascadeUI.Panel(header, _colTitleBg, 12));
+            ApplyUiMat(NonsenseUI.Panel(header, _colTitleBg, 12));
             panel.HeaderRect = header;
 
             AddTrafficDot(panel.Buttons, header, 14f, _colClose, "Close window", () => ClosePanel(panel));
@@ -709,75 +709,75 @@ namespace CascadeMenu.Mods.Desktop
                 panel.Scale = panel.Scale < 1.15f ? 1.30f : (panel.Scale < 1.45f ? 0.75f : 1.0f);
             });
 
-            RectTransform titleRt = CascadeUI.Rect("Title", header);
+            RectTransform titleRt = NonsenseUI.Rect("Title", header);
             titleRt.anchorMin = new Vector2(0f, 0f);
             titleRt.anchorMax = new Vector2(0.76f, 1f);
             titleRt.offsetMin = new Vector2(68f, 0f);
             titleRt.offsetMax = Vector2.zero;
-            panel.TitleText = CascadeUI.Text(titleRt, entry.DisplayLabel, 11.5f, _colText,
+            panel.TitleText = NonsenseUI.Text(titleRt, entry.DisplayLabel, 11.5f, _colText,
                 TextAlignmentOptions.MidlineLeft, true, false);
 
-            RectTransform pillRt = CascadeUI.Rect("ModePill", header);
+            RectTransform pillRt = NonsenseUI.Rect("ModePill", header);
             pillRt.anchorMin = new Vector2(0.78f, 0.16f);
             pillRt.anchorMax = new Vector2(1f, 0.84f);
             pillRt.offsetMin = Vector2.zero;
             pillRt.offsetMax = new Vector2(-8f, 0f);
-            ApplyUiMat(CascadeUI.Panel(pillRt, _colAccent.WithAlpha(0.28f), 7));
-            RectTransform pillTxtRt = CascadeUI.Rect("Lbl", pillRt);
-            CascadeUI.Stretch(pillTxtRt);
-            panel.ModePillText = CascadeUI.Text(pillTxtRt, panel.DockedToHud ? "HUD" : "WORLD", 9.5f,
+            ApplyUiMat(NonsenseUI.Panel(pillRt, _colAccent.WithAlpha(0.28f), 7));
+            RectTransform pillTxtRt = NonsenseUI.Rect("Lbl", pillRt);
+            NonsenseUI.Stretch(pillTxtRt);
+            panel.ModePillText = NonsenseUI.Text(pillTxtRt, panel.DockedToHud ? "HUD" : "WORLD", 9.5f,
                 _colText, TextAlignmentOptions.Center, true, false);
 
             // Live captured Windows surface (dark placeholder until first frame arrives so it never flashes white)
-            panel.ScreenRect = CascadeUI.Center("Screen", panel.RootRect, 0f, -HeaderHeightPx * 0.5f, screenW, screenH);
+            panel.ScreenRect = NonsenseUI.Center("Screen", panel.RootRect, 0f, -HeaderHeightPx * 0.5f, screenW, screenH);
             panel.ScreenImage = panel.ScreenRect.gameObject.AddComponent<RawImage>();
             panel.ScreenImage.color = new Color(0.08f, 0.09f, 0.12f, 1f);
             panel.ScreenImage.raycastTarget = false;
             ApplyUiMat(panel.ScreenImage);
 
-            // Minimal Cascade floating action pill right beneath the window
-            RectTransform bottomPill = CascadeUI.Rect("BottomPill", panel.RootRect);
+            // Minimal Nonsense floating action pill right beneath the window
+            RectTransform bottomPill = NonsenseUI.Rect("BottomPill", panel.RootRect);
             bottomPill.anchorMin = new Vector2(0.5f, 0f);
             bottomPill.anchorMax = new Vector2(0.5f, 0f);
             bottomPill.pivot = new Vector2(0.5f, 1f);
             bottomPill.anchoredPosition = new Vector2(0f, -10f);
             bottomPill.sizeDelta = new Vector2(236f, 34f);
-            ApplyUiMat(CascadeUI.Panel(bottomPill, _colGlassBg, 17));
-            RectTransform bpOutline = CascadeUI.Rect("Outline", bottomPill);
-            CascadeUI.Stretch(bpOutline);
-            ApplyUiMat(CascadeUI.Outline(bpOutline, _colBorder, 17));
+            ApplyUiMat(NonsenseUI.Panel(bottomPill, _colGlassBg, 17));
+            RectTransform bpOutline = NonsenseUI.Rect("Outline", bottomPill);
+            NonsenseUI.Stretch(bpOutline);
+            ApplyUiMat(NonsenseUI.Outline(bpOutline, _colBorder, 17));
 
             float bx = 8f;
             // Dedicated Move (4-way cross-arrow) drag handle — hold Left Click / Trigger to move window anywhere!
-            RectTransform moveRt = CascadeUI.TopLeft("MoveHandle", bottomPill, bx, 4f, 34f, 26f);
+            RectTransform moveRt = NonsenseUI.TopLeft("MoveHandle", bottomPill, bx, 4f, 34f, 26f);
             bx += 40f;
-            Image moveBg = CascadeUI.Panel(moveRt, _colAccent.WithAlpha(0.45f), 10);
+            Image moveBg = NonsenseUI.Panel(moveRt, _colAccent.WithAlpha(0.45f), 10);
             ApplyUiMat(moveBg);
-            RectTransform moveIcRt = CascadeUI.Center("Icon", moveRt, 0f, 0f, 16f, 16f);
-            ApplyUiMat(CascadeUI.Image(moveIcRt, CascadeIcons.Get(CascadeIcon.Move), _colText, Image.Type.Simple));
+            RectTransform moveIcRt = NonsenseUI.Center("Icon", moveRt, 0f, 0f, 16f, 16f);
+            ApplyUiMat(NonsenseUI.Image(moveIcRt, NonsenseIcons.Get(NonsenseIcon.Move), _colText, Image.Type.Simple));
             panel.MoveHandleRect = moveRt;
 
             AddIconButton(panel.Buttons, bottomPill, "Dock", ref bx, 32f, 26f,
-                CascadeIcon.Monitor, _colAccent.WithAlpha(0.28f), "Dock to HUD / Undock World",
+                NonsenseIcon.Monitor, _colAccent.WithAlpha(0.28f), "Dock to HUD / Undock World",
                 () => TogglePanelDock(panel));
 
             AddIconButton(panel.Buttons, bottomPill, "Kb", ref bx, 32f, 26f,
-                CascadeIcon.Keyboard, new Color(1f, 1f, 1f, 0.12f), "Toggle VR Keyboard", () =>
+                NonsenseIcon.Keyboard, new Color(1f, 1f, 1f, 0.12f), "Toggle VR Keyboard", () =>
                 {
                     _focusedPanel = panel;
                     SetKeyboardVisible(!_keyboardVisible);
                 });
 
             AddIconButton(panel.Buttons, bottomPill, "Minus", ref bx, 28f, 26f,
-                CascadeIcon.Minus, new Color(1f, 1f, 1f, 0.10f), "Shrink window",
+                NonsenseIcon.Minus, new Color(1f, 1f, 1f, 0.10f), "Shrink window",
                 () => panel.Scale = Mathf.Clamp(panel.Scale - 0.12f, 0.45f, 2.0f));
 
             AddIconButton(panel.Buttons, bottomPill, "Plus", ref bx, 28f, 26f,
-                CascadeIcon.Plus, new Color(1f, 1f, 1f, 0.10f), "Enlarge window",
+                NonsenseIcon.Plus, new Color(1f, 1f, 1f, 0.10f), "Enlarge window",
                 () => panel.Scale = Mathf.Clamp(panel.Scale + 0.12f, 0.45f, 2.0f));
 
             AddIconButton(panel.Buttons, bottomPill, "Close", ref bx, 32f, 26f,
-                CascadeIcon.Close, _colClose.WithAlpha(0.45f), "Close window",
+                NonsenseIcon.Close, _colClose.WithAlpha(0.45f), "Close window",
                 () => ClosePanel(panel));
 
             PlacePanelInWorld(panel, _panels.Count);
@@ -787,8 +787,8 @@ namespace CascadeMenu.Mods.Desktop
         private void AddTrafficDot(List<InteractiveRect> list, RectTransform header, float left,
             Color dotColor, string tooltip, Action onClick)
         {
-            RectTransform rt = CascadeUI.TopLeft("Dot_" + left, header, left, 8f, 12f, 12f);
-            Image img = CascadeUI.Image(rt, CascadeSprites.Circle(), dotColor, Image.Type.Simple);
+            RectTransform rt = NonsenseUI.TopLeft("Dot_" + left, header, left, 8f, 12f, 12f);
+            Image img = NonsenseUI.Image(rt, NonsenseSprites.Circle(), dotColor, Image.Type.Simple);
             ApplyUiMat(img);
             list.Add(new InteractiveRect
             {
@@ -802,16 +802,16 @@ namespace CascadeMenu.Mods.Desktop
         }
 
         private Image AddIconButton(List<InteractiveRect> list, RectTransform parent, string name,
-            ref float x, float w, float h, CascadeIcon icon, Color bgColor, string tooltip, Action onClick)
+            ref float x, float w, float h, NonsenseIcon icon, Color bgColor, string tooltip, Action onClick)
         {
-            RectTransform rt = CascadeUI.TopLeft(name, parent, x, (parent.sizeDelta.y - h) * 0.5f, w, h);
+            RectTransform rt = NonsenseUI.TopLeft(name, parent, x, (parent.sizeDelta.y - h) * 0.5f, w, h);
             x += w + 6f;
 
-            Image bg = CascadeUI.Panel(rt, bgColor, 10);
+            Image bg = NonsenseUI.Panel(rt, bgColor, 10);
             ApplyUiMat(bg);
 
-            RectTransform icRt = CascadeUI.Center("Icon", rt, 0f, 0f, 16f, 16f);
-            Image icImg = CascadeUI.Image(icRt, CascadeIcons.Get(icon), _colText, Image.Type.Simple);
+            RectTransform icRt = NonsenseUI.Center("Icon", rt, 0f, 0f, 16f, 16f);
+            Image icImg = NonsenseUI.Image(icRt, NonsenseIcons.Get(icon), _colText, Image.Type.Simple);
             ApplyUiMat(icImg);
 
             list.Add(new InteractiveRect
@@ -856,7 +856,7 @@ namespace CascadeMenu.Mods.Desktop
 
         private void PlacePanelInWorld(DesktopWindowPanel panel, int indexOffset)
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null || panel.Root == null) return;
 
             Transform head = cam.transform;
@@ -876,47 +876,47 @@ namespace CascadeMenu.Mods.Desktop
         // -----------------------------------------------------------------
         private void BuildAddWindowChooserUi()
         {
-            _pickerRoot = new GameObject("CascadeAddWindowChooser");
+            _pickerRoot = new GameObject("NonsenseAddWindowChooser");
             _pickerRoot.transform.SetParent(transform, false);
 
             var canvasGo = new GameObject("ChooserCanvas");
             canvasGo.transform.SetParent(_pickerRoot.transform, false);
             _pickerCanvas = canvasGo.AddComponent<Canvas>();
             _pickerCanvas.renderMode = RenderMode.WorldSpace;
-            _pickerCanvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            _pickerCanvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             _pickerRect = canvasGo.GetComponent<RectTransform>();
             _pickerRect.sizeDelta = new Vector2(560f, 408f);
             _pickerRect.localScale = Vector3.one * 0.0009f;
 
-            // Cascade macOS glass frame
-            ApplyUiMat(CascadeUI.Panel(_pickerRect, _colGlassBg, 16));
-            RectTransform outline = CascadeUI.Rect("Outline", _pickerRect);
-            CascadeUI.Stretch(outline);
-            ApplyUiMat(CascadeUI.Outline(outline, _colAccent.WithAlpha(0.55f), 16));
+            // Nonsense macOS glass frame
+            ApplyUiMat(NonsenseUI.Panel(_pickerRect, _colGlassBg, 16));
+            RectTransform outline = NonsenseUI.Rect("Outline", _pickerRect);
+            NonsenseUI.Stretch(outline);
+            ApplyUiMat(NonsenseUI.Outline(outline, _colAccent.WithAlpha(0.55f), 16));
 
             // Titlebar
-            RectTransform header = CascadeUI.Rect("Header", _pickerRect);
+            RectTransform header = NonsenseUI.Rect("Header", _pickerRect);
             header.anchorMin = new Vector2(0f, 1f);
             header.anchorMax = new Vector2(1f, 1f);
             header.pivot = new Vector2(0.5f, 1f);
             header.anchoredPosition = new Vector2(0f, -2f);
             header.sizeDelta = new Vector2(-4f, 36f);
-            ApplyUiMat(CascadeUI.Panel(header, _colTitleBg, 14));
+            ApplyUiMat(NonsenseUI.Panel(header, _colTitleBg, 14));
 
-            RectTransform titleRt = CascadeUI.TopLeft("Title", header, 40f, 4f, 300f, 28f);
-            CascadeUI.Text(titleRt, "Add Window to VR World", 14f, _colText,
+            RectTransform titleRt = NonsenseUI.TopLeft("Title", header, 40f, 4f, 300f, 28f);
+            NonsenseUI.Text(titleRt, "Add Window to VR World", 14f, _colText,
                 TextAlignmentOptions.MidlineLeft, true, false);
 
             // Clear PC Access Notice Banner
-            RectTransform noticeRt = CascadeUI.TopLeft("PcNotice", _pickerRect, 14f, 42f, 532f, 24f);
-            ApplyUiMat(CascadeUI.Panel(noticeRt, _colAccent.WithAlpha(0.18f), 7));
-            RectTransform noticeLbl = CascadeUI.Rect("Lbl", noticeRt);
-            CascadeUI.Stretch(noticeLbl);
-            CascadeUI.Text(noticeLbl, "Note: Accessing your local Windows PC windows, mouse & keyboard.", 10.5f,
+            RectTransform noticeRt = NonsenseUI.TopLeft("PcNotice", _pickerRect, 14f, 42f, 532f, 24f);
+            ApplyUiMat(NonsenseUI.Panel(noticeRt, _colAccent.WithAlpha(0.18f), 7));
+            RectTransform noticeLbl = NonsenseUI.Rect("Lbl", noticeRt);
+            NonsenseUI.Stretch(noticeLbl);
+            NonsenseUI.Text(noticeLbl, "Note: Accessing your local Windows PC windows, mouse & keyboard.", 10.5f,
                 _colMuted, TextAlignmentOptions.Center, true, false);
 
-            _pickerGridContainer = CascadeUI.TopLeft("Grid", _pickerRect, 14f, 74f, 532f, 320f);
+            _pickerGridContainer = NonsenseUI.TopLeft("Grid", _pickerRect, 14f, 74f, 532f, 320f);
             _pickerRoot.SetActive(false);
         }
 
@@ -959,19 +959,19 @@ namespace CascadeMenu.Mods.Desktop
                 float left = col * (cardW + gapX);
                 float top = row * (cardH + gapY);
 
-                RectTransform cardRt = CascadeUI.TopLeft("Card_" + i, _pickerGridContainer, left, top, cardW, cardH);
+                RectTransform cardRt = NonsenseUI.TopLeft("Card_" + i, _pickerGridContainer, left, top, cardW, cardH);
                 Color cardBgCol = new Color(1f, 1f, 1f, 0.08f);
-                Image cardBg = CascadeUI.Panel(cardRt, cardBgCol, 10);
+                Image cardBg = NonsenseUI.Panel(cardRt, cardBgCol, 10);
                 ApplyUiMat(cardBg);
 
                 // App icon box on left
-                RectTransform iconHolder = CascadeUI.TopLeft("IconBox", cardRt, 10f, 10f, 36f, 36f);
-                ApplyUiMat(CascadeUI.Panel(iconHolder, new Color(1f, 1f, 1f, 0.08f), 8));
+                RectTransform iconHolder = NonsenseUI.TopLeft("IconBox", cardRt, 10f, 10f, 36f, 36f);
+                ApplyUiMat(NonsenseUI.Panel(iconHolder, new Color(1f, 1f, 1f, 0.08f), 8));
 
                 Texture2D appIcon = entry.IsFullScreen ? null : GetCachedAppIcon(entry.Hwnd);
                 if (appIcon != null)
                 {
-                    RectTransform rawRt = CascadeUI.Center("RawIcon", iconHolder, 0f, 0f, 28f, 28f);
+                    RectTransform rawRt = NonsenseUI.Center("RawIcon", iconHolder, 0f, 0f, 28f, 28f);
                     RawImage raw = rawRt.gameObject.AddComponent<RawImage>();
                     raw.texture = appIcon;
                     raw.color = Color.white;
@@ -980,8 +980,8 @@ namespace CascadeMenu.Mods.Desktop
                 }
                 else
                 {
-                    RectTransform symRt = CascadeUI.Center("SymIcon", iconHolder, 0f, 0f, 22f, 22f);
-                    ApplyUiMat(CascadeUI.Image(symRt, CascadeIcons.Get(entry.IsFullScreen ? CascadeIcon.Monitor : CascadeIcon.Windows),
+                    RectTransform symRt = NonsenseUI.Center("SymIcon", iconHolder, 0f, 0f, 22f, 22f);
+                    ApplyUiMat(NonsenseUI.Image(symRt, NonsenseIcons.Get(entry.IsFullScreen ? NonsenseIcon.Monitor : NonsenseIcon.Windows),
                         _colAccent, Image.Type.Simple));
                 }
 
@@ -989,13 +989,13 @@ namespace CascadeMenu.Mods.Desktop
                 string cleanTitle = string.IsNullOrEmpty(entry.Title) ? "Untitled Window" : entry.Title;
                 if (cleanTitle.Length > 26) cleanTitle = cleanTitle.Substring(0, 23) + "...";
 
-                RectTransform tRt = CascadeUI.TopLeft("CardTitle", cardRt, 54f, 8f, cardW - 62f, 20f);
-                CascadeUI.Text(tRt, cleanTitle, 11.5f, _colText, TextAlignmentOptions.MidlineLeft, true, false);
+                RectTransform tRt = NonsenseUI.TopLeft("CardTitle", cardRt, 54f, 8f, cardW - 62f, 20f);
+                NonsenseUI.Text(tRt, cleanTitle, 11.5f, _colText, TextAlignmentOptions.MidlineLeft, true, false);
 
                 string sub = (string.IsNullOrEmpty(entry.ProcessName) ? "App" : entry.ProcessName)
                              + " · " + entry.Width + "×" + entry.Height;
-                RectTransform sRt = CascadeUI.TopLeft("CardSub", cardRt, 54f, 29f, cardW - 62f, 18f);
-                CascadeUI.Text(sRt, sub, 9.5f, _colMuted, TextAlignmentOptions.MidlineLeft, false, false);
+                RectTransform sRt = NonsenseUI.TopLeft("CardSub", cardRt, 54f, 29f, cardW - 62f, 18f);
+                NonsenseUI.Text(sRt, sub, 9.5f, _colMuted, TextAlignmentOptions.MidlineLeft, false, false);
 
                 Win32DesktopBridge.WindowEntry captured = entry;
                 _pickerButtons.Add(new InteractiveRect
@@ -1016,7 +1016,7 @@ namespace CascadeMenu.Mods.Desktop
 
         private void PositionChooserInFrontOfHead()
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null || _pickerRoot == null) return;
 
             Transform head = cam.transform;
@@ -1026,79 +1026,79 @@ namespace CascadeMenu.Mods.Desktop
         }
 
         // -----------------------------------------------------------------
-        // Cascade Floating Dock (macOS Glass Bar + Media Controls)
+        // Nonsense Floating Dock (macOS Glass Bar + Media Controls)
         // -----------------------------------------------------------------
-        private void BuildCascadeDock()
+        private void BuildNonsenseDock()
         {
-            _dockRoot = new GameObject("CascadeWindowsDock");
+            _dockRoot = new GameObject("NonsenseWindowsDock");
             _dockRoot.transform.SetParent(transform, false);
 
             var canvasGo = new GameObject("DockCanvas");
             canvasGo.transform.SetParent(_dockRoot.transform, false);
             _dockCanvas = canvasGo.AddComponent<Canvas>();
             _dockCanvas.renderMode = RenderMode.WorldSpace;
-            _dockCanvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            _dockCanvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
             canvasRt.sizeDelta = new Vector2(460f, 130f);
             canvasRt.localScale = Vector3.one * 0.00085f;
 
             // Hover tooltip above dock
-            RectTransform tipRt = CascadeUI.Center("Tooltip", canvasRt, 0f, 44f, 360f, 20f);
-            _dockTooltipText = CascadeUI.Text(tipRt, "Cascade Windows Overlay", 11.5f, _colText,
+            RectTransform tipRt = NonsenseUI.Center("Tooltip", canvasRt, 0f, 44f, 360f, 20f);
+            _dockTooltipText = NonsenseUI.Text(tipRt, "Nonsense Windows Overlay", 11.5f, _colText,
                 TextAlignmentOptions.Center, true, false);
 
-            // Main Cascade Dock pill
-            _dockBarRect = CascadeUI.Center("DockBar", canvasRt, 0f, 8f, 452f, 54f);
-            ApplyUiMat(CascadeUI.Panel(_dockBarRect, _colGlassBg, 18));
-            RectTransform dockOutline = CascadeUI.Rect("Outline", _dockBarRect);
-            CascadeUI.Stretch(dockOutline);
-            ApplyUiMat(CascadeUI.Outline(dockOutline, _colBorder, 18));
+            // Main Nonsense Dock pill
+            _dockBarRect = NonsenseUI.Center("DockBar", canvasRt, 0f, 8f, 452f, 54f);
+            ApplyUiMat(NonsenseUI.Panel(_dockBarRect, _colGlassBg, 18));
+            RectTransform dockOutline = NonsenseUI.Rect("Outline", _dockBarRect);
+            NonsenseUI.Stretch(dockOutline);
+            ApplyUiMat(NonsenseUI.Outline(dockOutline, _colBorder, 18));
 
             float x = 10f;
             AddIconButton(_dockButtons, _dockBarRect, "AddWin", ref x, 38f, 38f,
-                CascadeIcon.Windows, _colAccent.WithAlpha(0.45f), "Add Windows App",
+                NonsenseIcon.Windows, _colAccent.WithAlpha(0.45f), "Add Windows App",
                 () => SetPickerVisible(!_pickerVisible));
 
             AddIconButton(_dockButtons, _dockBarRect, "DockKb", ref x, 38f, 38f,
-                CascadeIcon.Keyboard, new Color(1f, 1f, 1f, 0.12f), "Toggle VR Keyboard",
+                NonsenseIcon.Keyboard, new Color(1f, 1f, 1f, 0.12f), "Toggle VR Keyboard",
                 () => SetKeyboardVisible(!_keyboardVisible));
 
             AddIconButton(_dockButtons, _dockBarRect, "DockRecenter", ref x, 38f, 38f,
-                CascadeIcon.Recenter, new Color(1f, 1f, 1f, 0.12f), "Recenter Dock & Window", () =>
+                NonsenseIcon.Recenter, new Color(1f, 1f, 1f, 0.12f), "Recenter Dock & Window", () =>
                 {
                     PositionDockInFrontOfHead();
                     if (_focusedPanel != null && !_focusedPanel.DockedToHud)
                         PlacePanelInWorld(_focusedPanel, 0);
                 });
 
-            _dockTilesContainer = CascadeUI.TopLeft("Tiles", _dockBarRect, x + 4f, 8f, 180f, 38f);
+            _dockTilesContainer = NonsenseUI.TopLeft("Tiles", _dockBarRect, x + 4f, 8f, 180f, 38f);
 
             // Live Clock & Date
-            RectTransform clockRt = CascadeUI.TopLeft("Clock", _dockBarRect, 346f, 8f, 96f, 38f);
-            RectTransform timeRt = CascadeUI.TopLeft("Time", clockRt, 0f, 0f, 96f, 20f);
-            _clockTimeText = CascadeUI.Text(timeRt, DateTime.Now.ToString("h:mm tt"), 12f, _colText,
+            RectTransform clockRt = NonsenseUI.TopLeft("Clock", _dockBarRect, 346f, 8f, 96f, 38f);
+            RectTransform timeRt = NonsenseUI.TopLeft("Time", clockRt, 0f, 0f, 96f, 20f);
+            _clockTimeText = NonsenseUI.Text(timeRt, DateTime.Now.ToString("h:mm tt"), 12f, _colText,
                 TextAlignmentOptions.MidlineRight, true, false);
-            RectTransform dateRt = CascadeUI.TopLeft("Date", clockRt, 0f, 19f, 96f, 18f);
-            _clockDateText = CascadeUI.Text(dateRt, DateTime.Now.ToString("MM/dd/yyyy"), 9.5f, _colMuted,
+            RectTransform dateRt = NonsenseUI.TopLeft("Date", clockRt, 0f, 19f, 96f, 18f);
+            _clockDateText = NonsenseUI.Text(dateRt, DateTime.Now.ToString("MM/dd/yyyy"), 9.5f, _colMuted,
                 TextAlignmentOptions.MidlineRight, false, false);
 
             // Compact Media Controls pill right beneath the Dock (proper crisp SF-Symbol media icons!)
-            _mediaBarRect = CascadeUI.Center("MediaBar", canvasRt, 0f, -40f, 166f, 36f);
-            ApplyUiMat(CascadeUI.Panel(_mediaBarRect, _colGlassBg, 14));
-            RectTransform mOutline = CascadeUI.Rect("Outline", _mediaBarRect);
-            CascadeUI.Stretch(mOutline);
-            ApplyUiMat(CascadeUI.Outline(mOutline, _colBorder, 14));
+            _mediaBarRect = NonsenseUI.Center("MediaBar", canvasRt, 0f, -40f, 166f, 36f);
+            ApplyUiMat(NonsenseUI.Panel(_mediaBarRect, _colGlassBg, 14));
+            RectTransform mOutline = NonsenseUI.Rect("Outline", _mediaBarRect);
+            NonsenseUI.Stretch(mOutline);
+            ApplyUiMat(NonsenseUI.Outline(mOutline, _colBorder, 14));
 
             float mx = 10f;
             AddIconButton(_dockButtons, _mediaBarRect, "PrevTrack", ref mx, 44f, 26f,
-                CascadeIcon.PrevTrack, new Color(1f, 1f, 1f, 0.10f), "Previous Track",
+                NonsenseIcon.PrevTrack, new Color(1f, 1f, 1f, 0.10f), "Previous Track",
                 () => Win32DesktopBridge.SendVirtualKey(VK_MEDIA_PREV_TRACK));
             AddIconButton(_dockButtons, _mediaBarRect, "PlayPause", ref mx, 48f, 26f,
-                CascadeIcon.Pause, _colAccent.WithAlpha(0.36f), "Play / Pause Media",
+                NonsenseIcon.Pause, _colAccent.WithAlpha(0.36f), "Play / Pause Media",
                 () => Win32DesktopBridge.SendVirtualKey(VK_MEDIA_PLAY_PAUSE));
             AddIconButton(_dockButtons, _mediaBarRect, "NextTrack", ref mx, 44f, 26f,
-                CascadeIcon.NextTrack, new Color(1f, 1f, 1f, 0.10f), "Next Track",
+                NonsenseIcon.NextTrack, new Color(1f, 1f, 1f, 0.10f), "Next Track",
                 () => Win32DesktopBridge.SendVirtualKey(VK_MEDIA_NEXT_TRACK));
 
             _dockRoot.SetActive(_dockVisible);
@@ -1108,13 +1108,13 @@ namespace CascadeMenu.Mods.Desktop
         private void AddTextButton(List<InteractiveRect> list, RectTransform parent, string name,
             ref float x, float w, float h, string label, Color bgColor, string tooltip, Action onClick)
         {
-            RectTransform rt = CascadeUI.TopLeft(name, parent, x, (parent.sizeDelta.y - h) * 0.5f, w, h);
+            RectTransform rt = NonsenseUI.TopLeft(name, parent, x, (parent.sizeDelta.y - h) * 0.5f, w, h);
             x += w + 7f;
-            Image bg = CascadeUI.Panel(rt, bgColor, 9);
+            Image bg = NonsenseUI.Panel(rt, bgColor, 9);
             ApplyUiMat(bg);
-            RectTransform lblRt = CascadeUI.Rect("Lbl", rt);
-            CascadeUI.Stretch(lblRt);
-            CascadeUI.Text(lblRt, label, 11f, _colText, TextAlignmentOptions.Center, true, false);
+            RectTransform lblRt = NonsenseUI.Rect("Lbl", rt);
+            NonsenseUI.Stretch(lblRt);
+            NonsenseUI.Text(lblRt, label, 11f, _colText, TextAlignmentOptions.Center, true, false);
             list.Add(new InteractiveRect
             {
                 Rect = rt,
@@ -1141,15 +1141,15 @@ namespace CascadeMenu.Mods.Desktop
                 bool isFocused = p == _focusedPanel;
                 Color bgCol = isFocused ? _colAccent.WithAlpha(0.42f) : new Color(1f, 1f, 1f, 0.12f);
 
-                RectTransform rt = CascadeUI.TopLeft("Tile_" + i, _dockTilesContainer, x, 0f, 38f, 38f);
+                RectTransform rt = NonsenseUI.TopLeft("Tile_" + i, _dockTilesContainer, x, 0f, 38f, 38f);
                 x += 43f;
-                Image bg = CascadeUI.Panel(rt, bgCol, 10);
+                Image bg = NonsenseUI.Panel(rt, bgCol, 10);
                 ApplyUiMat(bg);
 
                 Texture2D iconTex = p.Entry.IsFullScreen ? null : GetCachedAppIcon(p.Entry.Hwnd);
                 if (iconTex != null)
                 {
-                    RectTransform rawRt = CascadeUI.Center("Icon", rt, 0f, 1f, 22f, 22f);
+                    RectTransform rawRt = NonsenseUI.Center("Icon", rt, 0f, 1f, 22f, 22f);
                     RawImage raw = rawRt.gameObject.AddComponent<RawImage>();
                     raw.texture = iconTex;
                     raw.color = Color.white;
@@ -1163,15 +1163,15 @@ namespace CascadeMenu.Mods.Desktop
                         : (!string.IsNullOrEmpty(p.Entry.ProcessName)
                             ? p.Entry.ProcessName.Substring(0, Math.Min(2, p.Entry.ProcessName.Length)).ToUpperInvariant()
                             : "W" + (i + 1));
-                    RectTransform tagRt = CascadeUI.Rect("Tag", rt);
-                    CascadeUI.Stretch(tagRt);
-                    CascadeUI.Text(tagRt, tag, 11f, _colText, TextAlignmentOptions.Center, true, false);
+                    RectTransform tagRt = NonsenseUI.Rect("Tag", rt);
+                    NonsenseUI.Stretch(tagRt);
+                    NonsenseUI.Text(tagRt, tag, 11f, _colText, TextAlignmentOptions.Center, true, false);
                 }
 
                 if (p.Visible)
                 {
-                    RectTransform dot = CascadeUI.Center("Dot", rt, 0f, -15f, 5f, 5f);
-                    ApplyUiMat(CascadeUI.Image(dot, CascadeSprites.Circle(),
+                    RectTransform dot = NonsenseUI.Center("Dot", rt, 0f, -15f, 5f, 5f);
+                    ApplyUiMat(NonsenseUI.Image(dot, NonsenseSprites.Circle(),
                         p.DockedToHud ? _colAccent : Color.white, Image.Type.Simple));
                 }
 
@@ -1204,7 +1204,7 @@ namespace CascadeMenu.Mods.Desktop
 
         private void PositionDockInFrontOfHead()
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null || _dockRoot == null) return;
             Transform head = cam.transform;
             Vector3 flatFwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
@@ -1216,27 +1216,27 @@ namespace CascadeMenu.Mods.Desktop
         }
 
         // -----------------------------------------------------------------
-        // Cascade VR Keyboard
+        // Nonsense VR Keyboard
         // -----------------------------------------------------------------
         private void BuildVrKeyboard()
         {
-            _keyboardRoot = new GameObject("CascadeWindowsKeyboard");
+            _keyboardRoot = new GameObject("NonsenseWindowsKeyboard");
             _keyboardRoot.transform.SetParent(transform, false);
 
             var canvasGo = new GameObject("KbCanvas");
             canvasGo.transform.SetParent(_keyboardRoot.transform, false);
             _keyboardCanvas = canvasGo.AddComponent<Canvas>();
             _keyboardCanvas.renderMode = RenderMode.WorldSpace;
-            _keyboardCanvas.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            _keyboardCanvas.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             _keyboardRect = canvasGo.GetComponent<RectTransform>();
             _keyboardRect.sizeDelta = new Vector2(660f, 208f);
             _keyboardRect.localScale = Vector3.one * 0.00085f;
 
-            ApplyUiMat(CascadeUI.Panel(_keyboardRect, _colGlassBg, 14));
-            RectTransform outline = CascadeUI.Rect("Outline", _keyboardRect);
-            CascadeUI.Stretch(outline);
-            ApplyUiMat(CascadeUI.Outline(outline, _colBorder, 14));
+            ApplyUiMat(NonsenseUI.Panel(_keyboardRect, _colGlassBg, 14));
+            RectTransform outline = NonsenseUI.Rect("Outline", _keyboardRect);
+            NonsenseUI.Stretch(outline);
+            ApplyUiMat(NonsenseUI.Outline(outline, _colBorder, 14));
 
             BuildKeyRow(0, new[]
             {
@@ -1288,17 +1288,17 @@ namespace CascadeMenu.Mods.Desktop
                 string shft = keys[i].shifted;
                 float w = usableW * (keys[i].weight / totalWeight);
 
-                RectTransform rt = CascadeUI.TopLeft("Key_" + rowIndex + "_" + i, _keyboardRect, x, y, w, 33f);
+                RectTransform rt = NonsenseUI.TopLeft("Key_" + rowIndex + "_" + i, _keyboardRect, x, y, w, 33f);
                 x += w + gap;
 
                 bool isSpecial = norm.Length > 1;
                 Color keyCol = isSpecial ? _colAccent.WithAlpha(0.24f) : new Color(1f, 1f, 1f, 0.13f);
-                Image bg = CascadeUI.Panel(rt, keyCol, 6);
+                Image bg = NonsenseUI.Panel(rt, keyCol, 6);
                 ApplyUiMat(bg);
 
-                RectTransform lblRt = CascadeUI.Rect("Lbl", rt);
-                CascadeUI.Stretch(lblRt);
-                TextMeshProUGUI lbl = CascadeUI.Text(lblRt, norm, isSpecial ? 10f : 12.5f, _colText,
+                RectTransform lblRt = NonsenseUI.Rect("Lbl", rt);
+                NonsenseUI.Stretch(lblRt);
+                TextMeshProUGUI lbl = NonsenseUI.Text(lblRt, norm, isSpecial ? 10f : 12.5f, _colText,
                     TextAlignmentOptions.Center, true, false);
 
                 if (!isSpecial)
@@ -1387,7 +1387,7 @@ namespace CascadeMenu.Mods.Desktop
         private void PositionKeyboardUnderAnchor()
         {
             if (_keyboardRoot == null) return;
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null) return;
 
             Transform head = cam.transform;
@@ -1401,7 +1401,7 @@ namespace CascadeMenu.Mods.Desktop
         // -----------------------------------------------------------------
         private void BuildLaserAndCursor()
         {
-            var laserGo = new GameObject("CascadeWindowsLaser");
+            var laserGo = new GameObject("NonsenseWindowsLaser");
             laserGo.transform.SetParent(transform, false);
             _laser = laserGo.AddComponent<LineRenderer>();
             _laser.useWorldSpace = true;
@@ -1426,12 +1426,12 @@ namespace CascadeMenu.Mods.Desktop
             // Authentic Windows default mouse cursor (IDC_ARROW from user32.dll, with classic WinXP fallback)
             Vector2 cursorPivot;
             _cursorArrowSprite = BuildArrowCursorSprite(out cursorPivot);
-            _cursorObj = new GameObject("CascadeWindowsCursor");
+            _cursorObj = new GameObject("NonsenseWindowsCursor");
             _cursorObj.transform.SetParent(transform, false);
             Canvas c = _cursorObj.AddComponent<Canvas>();
             c.renderMode = RenderMode.WorldSpace;
             c.sortingOrder = 415;
-            c.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            c.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             RectTransform crt = _cursorObj.GetComponent<RectTransform>();
             crt.sizeDelta = new Vector2(32f, 32f);
@@ -1446,17 +1446,17 @@ namespace CascadeMenu.Mods.Desktop
             _cursorObj.SetActive(false);
 
             // Click Test visual ring marker (appears briefly at exact click point)
-            _clickMarkerObj = new GameObject("CascadeWindowsClickMarker");
+            _clickMarkerObj = new GameObject("NonsenseWindowsClickMarker");
             _clickMarkerObj.transform.SetParent(transform, false);
             Canvas mc = _clickMarkerObj.AddComponent<Canvas>();
             mc.renderMode = RenderMode.WorldSpace;
             mc.sortingOrder = 414;
-            mc.worldCamera = CascadeMenuBehaviour.ResolveViewCamera();
+            mc.worldCamera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             RectTransform mrt = _clickMarkerObj.GetComponent<RectTransform>();
             mrt.sizeDelta = new Vector2(26f, 26f);
             mrt.localScale = Vector3.one * 0.0009f;
-            _clickMarkerImg = CascadeUI.Outline(mrt, _colAccent, 13);
+            _clickMarkerImg = NonsenseUI.Outline(mrt, _colAccent, 13);
             ApplyUiMat(_clickMarkerImg);
             _clickMarkerObj.SetActive(false);
         }
@@ -1572,7 +1572,7 @@ namespace CascadeMenu.Mods.Desktop
 
         private void UpdatePoses()
         {
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null) return;
             Transform head = cam.transform;
             float smooth = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
@@ -1711,7 +1711,7 @@ namespace CascadeMenu.Mods.Desktop
                             _pcDragDistance = Mathf.Clamp(_pcDragDistance + pcScrollNotches * 0.18f, 0.40f, 5.0f);
 
                         Vector3 desiredPos = rayOrigin + rayDir * _pcDragDistance + _pcDragOffset;
-                        Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+                        Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
                         Quaternion desiredRot = cam != null
                             ? Quaternion.LookRotation((desiredPos - cam.transform.position).normalized, Vector3.up)
                             : _grabbedTransform.rotation;
@@ -1899,7 +1899,7 @@ namespace CascadeMenu.Mods.Desktop
 
                 if (Mathf.Abs(depthDelta) > 0.0001f)
                 {
-                    Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+                    Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
                     Vector3 anchor = XRSettings.isDeviceActive ? rayOrigin : (cam != null ? cam.transform.position : rayOrigin);
                     Vector3 toPanel = bestPanel.Root.transform.position - anchor;
                     float curDist = toPanel.magnitude;
@@ -2065,7 +2065,7 @@ namespace CascadeMenu.Mods.Desktop
             {
                 _dockTooltipText.text = (_hoveredButton != null && !string.IsNullOrEmpty(_hoveredButton.Tooltip))
                     ? _hoveredButton.Tooltip
-                    : (_focusedPanel != null && _focusedPanel.Entry != null ? _focusedPanel.Entry.DisplayLabel : "Cascade Windows");
+                    : (_focusedPanel != null && _focusedPanel.Entry != null ? _focusedPanel.Entry.DisplayLabel : "Nonsense Windows");
             }
         }
 
@@ -2173,7 +2173,7 @@ namespace CascadeMenu.Mods.Desktop
                 }
             }
 
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (cam == null) return false;
             handTransform = cam.transform;
 

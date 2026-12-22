@@ -3,10 +3,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     /// <summary>
     /// Opens the QR_Code window: a screen UI (on your monitor, not in the world)

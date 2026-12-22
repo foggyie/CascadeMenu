@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun.Sounds
+namespace NonsenseMenu.Mods.Fun.Sounds
 {
     /// <summary>
     /// Custom Hand Taps: hand taps play a sound you choose instead of the
@@ -72,7 +72,7 @@ namespace CascadeMenu.Mods.Fun.Sounds
             AddSetting(ModSetting.Button("gameNext", "Next game sound", "Pick the game sound after this one, and hear it", "▶",
                 () => { GameSound = GameSounds.Step(GameSound, 1); Source = 0; Preview(); }));
             AddSetting(ModSetting.Dropdown("pack", "Sound folder",
-                "A folder in BepInEx/config/CascadeMenu/HandTaps (Sound = Sound folder). Each tap plays one of its files at random",
+                "A folder in BepInEx/config/NonsenseMenu/HandTaps (Sound = Sound folder). Each tap plays one of its files at random",
                 _packNames, () => _pack, v => { _pack = Mathf.Clamp(v, 0, _packNames.Length - 1); LoadPack(); }));
             AddSetting(ModSetting.Info("packInfo", "In that folder", "How many sound files it found",
                 () => (Left.Count + Right.Count + Both.Count) + " sound file(s)" + (Left.Count + Right.Count > 0 ? " (" + Left.Count + " left, " + Right.Count + " right)" : string.Empty)));
@@ -83,7 +83,7 @@ namespace CascadeMenu.Mods.Fun.Sounds
             AddSetting(ModSetting.Button("preview", "Preview", "Hear the tap sound", "Play", Preview));
             AddSetting(ModSetting.Button("reload", "Reload files", "Look for files again after you change the folder", "Reload",
                 () => { SoundFiles.Reload(); LoadPack(); }));
-            AddSetting(ModSetting.Button("openFolder", "Sounds folder", "Open BepInEx/config/CascadeMenu/HandTaps in File Explorer", "Open",
+            AddSetting(ModSetting.Button("openFolder", "Sounds folder", "Open BepInEx/config/NonsenseMenu/HandTaps in File Explorer", "Open",
                 () => CustomMenuSoundsMod.OpenFolder(_folder)));
             AddSetting(ModSetting.Info("external", "Uses outside program",
                 "Note: only the Open folder button starts a program (File Explorer). The sounds themselves play inside the game",
@@ -154,7 +154,7 @@ namespace CascadeMenu.Mods.Fun.Sounds
             if (_harmony != null) return;
             try
             {
-                _harmony = new Harmony("cascade.custom.handtaps");
+                _harmony = new Harmony("nonsense.custom.handtaps");
                 var target = AccessTools.Method(typeof(VRRig), "PlayHandTapLocal");
                 // After Mute Hand Taps, so a muted tap stays muted.
                 if (target != null)

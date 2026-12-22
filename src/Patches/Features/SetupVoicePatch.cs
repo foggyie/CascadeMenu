@@ -1,9 +1,9 @@
 using System;
 using System.Reflection;
 using HarmonyLib;
-using CascadeMenu.Mods.Tools;
+using NonsenseMenu.Mods.Tools;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Automatically re-applies High Quality Microphone settings whenever

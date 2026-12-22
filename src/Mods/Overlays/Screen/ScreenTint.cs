@@ -1,16 +1,16 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Full-view colour filter. A camera-parented quad covers the whole view so
@@ -79,16 +79,16 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             CreateHud();
             ProfilerStats.Register("screentint", "Screen Tint", "Full-view colour filter");
-            Plugin.Log?.LogInfo("Cascade Screen Tint active.");
+            Plugin.Log?.LogInfo("Nonsense Screen Tint active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Screen Tint stopped.");
+            Plugin.Log?.LogInfo("Nonsense Screen Tint stopped.");
         }
 
         public override void LateUpdate()
@@ -99,7 +99,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -114,16 +114,16 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             Transform fallback = Plugin.Root != null ? Plugin.Root.transform : null;
-            _canvas = OverlayCanvas.Create("CascadeScreenTint", _camera, fallback, 190,
+            _canvas = OverlayCanvas.Create("NonsenseScreenTint", _camera, fallback, 190,
                 new Vector2(CanvasSize, CanvasSize), CanvasScale,
                 new Vector3(0f, 0f, ViewDistance), out _canvasRect, out _);
 
-            RectTransform rect = CascadeUI.Rect("Tint", _canvasRect);
-            CascadeUI.Stretch(rect);
-            _tint = CascadeUI.Solid(rect, Color.clear);
+            RectTransform rect = NonsenseUI.Rect("Tint", _canvasRect);
+            NonsenseUI.Stretch(rect);
+            _tint = NonsenseUI.Solid(rect, Color.clear);
 
             ApplyTint();
         }

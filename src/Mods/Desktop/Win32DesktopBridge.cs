@@ -4,17 +4,17 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Desktop
+namespace NonsenseMenu.Mods.Desktop
 {
     /// <summary>
     /// Native Windows 10/11 bridge for enumerating desktop windows, capturing
@@ -527,7 +527,7 @@ namespace CascadeMenu.Mods.Desktop
 
                     var tex = new Texture2D(size, size, TextureFormat.BGRA32, false)
                     {
-                        name = "CascadeWinDefaultCursor",
+                        name = "NonsenseWinDefaultCursor",
                         filterMode = FilterMode.Point,
                         wrapMode = TextureWrapMode.Clamp
                     };
@@ -641,7 +641,7 @@ namespace CascadeMenu.Mods.Desktop
 
                     var tex = new Texture2D(size, size, TextureFormat.BGRA32, false)
                     {
-                        name = "CascadeWinIcon",
+                        name = "NonsenseWinIcon",
                         filterMode = FilterMode.Bilinear,
                         wrapMode = TextureWrapMode.Clamp
                     };
@@ -1146,7 +1146,7 @@ namespace CascadeMenu.Mods.Desktop
                 _texHeight = height;
                 Texture = new Texture2D(width, height, TextureFormat.BGRA32, false)
                 {
-                    name = "CascadeWinOverlayCapture",
+                    name = "NonsenseWinOverlayCapture",
                     filterMode = FilterMode.Bilinear,
                     wrapMode = TextureWrapMode.Clamp
                 };

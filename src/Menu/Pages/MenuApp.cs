@@ -1,24 +1,24 @@
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
-using CascadeMenu.Mods.Sandbox;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Desktop;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Fun;
-using CascadeMenu.Mods.Game;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Performance;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Menu.Skins;
+using NonsenseMenu.Mods.Sandbox;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Desktop;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Fun;
+using NonsenseMenu.Mods.Game;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Performance;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Menu.Skins;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Builds the page tree. Every open rebuilds it so live data (players, room)
@@ -30,16 +30,16 @@ namespace CascadeMenu.Menu
         /// Settings → Dear ImGui. Sub-headers split it into Look, Layout,
         /// Top bar, VR and Overlays (the ImGui menu shows those as sub-tabs).
         /// </summary>
-        private static void BuildImGuiSettings(CascadePage settings, MenuConfig config, CascadeMenuBehaviour menu)
+        private static void BuildImGuiSettings(NonsensePage settings, MenuConfig config, NonsenseMenuBehaviour menu)
         {
-            CascadeSection s = settings.Section("Dear ImGui", "Look, layout and behaviour of the Dear ImGui menu style");
+            NonsenseSection s = settings.Section("Dear ImGui", "Look, layout and behaviour of the Dear ImGui menu style");
             s.LiveLabel("Status", "Whether Dear ImGui is running on this PC",
                     () => config.MenuStyle.Value != 2 ? "Not in use (pick it in Menu style)"
                         : ImGuiMenu.ImGuiBridge.IsOpen ? "Running" : (ImGuiMenu.ImGuiBridge.Problem ?? "Ready"),
                     () => ImGuiMenu.ImGuiBridge.IsOpen);
 
             s.Subheader("Look")
-                .Dropdown("Skin", "Cascade: the regular layout. Primordial: icon tabs along the bottom, sub-tabs on the left. " +
+                .Dropdown("Skin", "Nonsense: the regular layout. Primordial: icon tabs along the bottom, sub-tabs on the left. " +
                               "Astral: gradient banner with stars, sub-tab dropdown. Neverlose: dark sidebar, pill switches, blue accent. " +
                               "Panorama: CS-style see-through panel, underlined tabs. VGUI: classic olive GoldSrc window. " +
                               "Skeet: gamesense look, rainbow line, icon tabs down the left, green accent. " +
@@ -47,7 +47,7 @@ namespace CascadeMenu.Menu
                     ImGuiMenu.ImGuiSkin.Names,
                     () => config.ImGuiSkin.Value,
                     index => config.ImGuiSkin.Value = index)
-                .Dropdown("Colors","Classic ImGui grey, follow the Cascade theme, or your own accent color",
+                .Dropdown("Colors","Classic ImGui grey, follow the Nonsense theme, or your own accent color",
                     new[] { "Follow menu theme", "Custom accent", "Classic grey" },
                     () => config.ImGuiColorMode.Value,
                     index => config.ImGuiColorMode.Value = index)
@@ -133,7 +133,7 @@ namespace CascadeMenu.Menu
                     () => config.ImGuiSoftCursor.Value,
                     value => config.ImGuiSoftCursor.Value = value);
 
-            string[] imguiImages = CascadeBackgroundManager.ListImageNames(config.BackgroundImagePath.Value);
+            string[] imguiImages = NonsenseBackgroundManager.ListImageNames(config.BackgroundImagePath.Value);
             s.Subheader("Background")
                 .Dropdown("Background", "Solid is fully solid (ignores Window opacity). Clear is see-through, Frosted is milky glass (in VR there is nothing behind to blur), Image shows your picture",
                     new[] { "Solid (default)", "Clear", "Frosted glass", "Image" },
@@ -145,8 +145,8 @@ namespace CascadeMenu.Menu
                         if (index == 0) { config.WindowSurfaceStyle.Value = 2; config.WindowSolidness.Value = 1.00f; }
                         else if (index == 1) { config.WindowSurfaceStyle.Value = 1; config.WindowSolidness.Value = 0.10f; }
                         else if (index == 2) { config.WindowSurfaceStyle.Value = 0; config.WindowSolidness.Value = 0.55f; }
-                        if (index == 3 && CascadeBackgroundManager.CurrentTexture == null)
-                            CascadeBackgroundManager.SyncFromConfig(config, true);
+                        if (index == 3 && NonsenseBackgroundManager.CurrentTexture == null)
+                            NonsenseBackgroundManager.SyncFromConfig(config, true);
                     })
                 .Button("Upload image", "Pick a PNG or JPG from your PC (switches Background to Image). Note: the file dialog opens through PowerShell",
                     "Browse...", () =>
@@ -154,9 +154,9 @@ namespace CascadeMenu.Menu
                         config.ImGuiBackground.Value = 3;
                         menu.BrowseBackgroundImage();
                     }, true)
-                .Dropdown("Image", "Pictures in BepInEx/config/CascadeMenu/Backgrounds (shared with the macOS window)",
+                .Dropdown("Image", "Pictures in BepInEx/config/NonsenseMenu/Backgrounds (shared with the macOS window)",
                     imguiImages,
-                    () => CascadeBackgroundManager.IndexOfImage(imguiImages, config.BackgroundImagePath.Value),
+                    () => NonsenseBackgroundManager.IndexOfImage(imguiImages, config.BackgroundImagePath.Value),
                     index =>
                     {
                         if (index < 0 || index >= imguiImages.Length) return;
@@ -266,9 +266,9 @@ namespace CascadeMenu.Menu
                     value => value.ToString("0.00") + " s");
 
             s.Subheader("Top bar")
-                .TextField("Title", "Text in the title bar", "Cascade", 32,
+                .TextField("Title", "Text in the title bar", "Nonsense", 32,
                     () => config.ImGuiTitle.Value,
-                    value => config.ImGuiTitle.Value = string.IsNullOrEmpty(value) ? "Cascade" : value)
+                    value => config.ImGuiTitle.Value = string.IsNullOrEmpty(value) ? "Nonsense" : value)
                 .TextField("Your name", "Shown in the top bar (empty = your Gorilla Tag name)", "Your Gorilla Tag name", 24,
                     () => config.ImGuiName.Value,
                     value => config.ImGuiName.Value = value ?? string.Empty);
@@ -281,7 +281,7 @@ namespace CascadeMenu.Menu
             InfoToggle(s, config, "Show FPS", "Frames per second", 16);
             InfoToggle(s, config, "Show time", "The clock", 64);
             InfoToggle(s, config, "Show date", "Today's date", 128);
-            InfoToggle(s, config, "Show version", "Cascade version", 256);
+            InfoToggle(s, config, "Show version", "Nonsense version", 256);
             s.Toggle("24 hour clock", "15:04 instead of 3:04 PM",
                 () => config.ImGui24h.Value,
                 value => config.ImGui24h.Value = value);
@@ -389,7 +389,7 @@ namespace CascadeMenu.Menu
                     () => config.ImGuiHudAccent.Value = string.Empty, false);
         }
 
-        private static void InfoToggle(CascadeSection section, MenuConfig config, string title, string subtitle, int bit)
+        private static void InfoToggle(NonsenseSection section, MenuConfig config, string title, string subtitle, int bit)
         {
             section.Toggle(title, subtitle + " (top bar)",
                 () => (config.ImGuiInfoItems.Value & bit) != 0,
@@ -406,9 +406,9 @@ namespace CascadeMenu.Menu
             new Color(1f, 0.33f, 0.45f), new Color(0.95f, 0.4f, 0.85f), new Color(0.85f, 0.88f, 0.95f)
         };
 
-        public static List<CascadePage> Build(CascadeMenuBehaviour menu, MenuConfig config, MenuState state)
+        public static List<NonsensePage> Build(NonsenseMenuBehaviour menu, MenuConfig config, MenuState state)
         {
-            var pages = new List<CascadePage>();
+            var pages = new List<NonsensePage>();
             pages.Add(BuildHome(menu, config));
             pages.Add(EnabledModsPage.Build(menu));
             pages.Add(ThemesPage.Build(menu));
@@ -423,7 +423,7 @@ namespace CascadeMenu.Menu
             pages.Add(WorldPage.Build(menu));
             pages.Add(CosmeticBrowser.BuildCategoriesPage(menu));
             pages.Add(CosmeticShop.BuildPage(menu));
-            pages.Add(CascadeMenu.Mods.Cosmetics.NewCosmetics.BuildPage(menu));
+            pages.Add(NonsenseMenu.Mods.Cosmetics.NewCosmetics.BuildPage(menu));
 
             // One sidebar tab per discovered module category (Overlays, Tools,
             // Flight, Desktop, Performance, Super, ...). Skip categories that
@@ -440,7 +440,7 @@ namespace CascadeMenu.Menu
             pages.Add(ProfilerPage.Build(menu, config));
             if (config.DebugConsoleEnabled.Value)
             {
-                pages.Add(CascadeMenu.Mods.Tools.DebugConsole.BuildPage(menu, config));
+                pages.Add(NonsenseMenu.Mods.Tools.DebugConsole.BuildPage(menu, config));
             }
             pages.Add(BuildSettings(menu, config));
             pages.Add(BuildAbout());
@@ -458,11 +458,11 @@ namespace CascadeMenu.Menu
         private static readonly string[] CosmeticsHub = { "Shop", "New Cosmetics" };
         private static readonly string[] HomeHub = { "GunLib", "PropForge" };
 
-        private static void TuckAway(List<CascadePage> pages, CascadeMenuBehaviour menu)
+        private static void TuckAway(List<NonsensePage> pages, NonsenseMenuBehaviour menu)
         {
-            CascadePage settings = pages.Find(p => p.Title == "Settings");
-            CascadePage cosmetics = pages.Find(p => p.Title == "Cosmetics");
-            CascadePage home = pages.Find(p => p.Title == "Home");
+            NonsensePage settings = pages.Find(p => p.Title == "Settings");
+            NonsensePage cosmetics = pages.Find(p => p.Title == "Cosmetics");
+            NonsensePage home = pages.Find(p => p.Title == "Home");
 
             AddHub(pages, menu, settings, "More settings", "Themes, notifications, tools for the menu itself", SettingsHub);
             AddHub(pages, menu, cosmetics, "More", "The shop and what the last update added", CosmeticsHub);
@@ -474,12 +474,12 @@ namespace CascadeMenu.Menu
             AddHub(pages, menu, home, "More pages", "Pages that are not in the sidebar (fewer tabs)", all.ToArray());
         }
 
-        private static void AddHub(List<CascadePage> pages, CascadeMenuBehaviour menu, CascadePage hub, string title, string description, string[] titles)
+        private static void AddHub(List<NonsensePage> pages, NonsenseMenuBehaviour menu, NonsensePage hub, string title, string description, string[] titles)
         {
-            CascadeSection section = null;
+            NonsenseSection section = null;
             for (int i = 0; i < titles.Length; i++)
             {
-                CascadePage page = pages.Find(p => p.Title == titles[i]);
+                NonsensePage page = pages.Find(p => p.Title == titles[i]);
                 if (page == null || page == hub) continue;
                 page.HiddenFromSidebar = true;
                 if (hub == null) continue;
@@ -494,11 +494,11 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Home
         // -----------------------------------------------------------------
-        private static CascadePage BuildHome(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildHome(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var home = new CascadePage("Home", "Cascade for Gorilla Tag", CascadeIcon.Home);
+            var home = new NonsensePage("Home", "Nonsense for Gorilla Tag", NonsenseIcon.Home);
             home.Section("Welcome", "A macOS Sequoia inspired interface, rebuilt for VR.")
-                .Hero("Cascade", "Dark glass, traffic lights and native-feeling controls", PluginInfo.DisplayVersion)
+                .Hero("Nonsense", "Dark glass, traffic lights and native-feeling controls", PluginInfo.DisplayVersion)
                 .LiveLabel("Active mods", "Mods currently running in the background",
                     () => ModRegistry.ActiveCount + " active · " + ModRegistry.EnabledCount + " armed",
                     () => ModRegistry.ActiveCount > 0)
@@ -509,8 +509,8 @@ namespace CascadeMenu.Menu
                         menu.ShowToast("Panic Stop", "All active mods have been disarmed.");
                     }, false)
                 .Button("Re-center window", "Place the menu level, in front of you", "Recenter", menu.RecenterMenu, true)
-                .Button("Send a notification", "Preview the Cascade toast style", "Notify",
-                    () => menu.ShowToast("Cascade", "This is a notification."), false);
+                .Button("Send a notification", "Preview the Nonsense toast style", "Notify",
+                    () => menu.ShowToast("Nonsense", "This is a notification."), false);
 
             // Live lobby details live here now; the Players tab is just the
             // roster and the per-player actions.
@@ -527,10 +527,10 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Notifications
         // -----------------------------------------------------------------
-        private static CascadePage BuildNotifications(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildNotifications(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var page = new CascadePage("Notifications", "Pick which events pop up, and where", CascadeIcon.Sparkle);
-            page.Tag = "cascade.notifications";
+            var page = new NonsensePage("Notifications", "Pick which events pop up, and where", NonsenseIcon.Sparkle);
+            page.Tag = "nonsense.notifications";
 
             page.Section("Player events", "Shown even while the menu is closed")
                 .Toggle("Player joins", "Someone enters the room",
@@ -629,7 +629,7 @@ namespace CascadeMenu.Menu
             page.Section("Try it", "See the current look right away")
                 .Button("Test notification", "Show one notification with the current look", "Test",
                     () => StandaloneNotificationOverlay.Notify(
-                        "Cascade", "This is how notifications look now."), true)
+                        "Nonsense", "This is how notifications look now."), true)
                 .Button("Test a stack", "Show three at once to see how they stack", "Test x3",
                     () =>
                     {
@@ -659,9 +659,9 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Fun
         // -----------------------------------------------------------------
-        private static CascadePage BuildFun(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildFun(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var fun = FeatureCatalog.BuildPage(config, "Fun", "Toys and whole-lobby actions", CascadeIcon.Sparkle, menu);
+            var fun = FeatureCatalog.BuildPage(config, "Fun", "Toys and whole-lobby actions", NonsenseIcon.Sparkle, menu);
 
             fun.Section("Lobby", "Client-side actions, applied immediately")
                 .Button("Mark random player", "Lock the gun onto someone in the room", "Mark",
@@ -722,7 +722,7 @@ namespace CascadeMenu.Menu
                     ? (System.Action)(() => menu.OpenModSettings(captured))
                     : null;
 
-                CascadeSection constructionSection = fun.Section("Construction",
+                NonsenseSection constructionSection = fun.Section("Construction",
                         "Physics pieces, welding and demolition")
                     .Toggle(captured.Name,
                         "Aim with the grip; trigger builds, welds or fires",
@@ -750,9 +750,9 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Movement
         // -----------------------------------------------------------------
-        private static CascadePage BuildMovement(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildMovement(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var movement = FeatureCatalog.BuildPage(config, "Movement", "Flight, movement, stick mapping and gravity", CascadeIcon.Sliders, menu);
+            var movement = FeatureCatalog.BuildPage(config, "Movement", "Flight, movement, stick mapping and gravity", NonsenseIcon.Sliders, menu);
             // Flight and Movement are one tab now; the tag keeps "Back to Movement" links working.
             movement.Title = ModRegistry.DisplayName("Movement");
             movement.Tag = ModRegistry.CategoryTag("Movement");
@@ -772,9 +772,9 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Visual
         // -----------------------------------------------------------------
-        private static CascadePage BuildVisual(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildVisual(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var visual = FeatureCatalog.BuildPage(config, "Visual", "HUD, ESP and target markers", CascadeIcon.Eye, menu);
+            var visual = FeatureCatalog.BuildPage(config, "Visual", "HUD, ESP and target markers", NonsenseIcon.Eye, menu);
 
             // Both rig overlays draw on remote gorilla rigs, so they live
             // together as plain feature toggles (gear opens the mod settings).
@@ -790,7 +790,7 @@ namespace CascadeMenu.Menu
             AddRigOverlayToggle(rigs, menu, "Talking Players",
                 "Speaker list with each player's color while they talk");
 
-            CascadeSection espPreview = visual.Section("ESP Preview", "Your real gorilla filmed from the front with the real ESP mods drawn on it. Only the preview sees the ESP on you");
+            NonsenseSection espPreview = visual.Section("ESP Preview", "Your real gorilla filmed from the front with the real ESP mods drawn on it. Only the preview sees the ESP on you");
             espPreview.Tab = "ESP Preview"; // its own sub-tab, not buried under the mod list
             espPreview
                 .Image("Live preview", "Drag the picture to turn around the gorilla", () => EspPreview.Texture, EspPreview.Aspect, EspPreview.DragTurn)
@@ -859,8 +859,8 @@ namespace CascadeMenu.Menu
         /// while the toggle starts or stops the effect immediately.
         /// </summary>
         private static void AddRigOverlayToggle(
-            CascadeSection section,
-            CascadeMenuBehaviour menu,
+            NonsenseSection section,
+            NonsenseMenuBehaviour menu,
             string modName,
             string subtitle)
         {
@@ -885,9 +885,9 @@ namespace CascadeMenu.Menu
                 openSettings);
         }
         
-        private static CascadePage BuildUtilities(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildUtilities(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var utilities = FeatureCatalog.BuildPage(config, "Utilities", "Things", CascadeIcon.Gear, menu);
+            var utilities = FeatureCatalog.BuildPage(config, "Utilities", "Things", NonsenseIcon.Gear, menu);
 
             utilities.Section("BepInEx config", "Edits BepInEx/config/BepInEx.cfg directly")
                 .Label("Config path", "Where BepInEx.cfg lives on disk", Util.GetBepInExCfgPath())
@@ -940,7 +940,7 @@ namespace CascadeMenu.Menu
         }
 
         /// <summary>Restart helper shared by the Utilities buttons.</summary>
-        private static void Restart(CascadeMenuBehaviour menu, bool withConsole)
+        private static void Restart(NonsenseMenuBehaviour menu, bool withConsole)
         {
             if (!Util.RestartGame(withConsole))
             {
@@ -951,9 +951,9 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Settings
         // -----------------------------------------------------------------
-        private static CascadePage BuildSettings(CascadeMenuBehaviour menu, MenuConfig config)
+        private static NonsensePage BuildSettings(NonsenseMenuBehaviour menu, MenuConfig config)
         {
-            var settings = new CascadePage("Settings", "Menu preferences, appearance, backgrounds and config", CascadeIcon.Gear);
+            var settings = new NonsensePage("Settings", "Menu preferences, appearance, backgrounds and config", NonsenseIcon.Gear);
 
             // The few things everyone looks for, first. Each one works in every menu
             // style and on PC and in VR (the detailed controls are further down).
@@ -969,7 +969,7 @@ namespace CascadeMenu.Menu
                     {
                         if (config.MenuStyle.Value == 2)
                         {
-                            if (CascadeMenuBehaviour.IsVrActive())
+                            if (NonsenseMenuBehaviour.IsVrActive())
                                 return config.ImGuiPanelSize.Value < 0.95f ? 0 : config.ImGuiPanelSize.Value < 1.25f ? 1 : 2;
                             return Mathf.Clamp(config.ImGuiWindowSize.Value, 0, 2);
                         }
@@ -991,7 +991,7 @@ namespace CascadeMenu.Menu
                         return v < 0.92f ? 0 : v < 1.1f ? 1 : v < 1.3f ? 2 : 3;
                     },
                     index => config.ImGuiScale.Value = textScale[Mathf.Clamp(index, 0, 3)])
-                .Toggle("Main HUD", "The info box in the top-left of your view (Cascade version, name, FPS, active mods)",
+                .Toggle("Main HUD", "The info box in the top-left of your view (Nonsense version, name, FPS, active mods)",
                     () => config.HudEnabled.Value,
                     value => config.HudEnabled.Value = value)
                 .Dropdown("Menu style", "Pick which menu you use. Every style has the same tabs, mods and settings",
@@ -1042,12 +1042,12 @@ namespace CascadeMenu.Menu
                     () => config.CrashProtection.Value,
                     value => config.CrashProtection.Value = value)
                 .LiveLabel("Crashes blocked", "Malicious messages dropped this session",
-                    () => CascadeMenu.Patches.CrashGuardPatch.Dropped + " blocked",
-                    () => CascadeMenu.Patches.CrashGuardPatch.Dropped > 0)
+                    () => NonsenseMenu.Patches.CrashGuardPatch.Dropped + " blocked",
+                    () => NonsenseMenu.Patches.CrashGuardPatch.Dropped > 0)
                 .Toggle("Limit outgoing events",
                     "Cap how many network events your game sends per second, so a mod bug can never flood the room",
                     () => config.LimitOutgoing.Value,
-                    value => { config.LimitOutgoing.Value = value; CascadeMenu.Patches.OutgoingEventLimiter.Enabled = value; })
+                    value => { config.LimitOutgoing.Value = value; NonsenseMenu.Patches.OutgoingEventLimiter.Enabled = value; })
                 .Slider("Events per second", "Above this, the rest of the second's events are held back (normal play is far below)",
                     100f, 2000f,
                     () => config.MaxOutgoingPerSecond.Value,
@@ -1055,16 +1055,16 @@ namespace CascadeMenu.Menu
                     {
                         int v = Mathf.RoundToInt(value / 50f) * 50;
                         config.MaxOutgoingPerSecond.Value = v;
-                        CascadeMenu.Patches.OutgoingEventLimiter.MaxPerSecond = v;
+                        NonsenseMenu.Patches.OutgoingEventLimiter.MaxPerSecond = v;
                     },
                     value => (Mathf.RoundToInt(value / 50f) * 50) + " / s")
                 .LiveLabel("Events held back", "Outgoing events the limiter stopped this session",
-                    () => CascadeMenu.Patches.OutgoingEventLimiter.Blocked + " held back",
-                    () => CascadeMenu.Patches.OutgoingEventLimiter.Blocked > 0)
+                    () => NonsenseMenu.Patches.OutgoingEventLimiter.Blocked + " held back",
+                    () => NonsenseMenu.Patches.OutgoingEventLimiter.Blocked > 0)
                 .Toggle("Block analytics",
                     "Do not send the game's usage analytics (telemetry). Gameplay, login and purchases are not affected",
                     () => config.BlockAnalytics.Value,
-                    value => { config.BlockAnalytics.Value = value; CascadeMenu.Patches.AnalyticsOptOut.Enabled = value; })
+                    value => { config.BlockAnalytics.Value = value; NonsenseMenu.Patches.AnalyticsOptOut.Enabled = value; })
                 .Toggle("Modded Protection",
                     "Off: every mod works in public, private and modded lobbies. On: gameplay and ESP mods only run in modded lobbies",
                     () => config.ModdedProtection.Value,
@@ -1076,7 +1076,7 @@ namespace CascadeMenu.Menu
             // style, so nothing on this page is a switch that does nothing.
             // (SetMenuStyle rebuilds the pages when you switch.)
             int menuStyle = config.MenuStyle.Value;
-            bool styleWindow = menuStyle == 0;   // Cascade Window (macOS)
+            bool styleWindow = menuStyle == 0;   // Nonsense Window (macOS)
             bool styleHandheld = menuStyle == 1; // Glass Handheld
             bool styleImGui = menuStyle == 2;    // Dear ImGui
             bool styleFateful = menuStyle == 4;  // Fateful
@@ -1150,8 +1150,8 @@ namespace CascadeMenu.Menu
                     MenuStyles.Names,
                     () => config.MenuStyle.Value,
                     index => menu.SetMenuStyle(index))
-                .TextField("Menu name", "The name shown everywhere instead of Cascade: menus, HUDs, watermark, notifications (empty = Cascade)",
-                    "Cascade", 24,
+                .TextField("Menu name", "The name shown everywhere instead of Nonsense: menus, HUDs, watermark, notifications (empty = Nonsense)",
+                    "Nonsense", 24,
                     () => MenuBrand.Name,
                     value => { MenuBrand.Set(value); menu.QueueRebuild(); })
                 .Dropdown("Mod order", "How mods are listed on every tab",
@@ -1244,22 +1244,22 @@ namespace CascadeMenu.Menu
             var fonts = settings.Section("Fonts", "Pick fonts installed on your PC (missing ones fall back to the default)");
             {
                 fonts.Dropdown("Menu font", "Text in every menu style, HUD, notification and pop-up, Dear ImGui included (Default keeps Dear ImGui's own font)",
-                    CascadeFonts.Names,
-                    () => CascadeFonts.MenuIndex,
+                    NonsenseFonts.Names,
+                    () => NonsenseFonts.MenuIndex,
                     index =>
                     {
                         config.MenuFont.Value = index;
-                        CascadeFonts.MenuIndex = index;
+                        NonsenseFonts.MenuIndex = index;
                         menu.QueueRebuild();
                     });
             }
             fonts.Dropdown("Nametag & ESP font", "Text above players: name tags, name badges and ESP names",
-                    CascadeFonts.Names,
-                    () => CascadeFonts.VisualIndex,
+                    NonsenseFonts.Names,
+                    () => NonsenseFonts.VisualIndex,
                     index =>
                     {
                         config.VisualFont.Value = index;
-                        CascadeFonts.ApplyVisual(index);
+                        NonsenseFonts.ApplyVisual(index);
                     });
 
             // ArrayList + watermark: on-screen list of enabled mods, styled like the menu.
@@ -1267,7 +1267,7 @@ namespace CascadeMenu.Menu
                 .Toggle("ArrayList", "Show the mods that are on, in the corner of your screen",
                     () => config.ArrayListOn.Value,
                     value => config.ArrayListOn.Value = value)
-                .Toggle("Watermark", "Show Cascade, version, FPS, ping and time in the other corner",
+                .Toggle("Watermark", "Show Nonsense, version, FPS, ping and time in the other corner",
                     () => config.WatermarkOn.Value,
                     value => config.WatermarkOn.Value = value)
                 .Toggle("Show category", "Each mod's category after its name",
@@ -1328,8 +1328,8 @@ namespace CascadeMenu.Menu
             if (styleWindow) // Background, Orb Glow and Sub-Tabs only change the macOS window
             {
             // 3. Background (Custom PNG/JPG Upload via PowerShell + Clear / Frosted / Solid)
-            string[] bgOptions = CascadeBackgroundManager.ListImageNames(config.BackgroundImagePath.Value);
-            settings.Section("Background", "Upload PNG/JPG wallpapers from BepInEx/config/CascadeMenu/Backgrounds and adjust Clear, Frosted & Solid")
+            string[] bgOptions = NonsenseBackgroundManager.ListImageNames(config.BackgroundImagePath.Value);
+            settings.Section("Background", "Upload PNG/JPG wallpapers from BepInEx/config/NonsenseMenu/Backgrounds and adjust Clear, Frosted & Solid")
                 .Dropdown("Surface preset", "Quick presets for window & background glass style (moving the slider switches to Custom Blend)",
                     new[] { "Frosted Glass", "Clear Transparent", "Solid Opaque", "Custom Blend" },
                     () => config.WindowSurfaceStyle.Value,
@@ -1341,7 +1341,7 @@ namespace CascadeMenu.Menu
                         else if (index == 2) config.WindowSolidness.Value = 1.00f;
                         // Same look in the Dear ImGui window. With a picture, keep
                         // showing it (frosted or sharp) instead of hiding it.
-                        bool image = config.ImGuiBackground.Value == 3 && CascadeBackgroundManager.CurrentTexture != null;
+                        bool image = config.ImGuiBackground.Value == 3 && NonsenseBackgroundManager.CurrentTexture != null;
                         if (index == 0)
                         {
                             if (image) config.ImGuiBgFrost.Value = Mathf.Max(0.5f, config.ImGuiBgFrost.Value);
@@ -1370,28 +1370,28 @@ namespace CascadeMenu.Menu
                     })
                 .Button("Upload background image", "Opens Windows File Explorer dialog via PowerShell to load any PNG/JPG into memory",
                     "Browse...", menu.BrowseBackgroundImage, true)
-                .Dropdown("Background image", "Images stored in BepInEx/config/CascadeMenu/Backgrounds",
+                .Dropdown("Background image", "Images stored in BepInEx/config/NonsenseMenu/Backgrounds",
                     bgOptions,
-                    () => CascadeBackgroundManager.IndexOfImage(bgOptions, config.BackgroundImagePath.Value),
+                    () => NonsenseBackgroundManager.IndexOfImage(bgOptions, config.BackgroundImagePath.Value),
                     index =>
                     {
                         if (index >= 0 && index < bgOptions.Length)
                             menu.SelectBackgroundImage(bgOptions[index]);
                     })
-                .AddDual("Backgrounds folder", "Open BepInEx/config/CascadeMenu/Backgrounds in Explorer or refresh the list",
+                .AddDual("Backgrounds folder", "Open BepInEx/config/NonsenseMenu/Backgrounds in Explorer or refresh the list",
                     "Open Folder", "Refresh",
-                    () => CascadeBackgroundManager.OpenFolderInExplorer(),
+                    () => NonsenseBackgroundManager.OpenFolderInExplorer(),
                     () =>
                     {
-                        CascadeBackgroundManager.SyncFromConfig(config, true);
+                        NonsenseBackgroundManager.SyncFromConfig(config, true);
                         menu.QueueRebuild();
                         menu.ShowToast("Backgrounds", "Refreshed image list.");
                     }, false)
                 .Button("Clear background", "Remove the custom background image",
                     "Clear", menu.ClearBackgroundImage, false)
                 .LiveLabel("Loaded in memory", "Currently active background texture",
-                    () => CascadeBackgroundManager.CurrentName,
-                    () => CascadeBackgroundManager.CurrentTexture != null)
+                    () => NonsenseBackgroundManager.CurrentName,
+                    () => NonsenseBackgroundManager.CurrentTexture != null)
                 .Slider("Background opacity", "Visibility of your uploaded PNG/JPG wallpaper inside the window",
                     0f, 1f,
                     () => config.BackgroundImageOpacity.Value,
@@ -1470,7 +1470,7 @@ namespace CascadeMenu.Menu
                     color =>
                     {
                         config.SubTabLineUseAccent.Value = false;
-                        config.SubTabLineColor.Value = CascadeThemePalette.ToHex(color);
+                        config.SubTabLineColor.Value = NonsenseThemePalette.ToHex(color);
                     },
                     () => "Sub-Tab Bar Line");
             }
@@ -1478,7 +1478,7 @@ namespace CascadeMenu.Menu
             // 6. Modules & Alerts
             settings.Section("Modules", "Dedicated settings pages for built-in modules and room notifications")
                 .Button("Notification settings", "Choose join, leave, master and room alerts plus toast position", "Open",
-                    () => menu.OpenPage("cascade.notifications", "Notifications"), false)
+                    () => menu.OpenPage("nonsense.notifications", "Notifications"), false)
                 .Button("Flight settings", "Speed, direction and stick mapping", "Open",
                     () => menu.OpenModuleSettings("fly"), false)
                 .Button("Acrobatics settings", "Smoothing and rotation controls", "Open",
@@ -1492,8 +1492,8 @@ namespace CascadeMenu.Menu
                 .Button("Cosmetic settings", "Cosmetic ESP, alerts and catalog", "Open",
                     () => menu.OpenModuleSettings("cosmetics"), false);
 
-            CascadeSection hudMods = settings.Section("HUD Mods", "Toggle or open the dedicated settings panel for any mod with a HUD");
-            hudMods.Toggle("Main Cascade HUD", "Top-left status pill (mod name, player name, FPS, ArrayList)",
+            NonsenseSection hudMods = settings.Section("HUD Mods", "Toggle or open the dedicated settings panel for any mod with a HUD");
+            hudMods.Toggle("Main Nonsense HUD", "Top-left status pill (mod name, player name, FPS, ArrayList)",
                 () => config.HudEnabled.Value,
                 value => config.HudEnabled.Value = value,
                 true,
@@ -1563,7 +1563,7 @@ namespace CascadeMenu.Menu
                     value =>
                     {
                         config.DebugConsoleEnabled.Value = value;
-                        if (value) CascadeMenu.Mods.Tools.DebugLogListener.Attach();
+                        if (value) NonsenseMenu.Mods.Tools.DebugLogListener.Attach();
                         menu.QueueRebuild();
                     })
                 .Dropdown("Console tab placement", "Sidebar section for the Debug Console tab",
@@ -1586,7 +1586,7 @@ namespace CascadeMenu.Menu
                     value =>
                     {
                         config.VerboseLogging.Value = value;
-                        CascadeLogger.Enabled = value;
+                        NonsenseLogger.Enabled = value;
                         if (value) Plugin.Log?.LogInfo("Plugin.Log debug logging enabled.");
                     })
                 .Button("Open Debug Console", "Directly view captured logs", "Open",
@@ -1594,7 +1594,7 @@ namespace CascadeMenu.Menu
                     {
                         config.DebugConsoleEnabled.Value = true;
                         menu.QueueRebuild();
-                        menu.OpenPage(CascadeMenu.Mods.Tools.DebugConsole.PageTag, CascadeMenu.Mods.Tools.DebugConsole.PageTitle);
+                        menu.OpenPage(NonsenseMenu.Mods.Tools.DebugConsole.PageTag, NonsenseMenu.Mods.Tools.DebugConsole.PageTitle);
                     }, false);
 
             GroupSettingsTabs(settings);
@@ -1605,11 +1605,11 @@ namespace CascadeMenu.Menu
         /// Settings used to have one sub-tab per section (16+). They are grouped
         /// into five sub-tabs instead, in the macOS window and in Dear ImGui.
         /// </summary>
-        private static void GroupSettingsTabs(CascadePage settings)
+        private static void GroupSettingsTabs(NonsensePage settings)
         {
             for (int i = 0; i < settings.Sections.Count; i++)
             {
-                CascadeSection section = settings.Sections[i];
+                NonsenseSection section = settings.Sections[i];
                 if (!string.IsNullOrEmpty(section.Tab)) continue;
                 section.Tab = SettingsTabFor(section.Title);
             }
@@ -1645,31 +1645,31 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // About
         // -----------------------------------------------------------------
-        private static CascadePage BuildAbout()
+        private static NonsensePage BuildAbout()
         {
-            var about = new CascadePage("About", "Credits and controls", CascadeIcon.Info);
-            about.Section("Cascade Menu", "A faithful C# recreation of the Cascade Luau UI.")
-                .Hero("Cascade Menu", "macOS Sequoia style for Gorilla Tag", PluginInfo.DisplayVersion)
+            var about = new NonsensePage("About", "Credits and controls", NonsenseIcon.Info);
+            about.Section("Nonsense Menu", "A faithful C# recreation of the Cascade Luau UI.")
+                .Hero("Nonsense Menu", "macOS Sequoia style for Gorilla Tag", PluginInfo.DisplayVersion)
                 .Label("Cascade UI", "Original Luau interface library", "cascadeui")
                 .Label("Built for", "Gorilla Tag + BepInEx", "VR / Desktop")
                 .Label("Renderer", "World-space Unity Canvas", "No EventSystem")
                 .Label("Game API", "Reflection targets for game data", GameApi.Summary);
 
             about.Section("Version", "This build and what it is running on")
-                .Label("Cascade", "Menu version", PluginInfo.DisplayVersion)
+                .Label("Nonsense", "Menu version", PluginInfo.DisplayVersion)
                 .Label("Built", "Date this DLL was compiled", PluginInfo.BuildDate)
                 .Label("Gorilla Tag", "Game version", "v" + Application.version)
                 .Label("Unity", "Engine version", Application.unityVersion)
                 .Label("Mods loaded", "Discovered by the mod registry", ModRegistry.DiscoveredMods.Count.ToString());
 
-            CascadeSection changes = about.Section("What's new in " + PluginInfo.DisplayVersion, "Highlights of this release");
+            NonsenseSection changes = about.Section("What's new in " + PluginInfo.DisplayVersion, "Highlights of this release");
             for (int i = 0; i < PluginInfo.Changes.Length; i++)
             {
                 changes.Label(PluginInfo.Changes[i], string.Empty, string.Empty);
             }
 
             about.Section("Contributors", "People and tools behind this build")
-                .Label("Maintainer", "Cascade Menu project", "foggyie")
+                .Label("Maintainer", "Nonsense Menu project", "foggyie")
                 .Label("AI assistance", "Themes, mod lifecycle, settings panels and docs", "OpenCode");
 
             about.Section("Links", "Opens in your desktop browser.")
@@ -1698,9 +1698,9 @@ namespace CascadeMenu.Menu
         // -----------------------------------------------------------------
         // Component gallery (kept as a living style guide)
         // -----------------------------------------------------------------
-        private static CascadePage BuildGallery(CascadeMenuBehaviour menu, MenuState state)
+        private static NonsensePage BuildGallery(NonsenseMenuBehaviour menu, MenuState state)
         {
-            var controls = new CascadePage("Controls", "Every Cascade component", CascadeIcon.Layers);
+            var controls = new NonsensePage("Controls", "Every Nonsense component", NonsenseIcon.Layers);
             controls.Section("Inputs", "The full control gallery uses the same reusable UI kit.")
                 .Toggle("Toggle switch", "Click anywhere on the row",
                     () => state.GetBool("galleryToggle", true), value => state.SetBool("galleryToggle", value))
@@ -1728,7 +1728,7 @@ namespace CascadeMenu.Menu
                 .Button("Secondary action", "Bordered neutral button", "Action",
                     () => menu.ShowToast("Secondary action", "The bordered button was pressed."), false)
                 .Label("Label row", "Read-only information", "Value")
-                .Label("Another label", "Longer values are ellipsized when needed", "Cascade " + PluginInfo.DisplayVersion);
+                .Label("Another label", "Longer values are ellipsized when needed", "Nonsense " + PluginInfo.DisplayVersion);
 
             return controls;
         }

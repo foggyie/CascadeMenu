@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
 using UnityEngine;
 
 // Accounts manager and room info for the PhotonBots page.
 // The accounts live in BepInEx\config\accounts.txt. A switched-off account stays in
 // the file as "#off <line>": the engine skips comment lines, so it simply is not used.
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     internal sealed class AccountEntry
     {

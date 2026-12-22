@@ -2,20 +2,20 @@
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Configuration;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Core
+namespace NonsenseMenu.Mods.Core
 {
     /// <summary>
     /// Discovers every <see cref="Mod"/> subclass in this assembly and turns it
@@ -34,8 +34,8 @@ namespace CascadeMenu.Mods.Core
     /// keybind, a settings gear and an Active indicator. No registration call
     /// and no per-mod keybind code is needed.
     ///
-    /// Categories come from the namespace: CascadeMenu.Mods.Halloween -> "Halloween",
-    /// CascadeMenu.Mods.Super -> "Super", CascadeMenu.Mods -> "General".
+    /// Categories come from the namespace: NonsenseMenu.Mods.Halloween -> "Halloween",
+    /// NonsenseMenu.Mods.Super -> "Super", NonsenseMenu.Mods -> "General".
     /// </summary>
     internal static class ModRegistry
     {
@@ -45,7 +45,7 @@ namespace CascadeMenu.Mods.Core
         private const float FallbackDoublePressWindow = 0.3f;
 
         /// <summary>Tag prefix for a generated mod settings page.</summary>
-        internal const string SettingsTagPrefix = "cascade.modsettings.";
+        internal const string SettingsTagPrefix = "nonsense.modsettings.";
 
         private static readonly List<Mod> All = new List<Mod>();
         private static readonly List<string> CategoryList = new List<string>();
@@ -139,7 +139,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade mod load failed for " + type.Name + ": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense mod load failed for " + type.Name + ": " + exception.Message);
                 }
             }
 
@@ -152,7 +152,7 @@ namespace CascadeMenu.Mods.Core
             }
             CategoryList.Sort(CompareCategories);
 
-            Plugin.Log?.LogInfo("Cascade mod registry: " + All.Count + " mod(s) in " +
+            Plugin.Log?.LogInfo("Nonsense mod registry: " + All.Count + " mod(s) in " +
                                 CategoryList.Count + " categor" + (CategoryList.Count == 1 ? "y" : "ies") + ".");
         }
 
@@ -215,7 +215,7 @@ namespace CascadeMenu.Mods.Core
                             }
                             catch (Exception exception)
                             {
-                                Plugin.Log?.LogWarning("Cascade could not save the controller bind: " + exception.Message);
+                                Plugin.Log?.LogWarning("Nonsense could not save the controller bind: " + exception.Message);
                             }
                         };
                     }
@@ -228,7 +228,7 @@ namespace CascadeMenu.Mods.Core
                             EnabledSection,
                             id,
                             false,
-                            "Whether \"" + mod.Name + "\" starts enabled when Cascade loads.");
+                            "Whether \"" + mod.Name + "\" starts enabled when Nonsense loads.");
                         EnabledEntries[mod] = enabledEntry;
                         if (enabledEntry.Value && PendingRestoreSet.Add(mod))
                         {
@@ -244,7 +244,7 @@ namespace CascadeMenu.Mods.Core
                 try { _config.File.Save(); } catch { }
             }
 
-            Plugin.Log?.LogInfo("Cascade binds ready for " + All.Count + " mod(s)" +
+            Plugin.Log?.LogInfo("Nonsense binds ready for " + All.Count + " mod(s)" +
                 (queuedRestore > 0 ? " (" + queuedRestore + " saved mod(s) queued to restore once world loads)." : "."));
         }
 
@@ -279,7 +279,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not reload \"" + mod.Name + "\": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not reload \"" + mod.Name + "\": " + exception.Message);
                 }
             }
         }
@@ -329,7 +329,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception ex)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not restore enabled state for \"" + mod.Name + "\": " + ex.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not restore enabled state for \"" + mod.Name + "\": " + ex.Message);
                 }
             }
         }
@@ -371,7 +371,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not load a setting for \"" + mod.Name + "\": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not load a setting for \"" + mod.Name + "\": " + exception.Message);
                 }
             }
         }
@@ -401,7 +401,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not save a setting for \"" + mod.Name + "\": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not save a setting for \"" + mod.Name + "\": " + exception.Message);
                 }
             }
 
@@ -413,7 +413,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not save the settings file: " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not save the settings file: " + exception.Message);
                 }
             }
         }
@@ -664,13 +664,13 @@ namespace CascadeMenu.Mods.Core
         /// <paramref name="inTabs"/> puts every group under its own tab name
         /// (for pages like World that group sections by tab).
         /// </summary>
-        internal static void AppendLayout(CascadePage page, CascadeMenuBehaviour menu, string category, bool inTabs)
+        internal static void AppendLayout(NonsensePage page, NonsenseMenuBehaviour menu, string category, bool inTabs)
         {
             List<LayoutGroup> groups = LayoutIn(category);
             for (int g = 0; g < groups.Count; g++)
             {
                 LayoutGroup group = groups[g];
-                CascadeSection section = page.Section(group.Name, null);
+                NonsenseSection section = page.Section(group.Name, null);
                 if (inTabs) section.InTab(group.Name);
                 bool headers = group.Subs.Count > 1 || (group.Subs.Count == 1 && !string.IsNullOrEmpty(group.Subs[0].Key));
                 for (int s = 0; s < group.Subs.Count; s++)
@@ -685,7 +685,7 @@ namespace CascadeMenu.Mods.Core
         }
 
         /// <summary>Adds a page's mods to a section, with group sub-headers when there is more than one group.</summary>
-        private static void AppendOrdered(CascadeSection section, CascadeMenuBehaviour menu, string category)
+        private static void AppendOrdered(NonsenseSection section, NonsenseMenuBehaviour menu, string category)
         {
             List<KeyValuePair<string, List<Mod>>> groups = OrderedIn(category);
             bool headers = groups.Count > 1;
@@ -712,7 +712,7 @@ namespace CascadeMenu.Mods.Core
             }
 
             string space = mod.GetType().Namespace ?? string.Empty;
-            const string prefix = "CascadeMenu.Mods";
+            const string prefix = "NonsenseMenu.Mods";
             if (space.Length <= prefix.Length) return "General";
             if (!space.StartsWith(prefix, StringComparison.Ordinal)) return "General";
 
@@ -789,25 +789,25 @@ namespace CascadeMenu.Mods.Core
         /// <summary>Tag used by the sidebar tab for one module page.</summary>
         internal static string CategoryTag(string category)
         {
-            return "cascade.category." + (string.IsNullOrEmpty(category) ? "General" : category);
+            return "nonsense.category." + (string.IsNullOrEmpty(category) ? "General" : category);
         }
 
-        private static CascadeIcon CategoryIcon(string category)
+        private static NonsenseIcon CategoryIcon(string category)
         {
             switch (category)
             {
-                case "Overlays": return CascadeIcon.Eye;
-                case "Movement": return CascadeIcon.Person;
-                case "Visual": return CascadeIcon.Eye;
-                case "Fun": return CascadeIcon.Sparkle;
-                case "Snake": return CascadeIcon.Sparkle;
-                case "Tools": return CascadeIcon.Gear;
-                case "Flight": return CascadeIcon.Recenter;
-                case "Desktop": return CascadeIcon.Sidebar;
-                case "Performance": return CascadeIcon.Sliders;
-                case "Game": return CascadeIcon.Gamepad;
-                case "Player": return CascadeIcon.Person;
-                default: return CascadeIcon.Layers;
+                case "Overlays": return NonsenseIcon.Eye;
+                case "Movement": return NonsenseIcon.Person;
+                case "Visual": return NonsenseIcon.Eye;
+                case "Fun": return NonsenseIcon.Sparkle;
+                case "Snake": return NonsenseIcon.Sparkle;
+                case "Tools": return NonsenseIcon.Gear;
+                case "Flight": return NonsenseIcon.Recenter;
+                case "Desktop": return NonsenseIcon.Sidebar;
+                case "Performance": return NonsenseIcon.Sliders;
+                case "Game": return NonsenseIcon.Gamepad;
+                case "Player": return NonsenseIcon.Person;
+                default: return NonsenseIcon.Layers;
             }
         }
 
@@ -816,7 +816,7 @@ namespace CascadeMenu.Mods.Core
         /// that category gets the usual one-switch row; the shared footer can
         /// disarm the whole registry.
         /// </summary>
-        internal static void AppendCategoryMods(CascadePage page, CascadeMenuBehaviour menu, string category)
+        internal static void AppendCategoryMods(NonsensePage page, NonsenseMenuBehaviour menu, string category)
         {
             if (page == null) return;
             EnsureLoaded();
@@ -825,12 +825,12 @@ namespace CascadeMenu.Mods.Core
             AppendLayout(page, menu, category, false);
         }
 
-        internal static CascadePage BuildCategoryPage(CascadeMenuBehaviour menu, string category)
+        internal static NonsensePage BuildCategoryPage(NonsenseMenuBehaviour menu, string category)
         {
             EnsureLoaded();
 
             int count = CountIn(category);
-            var page = new CascadePage(
+            var page = new NonsensePage(
                 DisplayName(category),
                 count + (count == 1 ? " mod in this module" : " mods in this module"),
                 CategoryIcon(category));
@@ -849,7 +849,7 @@ namespace CascadeMenu.Mods.Core
         /// settings gear) to an existing section. The Mods page and the Visual
         /// tab both use this so a mod has exactly one row implementation.
         /// </summary>
-        internal static void AppendModRow(CascadeSection section, CascadeMenuBehaviour menu, Mod mod)
+        internal static void AppendModRow(NonsenseSection section, NonsenseMenuBehaviour menu, Mod mod)
         {
             if (section == null || mod == null) return;
 
@@ -933,7 +933,7 @@ namespace CascadeMenu.Mods.Core
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" failed to switch: " + exception);
+                Plugin.Log?.LogError("Nonsense mod \"" + mod.Name + "\" failed to switch: " + exception);
             }
         }
 
@@ -969,12 +969,12 @@ namespace CascadeMenu.Mods.Core
         /// settings panel can be open and its scroll position survives value
         /// changes.
         /// </summary>
-        internal static CascadePage BuildSettingsPage(CascadeMenuBehaviour menu, Mod mod)
+        internal static NonsensePage BuildSettingsPage(NonsenseMenuBehaviour menu, Mod mod)
         {
             if (mod == null) return null;
 
-            var page = new CascadePage(mod.Name + " settings",
-                "Mod options", CascadeIcon.Sliders);
+            var page = new NonsensePage(mod.Name + " settings",
+                "Mod options", NonsenseIcon.Sliders);
             page.Tag = SettingsTag(mod);
             page.HiddenFromSidebar = true;
 
@@ -992,7 +992,7 @@ namespace CascadeMenu.Mods.Core
 
             if (captured.Settings != null && captured.Settings.Count > 0)
             {
-                CascadeSection options = page.Section("Options", "Settings declared by this mod");
+                NonsenseSection options = page.Section("Options", "Settings declared by this mod");
                 for (int i = 0; i < captured.Settings.Count; i++)
                 {
                     AddSettingRow(options, captured, captured.Settings[i]);
@@ -1023,7 +1023,7 @@ namespace CascadeMenu.Mods.Core
             return page;
         }
 
-        private static void AddSettingRow(CascadeSection section, Mod mod, ModSetting setting)
+        private static void AddSettingRow(NonsenseSection section, Mod mod, ModSetting setting)
         {
             if (setting == null) return;
 
@@ -1127,11 +1127,11 @@ namespace CascadeMenu.Mods.Core
             try
             {
                 mod.Execute();
-                Plugin.Log?.LogInfo("Cascade mod executed: " + mod.Name);
+                Plugin.Log?.LogInfo("Nonsense mod executed: " + mod.Name);
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" failed: " + exception);
+                Plugin.Log?.LogError("Nonsense mod \"" + mod.Name + "\" failed: " + exception);
             }
         }
 
@@ -1147,7 +1147,7 @@ namespace CascadeMenu.Mods.Core
                 {
                     if (!mod.Enabled)
                     {
-                        CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                        NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                         if (menu != null)
                         {
                             menu.ShowToast("Mod disabled", "Enable \"" + mod.Name + "\" before activating it.");
@@ -1165,7 +1165,7 @@ namespace CascadeMenu.Mods.Core
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" action failed: " + exception);
+                Plugin.Log?.LogError("Nonsense mod \"" + mod.Name + "\" action failed: " + exception);
             }
         }
 
@@ -1231,7 +1231,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not save the bind for \"" + mod.Name + "\": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not save the bind for \"" + mod.Name + "\": " + exception.Message);
                 }
             }
 
@@ -1255,7 +1255,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade could not save the press type for \"" + mod.Name + "\": " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense could not save the press type for \"" + mod.Name + "\": " + exception.Message);
                 }
             }
         }
@@ -1269,7 +1269,7 @@ namespace CascadeMenu.Mods.Core
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" failed to switch: " + exception);
+                Plugin.Log?.LogError("Nonsense mod \"" + mod.Name + "\" failed to switch: " + exception);
             }
         }
 
@@ -1290,7 +1290,7 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogWarning("Cascade mod disable failed: " + exception.Message);
+                    Plugin.Log?.LogWarning("Nonsense mod disable failed: " + exception.Message);
                 }
             }
             try { _config?.File?.Save(); } catch { }
@@ -1308,7 +1308,7 @@ namespace CascadeMenu.Mods.Core
             FlushSettings();
             if (All.Count == 0) return;
 
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null && (menu.IsTyping || menu.IsRebinding)) return;
 
             UpdateControllerBinds();
@@ -1373,14 +1373,14 @@ namespace CascadeMenu.Mods.Core
                 }
                 catch (Exception exception)
                 {
-                    Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" controller bind failed: " + exception);
+                    Plugin.Log?.LogError("Nonsense mod \"" + mod.Name + "\" controller bind failed: " + exception);
                 }
             }
         }
 
         private static void Notify(string title, string message)
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null) menu.ShowToast(title, message);
         }
 
@@ -1440,7 +1440,7 @@ namespace CascadeMenu.Mods.Core
             }
             catch (Exception exception)
             {
-                Plugin.Log?.LogError("Cascade mod \"" + mod.Name + "\" keybind failed: " + exception);
+                Plugin.Log?.LogError("Nonsense mod \"" + mod.Name + "\" keybind failed: " + exception);
             }
         }
 
@@ -1476,7 +1476,7 @@ namespace CascadeMenu.Mods.Core
                     if (mod._failureCount == 0)
                     {
                         mod._firstFailureTime = now;
-                        Plugin.Log?.LogWarning($"Cascade mod \"{mod.Name}\" threw: {exception}");
+                        Plugin.Log?.LogWarning($"Nonsense mod \"{mod.Name}\" threw: {exception}");
                     }
 
                     mod._failureCount++;
@@ -1484,7 +1484,7 @@ namespace CascadeMenu.Mods.Core
                     // Check if grace period expired
                     if (now - mod._firstFailureTime >= GracePeriod)
                     {
-                        Plugin.Log?.LogError($"Cascade mod \"{mod.Name}\" failed {mod._failureCount} times, disabling: {exception}");
+                        Plugin.Log?.LogError($"Nonsense mod \"{mod.Name}\" failed {mod._failureCount} times, disabling: {exception}");
                         
                         try 
                         { 

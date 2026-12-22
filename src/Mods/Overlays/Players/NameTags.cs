@@ -1,20 +1,20 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Minimal display-only name labels above every remote gorilla rig.
@@ -39,7 +39,7 @@ namespace CascadeMenu.Mods.Overlays
     [ModCategory("Overlays")]
     public sealed class NameTags : Mod
     {
-        private const string LabelName = "CascadeNameTag";
+        private const string LabelName = "NonsenseNameTag";
         private const float PixelScale = 0.0016f;
         private const float RosterInterval = 0.5f;
         private const float TextInterval = 0.35f;
@@ -205,17 +205,17 @@ namespace CascadeMenu.Mods.Overlays
             EnsureMaterials();
             _tags.Clear();
             _nextRoster = 0f;
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             ProfilerStats.Register(ProfilerStats.NameTagsKey, "Name Tags",
                 "Pooled name labels above every remote rig");
-            Plugin.Log?.LogInfo("Cascade Name Tags active.");
+            Plugin.Log?.LogInfo("Nonsense Name Tags active.");
         }
 
         public override void OnDisable()
         {
             DestroyAll();
             ProfilerStats.Record(ProfilerStats.NameTagsKey, 0.0, false);
-            Plugin.Log?.LogInfo("Cascade Name Tags stopped; every label removed.");
+            Plugin.Log?.LogInfo("Nonsense Name Tags stopped; every label removed.");
         }
 
         public override void Update()
@@ -223,7 +223,7 @@ namespace CascadeMenu.Mods.Overlays
             long start = ProfilerStats.Timestamp;
             float now = Time.unscaledTime;
 
-            if (_camera == null) _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            if (_camera == null) _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             if (_materialsDirty)
             {
@@ -389,59 +389,59 @@ namespace CascadeMenu.Mods.Overlays
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            CascadeTheme theme = Theme;
+            NonsenseTheme theme = Theme;
             CascadingThemeFallbacks(theme, style, out Color shadowColor, out Color border,
                 out Color background, out Color accent, out Color text, out Color secondary);
 
             bool themeName = UsesThemeName(style);
             Color nameColor = themeName ? text : Color.white;
 
-            RectTransform shadowRect = CascadeUI.Rect("Shadow", rect);
-            CascadeUI.Stretch(shadowRect, -3f, -3f, 3f, -5f);
-            tag.Shadow = ApplyImage(CascadeUI.Panel(shadowRect, shadowColor, style.CornerRadius + 2));
-            CascadeTheme.Bind(tag.Shadow, CascadeRole.ShadowColor);
+            RectTransform shadowRect = NonsenseUI.Rect("Shadow", rect);
+            NonsenseUI.Stretch(shadowRect, -3f, -3f, 3f, -5f);
+            tag.Shadow = ApplyImage(NonsenseUI.Panel(shadowRect, shadowColor, style.CornerRadius + 2));
+            NonsenseTheme.Bind(tag.Shadow, NonsenseRole.ShadowColor);
             tag.Shadow.gameObject.SetActive(style.ShowShadow);
 
-            RectTransform borderRect = CascadeUI.Rect("Border", rect);
-            CascadeUI.Stretch(borderRect);
-            tag.Border = ApplyImage(CascadeUI.Panel(borderRect, border, style.CornerRadius + 1));
-            CascadeTheme.Bind(tag.Border, CascadeRole.Accent, style.BorderAlpha);
+            RectTransform borderRect = NonsenseUI.Rect("Border", rect);
+            NonsenseUI.Stretch(borderRect);
+            tag.Border = ApplyImage(NonsenseUI.Panel(borderRect, border, style.CornerRadius + 1));
+            NonsenseTheme.Bind(tag.Border, NonsenseRole.Accent, style.BorderAlpha);
             tag.Border.gameObject.SetActive(style.ShowBorder);
 
-            RectTransform backgroundRect = CascadeUI.Rect("Background", rect);
-            CascadeUI.Stretch(backgroundRect, 1.5f, 1.5f, 1.5f, 1.5f);
-            tag.Background = ApplyImage(CascadeUI.Panel(backgroundRect, background, style.CornerRadius));
-            CascadeTheme.Bind(tag.Background, CascadeRole.ContentBg, style.BackgroundAlpha);
+            RectTransform backgroundRect = NonsenseUI.Rect("Background", rect);
+            NonsenseUI.Stretch(backgroundRect, 1.5f, 1.5f, 1.5f, 1.5f);
+            tag.Background = ApplyImage(NonsenseUI.Panel(backgroundRect, background, style.CornerRadius));
+            NonsenseTheme.Bind(tag.Background, NonsenseRole.ContentBg, style.BackgroundAlpha);
             tag.Background.gameObject.SetActive(style.ShowBackground);
 
-            RectTransform accentRect = CascadeUI.Rect("Accent", rect);
+            RectTransform accentRect = NonsenseUI.Rect("Accent", rect);
             accentRect.anchorMin = new Vector2(0f, 0f);
             accentRect.anchorMax = new Vector2(1f, 0f);
             accentRect.pivot = new Vector2(0.5f, 0f);
             accentRect.offsetMin = new Vector2(10f, 2f);
             accentRect.offsetMax = new Vector2(-10f, 5f);
-            tag.Accent = ApplyImage(CascadeUI.Panel(accentRect, accent, 1));
-            CascadeTheme.Bind(tag.Accent, CascadeRole.Accent);
+            tag.Accent = ApplyImage(NonsenseUI.Panel(accentRect, accent, 1));
+            NonsenseTheme.Bind(tag.Accent, NonsenseRole.Accent);
             tag.Accent.gameObject.SetActive(style.ShowAccent);
 
             // Player-colored dot with a soft dark ring.
-            RectTransform swatchRing = CascadeUI.TopLeft("SwatchRing", rect, 9f, 7f, 14f, 14f);
+            RectTransform swatchRing = NonsenseUI.TopLeft("SwatchRing", rect, 9f, 7f, 14f, 14f);
             tag.SwatchRect = swatchRing;
-            ApplyImage(CascadeUI.Panel(swatchRing, new Color(0f, 0f, 0f, 0.45f), 7));
-            RectTransform swatchRect = CascadeUI.Rect("Swatch", swatchRing);
-            CascadeUI.Stretch(swatchRect, 2f, 2f, 2f, 2f);
-            tag.Swatch = ApplyImage(CascadeUI.Panel(swatchRect, Color.white, 5));
+            ApplyImage(NonsenseUI.Panel(swatchRing, new Color(0f, 0f, 0f, 0.45f), 7));
+            RectTransform swatchRect = NonsenseUI.Rect("Swatch", swatchRing);
+            NonsenseUI.Stretch(swatchRect, 2f, 2f, 2f, 2f);
+            tag.Swatch = ApplyImage(NonsenseUI.Panel(swatchRect, Color.white, 5));
 
-            RectTransform titleRect = CascadeUI.TopLeft("Title", rect, 30f, 4f, width - 40f, 20f);
-            tag.Title = CascadeUI.Text(titleRect, string.Empty, style.NameSize, nameColor,
+            RectTransform titleRect = NonsenseUI.TopLeft("Title", rect, 30f, 4f, width - 40f, 20f);
+            tag.Title = NonsenseUI.Text(titleRect, string.Empty, style.NameSize, nameColor,
                 TextAlignmentOptions.Left, style.BoldName, false);
             tag.Title.overflowMode = TextOverflowModes.Overflow;
             ApplyText(tag.Title);
-            if (themeName) CascadeTheme.Bind(tag.Title, CascadeRole.TextPrimary);
+            if (themeName) NonsenseTheme.Bind(tag.Title, NonsenseRole.TextPrimary);
 
-            RectTransform subtitleRect = CascadeUI.TopLeft("Pills", rect, 10f, 26f, width - 20f, 16f);
+            RectTransform subtitleRect = NonsenseUI.TopLeft("Pills", rect, 10f, 26f, width - 20f, 16f);
             tag.SubtitleRect = subtitleRect;
-            tag.Subtitle = CascadeUI.Text(subtitleRect, string.Empty, 10f, secondary,
+            tag.Subtitle = NonsenseUI.Text(subtitleRect, string.Empty, 10f, secondary,
                 TextAlignmentOptions.Center, false, false);
             tag.Subtitle.overflowMode = TextOverflowModes.Overflow;
             ApplyText(tag.Subtitle);
@@ -672,9 +672,9 @@ namespace CascadeMenu.Mods.Overlays
                    viewport.y > -0.05f && viewport.y < 1.05f;
         }
 
-        private static CascadeTheme Theme
+        private static NonsenseTheme Theme
         {
-            get { return CascadeTheme.Active; }
+            get { return NonsenseTheme.Active; }
         }
 
         /// <summary>True when the name should follow the live theme color.</summary>
@@ -704,7 +704,7 @@ namespace CascadeMenu.Mods.Overlays
         }
 
         private static void CascadingThemeFallbacks(
-            CascadeTheme theme,
+            NonsenseTheme theme,
             OverlayStyle style,
             out Color shadow,
             out Color border,
@@ -749,14 +749,14 @@ namespace CascadeMenu.Mods.Overlays
                 if (shader == null)
                 {
                     _materialsFailed = true;
-                    Plugin.Log?.LogWarning("Cascade Name Tags: no usable shader found.");
+                    Plugin.Log?.LogWarning("Nonsense Name Tags: no usable shader found.");
                     return;
                 }
 
                 _imageMaterial = new Material(shader) { color = Color.white };
                 ConfigureOverlay(_imageMaterial);
 
-                TMP_FontAsset tagFont = CascadeFonts.Visual;
+                TMP_FontAsset tagFont = NonsenseFonts.Visual;
                 if (tagFont != null && tagFont.material != null)
                 {
                     _textMaterial = new Material(tagFont.material);
@@ -774,7 +774,7 @@ namespace CascadeMenu.Mods.Overlays
             catch (Exception exception)
             {
                 _materialsFailed = true;
-                Plugin.Log?.LogWarning("Cascade Name Tags material setup failed: " + exception.Message);
+                Plugin.Log?.LogWarning("Nonsense Name Tags material setup failed: " + exception.Message);
             }
         }
 
@@ -793,7 +793,7 @@ namespace CascadeMenu.Mods.Overlays
             if (text == null) return;
             text.raycastTarget = false;
             // Settings → Fonts: nametag font (the material below is made from the same font).
-            if (CascadeFonts.Visual != null) text.font = CascadeFonts.Visual;
+            if (NonsenseFonts.Visual != null) text.font = NonsenseFonts.Visual;
             if (_textMaterial != null) text.fontSharedMaterial = _textMaterial;
             try
             {

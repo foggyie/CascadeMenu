@@ -1,16 +1,16 @@
 using System;
 using GorillaLocomotion;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Persistent noclip. While enabled the local body and head colliders are
@@ -59,7 +59,7 @@ namespace CascadeMenu.Mods.Movement
         {
             if (_config == null) return;
 
-            if (_config.Noclip.Value && !CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked) Apply();
+            if (_config.Noclip.Value && !NonsenseMenu.Mods.Core.ModdedRoomGuard.GameplayLocked) Apply();
             else Restore();
         }
 

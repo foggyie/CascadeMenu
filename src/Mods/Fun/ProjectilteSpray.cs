@@ -1,5 +1,5 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using GorillaNetworking;
 using GorillaTag.CosmeticSystem;
 using System;
@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     [PluginToggleable]
     [ModCategory("Fun")]
@@ -87,7 +87,7 @@ namespace CascadeMenu.Mods.Fun
 
         private static void LaunchProjectile(VRRig rig, SnowballThrowable throwable)
         {
-            // This is a CascadeMenu-native utility.
+            // This is a NonsenseMenu-native utility.
             GorillaTagger tagger = GorillaTagger.Instance;
             Transform hand = tagger != null ? tagger.rightHandTransform : null;
             if (hand == null) return;

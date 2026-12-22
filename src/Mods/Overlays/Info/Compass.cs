@@ -1,17 +1,17 @@
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Camera-parented compass strip at the top of the view. Tick marks and
@@ -81,17 +81,17 @@ namespace CascadeMenu.Mods.Overlays
 
         public override void OnEnable()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
             _lastHeading = int.MinValue;
             CreateHud();
             ProfilerStats.Register("compass", "Compass", "Sliding heading strip");
-            Plugin.Log?.LogInfo("Cascade Compass active.");
+            Plugin.Log?.LogInfo("Nonsense Compass active.");
         }
 
         public override void OnDisable()
         {
             DestroyHud();
-            Plugin.Log?.LogInfo("Cascade Compass stopped.");
+            Plugin.Log?.LogInfo("Nonsense Compass stopped.");
         }
 
         public override void LateUpdate()
@@ -102,7 +102,7 @@ namespace CascadeMenu.Mods.Overlays
                 if (_canvas == null) return;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -132,47 +132,47 @@ namespace CascadeMenu.Mods.Overlays
         {
             DestroyHud();
 
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             Transform fallback = Plugin.Root != null ? Plugin.Root.transform : null;
-            _canvas = OverlayCanvas.Create("CascadeCompass", _camera, fallback, 224,
+            _canvas = OverlayCanvas.Create("NonsenseCompass", _camera, fallback, 224,
                 new Vector2(CanvasWidth, CanvasHeight),
                 CanvasScale * Mathf.Max(0.1f, _size),
                 CameraOffset, out _canvasRect, out _);
 
-            RectTransform background = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(background);
-            _panel = CascadeUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
+            RectTransform background = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(background);
+            _panel = NonsenseUI.Panel(background, new Color(0.04f, 0.045f, 0.06f, _opacity), 10);
 
             // Tick marks ride on a line above the cardinal row.
             for (int i = 0; i < TickCount; i++)
             {
-                RectTransform tick = CascadeUI.Rect("Tick" + i, _canvasRect);
+                RectTransform tick = NonsenseUI.Rect("Tick" + i, _canvasRect);
                 tick.anchorMin = tick.anchorMax = new Vector2(0.5f, 0.5f);
                 tick.pivot = new Vector2(0.5f, 0.5f);
                 tick.sizeDelta = new Vector2(2f, i == TickCount / 2 ? 18f : 12f);
                 _tickRects[i] = tick;
-                _tickImages[i] = CascadeUI.Solid(tick, TickColor);
+                _tickImages[i] = NonsenseUI.Solid(tick, TickColor);
             }
 
             for (int i = 0; i < 4; i++)
             {
-                RectTransform labelRect = CascadeUI.Rect("Cardinal" + i, _canvasRect);
+                RectTransform labelRect = NonsenseUI.Rect("Cardinal" + i, _canvasRect);
                 labelRect.anchorMin = labelRect.anchorMax = new Vector2(0.5f, 0.5f);
                 labelRect.pivot = new Vector2(0.5f, 0.5f);
                 labelRect.sizeDelta = new Vector2(42f, 20f);
                 _cardinalRects[i] = labelRect;
-                CascadeUI.Text(labelRect, CardinalLetters[i], 15f,
+                NonsenseUI.Text(labelRect, CardinalLetters[i], 15f,
                     new Color(0.72f, 0.78f, 0.86f, 1f), TextAlignmentOptions.Center, true, false);
             }
 
-            RectTransform headingRect = CascadeUI.Rect("Heading", _canvasRect);
+            RectTransform headingRect = NonsenseUI.Rect("Heading", _canvasRect);
             headingRect.anchorMin = new Vector2(0f, 0f);
             headingRect.anchorMax = new Vector2(1f, 0f);
             headingRect.pivot = new Vector2(0.5f, 0f);
             headingRect.offsetMin = new Vector2(10f, 8f);
             headingRect.offsetMax = new Vector2(-10f, 34f);
-            _headingLabel = CascadeUI.Text(headingRect, "N 0°", 22f, Color.white,
+            _headingLabel = NonsenseUI.Text(headingRect, "N 0°", 22f, Color.white,
                 TextAlignmentOptions.Center, true, false);
 
             UpdateHeading(0);

@@ -5,11 +5,11 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Saved HUD positions and sizes from the HUD Editor, one line per HUD in
-    /// BepInEx/config/CascadeMenu.HudLayout.txt ("id|x|y|scale").
+    /// BepInEx/config/NonsenseMenu.HudLayout.txt ("id|x|y|scale").
     /// For a HUD in the view, x/y are its spot in its parent's space (metres,
     /// the distance stays the HUD's own); for a screen HUD they are the
     /// fraction of the screen width/height.
@@ -31,7 +31,7 @@ namespace CascadeMenu.Mods.Overlays
             get
             {
                 string dir = !string.IsNullOrEmpty(BepInEx.Paths.ConfigPath) ? BepInEx.Paths.ConfigPath : Application.persistentDataPath;
-                return Path.Combine(dir, "CascadeMenu.HudLayout.txt");
+                return Path.Combine(dir, "NonsenseMenu.HudLayout.txt");
             }
         }
 
@@ -155,13 +155,13 @@ namespace CascadeMenu.Mods.Overlays
             return h;
         }
 
-        /// <summary>"CascadeHud_FpsGraph" → "Fps Graph".</summary>
+        /// <summary>"NonsenseHud_FpsGraph" → "Fps Graph".</summary>
         internal static string Pretty(string id)
         {
             if (string.IsNullOrEmpty(id)) return "HUD";
             string s = id;
-            if (s.StartsWith("CascadeHud_")) s = s.Substring(11);
-            else if (s.StartsWith("Cascade")) s = s.Substring(7);
+            if (s.StartsWith("NonsenseHud_")) s = s.Substring("NonsenseHud_".Length);
+            else if (s.StartsWith("Nonsense")) s = s.Substring("Nonsense".Length);
             var sb = new StringBuilder(s.Length + 4);
             for (int i = 0; i < s.Length; i++)
             {

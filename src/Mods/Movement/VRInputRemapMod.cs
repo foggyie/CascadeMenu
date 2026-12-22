@@ -1,8 +1,8 @@
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// VR Input Remap: change what your VR controllers do in Gorilla Tag.
@@ -190,9 +190,9 @@ namespace CascadeMenu.Mods.Movement
     }
 }
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
-    using CascadeMenu.Mods.Movement;
+    using NonsenseMenu.Mods.Movement;
 
     /// <summary>VR Input Remap: last to touch the controller values before the game uses them.</summary>
     [HarmonyPatch(typeof(ControllerInputPoller), "_UpdatePressFlags")]

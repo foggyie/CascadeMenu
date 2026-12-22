@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using CascadeMenu.Mods.Player;
+using NonsenseMenu.Mods.Player;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Experimental
+namespace NonsenseMenu.Mods.Experimental
 {
     /// <summary>
     /// Memory and exploring (helper brain, Own mind only).

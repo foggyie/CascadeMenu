@@ -1,9 +1,9 @@
 using GorillaLocomotion;
 using GorillaTag.Gravity;
 using HarmonyLib;
-using CascadeMenu.Mods.Flight;
+using NonsenseMenu.Mods.Flight;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
     /// Stops <see cref="GTPlayer.TakeMyHand_ProcessMovement"/> from moving the local
@@ -30,7 +30,7 @@ namespace CascadeMenu.Patches
     {
         private static bool Prefix(MonkeGravityController __instance)
         {
-            if (!JoystickFlyController.IsFlying && CascadeMenu.Mods.Movement.GravityHold.Holds <= 0)
+            if (!JoystickFlyController.IsFlying && NonsenseMenu.Mods.Movement.GravityHold.Holds <= 0)
             {
                 return true;
             }

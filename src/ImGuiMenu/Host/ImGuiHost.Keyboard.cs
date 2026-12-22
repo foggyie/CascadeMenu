@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using ImGuiNET;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using NVec2 = System.Numerics.Vector2;
 using NVec4 = System.Numerics.Vector4;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>
     /// The VR keyboard: its own floating panel (not part of the menu), typed
@@ -171,7 +171,7 @@ namespace CascadeMenu.ImGuiMenu
                 if (!_kbRenderer.Ok) throw new InvalidOperationException("renderer not ready");
                 _kbRenderer.ShareFontFrom(_renderer);
 
-                _kbQuad = new GameObject("CascadeImGuiKeyboard");
+                _kbQuad = new GameObject("NonsenseImGuiKeyboard");
                 if (Plugin.Root != null) _kbQuad.transform.SetParent(Plugin.Root.transform, false);
                 _kbQuad.AddComponent<MeshFilter>();
                 var mr = _kbQuad.AddComponent<MeshRenderer>();
@@ -179,7 +179,7 @@ namespace CascadeMenu.ImGuiMenu
                 mr.receiveShadows = false;
                 _kbMaterial = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3101 };
                 mr.sharedMaterial = _kbMaterial;
-                _kbMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Cascade Keyboard" };
+                _kbMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, name = "Nonsense Keyboard" };
                 _kbQuad.GetComponent<MeshFilter>().sharedMesh = _kbMesh;
                 _kbMeshFlipped = Flipped();
                 FillQuad(_kbMesh, _kbMeshFlipped);
@@ -221,7 +221,7 @@ namespace CascadeMenu.ImGuiMenu
             }
 
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
-            bool vr = CascadeMenuBehaviour.IsVrActive();
+            bool vr = NonsenseMenuBehaviour.IsVrActive();
             for (int i = 0; i < _kbHands.Length; i++)
             {
                 if (!_view.KeyboardOpen) break; // Enter / Close from the other hand
@@ -265,7 +265,7 @@ namespace CascadeMenu.ImGuiMenu
             else
             {
                 // Flat screen in world mode: the mouse is one pointer (the right slot).
-                Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
                 Mouse mouse = Mouse.current;
                 if (hand.Left || camera == null || mouse == null)
                 {
@@ -397,7 +397,7 @@ namespace CascadeMenu.ImGuiMenu
         // -----------------------------------------------------------------
         private void PlaceKeyboard()
         {
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera == null) return;
             float scale = PlayerScale;
             float width = KbWidthMeters * scale;
@@ -634,7 +634,7 @@ namespace CascadeMenu.ImGuiMenu
         {
             if (laser == null)
             {
-                var go = new GameObject("CascadeImGuiLaser");
+                var go = new GameObject("NonsenseImGuiLaser");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 laser = go.AddComponent<LineRenderer>();
                 laser.positionCount = 2;

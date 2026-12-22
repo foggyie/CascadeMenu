@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     // All of these are local-only: only you see them, nothing is sent to
     // other players, so they are safe in public lobbies.
@@ -105,7 +105,7 @@ namespace CascadeMenu.Mods.Fun
         {
             if (_root != null && _root.transform.parent == camera.transform) return;
             if (_root != null) Object.Destroy(_root);
-            _root = new GameObject("CascadeSpeedLines");
+            _root = new GameObject("NonsenseSpeedLines");
             _root.transform.SetParent(camera.transform, false);
             Material shared = ModKit.UnlitMaterial(Color.white);
             for (int i = 0; i < Count; i++)
@@ -162,7 +162,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeStarfield", Count, true);
+            _cloud = new BillboardCloud("NonsenseStarfield", Count, true);
             if (Plugin.Root != null) _cloud.Root.transform.SetParent(Plugin.Root.transform, false);
             for (int i = 0; i < Count; i++)
             {
@@ -216,7 +216,7 @@ namespace CascadeMenu.Mods.Fun
                 _shootTo = _shootFrom + (side - Vector3.up * 0.4f).normalized * 30f;
                 if (_shooter == null)
                 {
-                    _shooter = ModKit.Line("CascadeShootingStar", Plugin.Root != null ? Plugin.Root.transform : null, 241, 0.25f);
+                    _shooter = ModKit.Line("NonsenseShootingStar", Plugin.Root != null ? Plugin.Root.transform : null, 241, 0.25f);
                     _shooter.positionCount = 2;
                 }
             }
@@ -393,7 +393,7 @@ namespace CascadeMenu.Mods.Fun
         private void Ensure()
         {
             if (_root != null) return;
-            _root = new GameObject("CascadeTapRipples");
+            _root = new GameObject("NonsenseTapRipples");
             if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
             _material = ModKit.UnlitMaterial(Color.white);
             for (int i = 0; i < Pool; i++)
@@ -458,7 +458,7 @@ namespace CascadeMenu.Mods.Fun
 
         public override void OnEnable()
         {
-            _cloud = new BillboardCloud("CascadeBubbles", Max, true);
+            _cloud = new BillboardCloud("NonsenseBubbles", Max, true);
             if (Plugin.Root != null) _cloud.Root.transform.SetParent(Plugin.Root.transform, false);
             _bubbles.Clear();
         }
@@ -647,7 +647,7 @@ namespace CascadeMenu.Mods.Fun
         private void Ensure(Vector3 near)
         {
             if (_root != null) return;
-            _root = new GameObject("CascadeBuddy");
+            _root = new GameObject("NonsenseBuddy");
             if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, true);
             _root.transform.position = near + Vector3.up * 0.3f;
 

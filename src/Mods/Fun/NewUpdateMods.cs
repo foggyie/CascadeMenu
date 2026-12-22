@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Snake;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Snake;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     // ---------------------------------------------------------------------
     // Mods built on systems added in the November 2026 Gorilla Tag update.
@@ -54,7 +54,7 @@ namespace CascadeMenu.Mods.Fun
             DefaultSlot = 6;
             Design = HudDesign.TerminalWindow;
             AccentColor = new Color(0.7f, 0.6f, 1f, 1f);
-            BadgeIcon = CascadeIcon.Eye;
+            BadgeIcon = NonsenseIcon.Eye;
             CardWidth = 300f;
             CardHeight = 120f;
             FontSize = 16.5f;
@@ -163,7 +163,7 @@ namespace CascadeMenu.Mods.Fun
         {
             if (_root == null)
             {
-                _root = new GameObject("CascadeGhostRadar");
+                _root = new GameObject("NonsenseGhostRadar");
                 if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
                 Shader shader = Shader.Find("Hidden/Internal-Colored") ?? Shader.Find("Sprites/Default");
                 _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 4100 };

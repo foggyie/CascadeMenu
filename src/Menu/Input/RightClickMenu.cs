@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
-using CascadeMenu.Menu.Skins;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu.Skins;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// The right-click menu on PC: a small pop-up at the mouse with actions for
@@ -61,7 +61,7 @@ namespace CascadeMenu.Menu
             if (items == null || items.Count == 0 || Mouse.current == null) return;
             if (_inst == null)
             {
-                var go = new GameObject("CascadeRightClickMenu");
+                var go = new GameObject("NonsenseRightClickMenu");
                 if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
                 _inst = go.AddComponent<RightClickMenu>();
                 _inst.Build();
@@ -76,7 +76,7 @@ namespace CascadeMenu.Menu
             _canvas.sortingOrder = 32760;
             _scaler = gameObject.AddComponent<CanvasScaler>();
             _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-            _panel = CascadeUI.Rect("Panel", transform);
+            _panel = NonsenseUI.Rect("Panel", transform);
             _panel.anchorMin = _panel.anchorMax = Vector2.zero;
             _panel.pivot = new Vector2(0f, 1f);
             _panel.gameObject.SetActive(false);
@@ -109,12 +109,12 @@ namespace CascadeMenu.Menu
             _panel.sizeDelta = new Vector2(Width, h);
 
             // Shadow, body and edge on separate nodes (one Graphic per node).
-            RectTransform shadow = CascadeUI.TopLeft("Shadow", _panel, -14f, -10f, Width + 28f, h + 30f);
-            CascadeUI.Image(shadow, CascadeSprites.Shadow(14, 16), new Color(0f, 0f, 0f, 0.55f)).raycastTarget = false;
-            RectTransform body = CascadeUI.TopLeft("Body", _panel, 0f, 0f, Width, h);
-            CascadeUI.Image(body, CascadeSprites.Rounded(10), new Color(0.11f, 0.115f, 0.135f, 0.98f)).raycastTarget = false;
-            RectTransform edge = CascadeUI.TopLeft("Edge", _panel, 0f, 0f, Width, h);
-            CascadeUI.Image(edge, CascadeSprites.Outline(10, 1), new Color(1f, 1f, 1f, 0.1f)).raycastTarget = false;
+            RectTransform shadow = NonsenseUI.TopLeft("Shadow", _panel, -14f, -10f, Width + 28f, h + 30f);
+            NonsenseUI.Image(shadow, NonsenseSprites.Shadow(14, 16), new Color(0f, 0f, 0f, 0.55f)).raycastTarget = false;
+            RectTransform body = NonsenseUI.TopLeft("Body", _panel, 0f, 0f, Width, h);
+            NonsenseUI.Image(body, NonsenseSprites.Rounded(10), new Color(0.11f, 0.115f, 0.135f, 0.98f)).raycastTarget = false;
+            RectTransform edge = NonsenseUI.TopLeft("Edge", _panel, 0f, 0f, Width, h);
+            NonsenseUI.Image(edge, NonsenseSprites.Outline(10, 1), new Color(1f, 1f, 1f, 0.1f)).raycastTarget = false;
 
             float y = Pad;
             if (hasTitle)
@@ -126,13 +126,13 @@ namespace CascadeMenu.Menu
             {
                 if (it.Separator)
                 {
-                    RectTransform line = CascadeUI.TopLeft("Sep", _panel, 10f, y + 4f, Width - 20f, 1f);
-                    CascadeUI.Image(line, CascadeSprites.White(), new Color(1f, 1f, 1f, 0.08f), Image.Type.Simple).raycastTarget = false;
+                    RectTransform line = NonsenseUI.TopLeft("Sep", _panel, 10f, y + 4f, Width - 20f, 1f);
+                    NonsenseUI.Image(line, NonsenseSprites.White(), new Color(1f, 1f, 1f, 0.08f), Image.Type.Simple).raycastTarget = false;
                     y += 9f;
                     continue;
                 }
-                RectTransform row = CascadeUI.TopLeft("Row", _panel, Pad, y, Width - Pad * 2f, RowH);
-                Image bg = CascadeUI.Image(row, CascadeSprites.Rounded(6), new Color(1f, 1f, 1f, 0f));
+                RectTransform row = NonsenseUI.TopLeft("Row", _panel, Pad, y, Width - Pad * 2f, RowH);
+                Image bg = NonsenseUI.Image(row, NonsenseSprites.Rounded(6), new Color(1f, 1f, 1f, 0f));
                 bg.raycastTarget = false;
                 Label(it.Label, 15f, it.Danger ? new Color(1f, 0.45f, 0.45f) : new Color(0.93f, 0.94f, 0.97f), 16f, y, Width - 32f, RowH, false);
                 _rows.Add(new KeyValuePair<Rect, Item>(new Rect(Pad, y, Width - Pad * 2f, RowH), it));
@@ -156,7 +156,7 @@ namespace CascadeMenu.Menu
 
         private void Label(string text, float size, Color color, float x, float y, float w, float h, bool bold)
         {
-            TextMeshProUGUI t = CascadeUI.Label(_panel, "Text", text, size, color, x, y, w, h, TextAlignmentOptions.MidlineLeft, bold);
+            TextMeshProUGUI t = NonsenseUI.Label(_panel, "Text", text, size, color, x, y, w, h, TextAlignmentOptions.MidlineLeft, bold);
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Ellipsis;
@@ -169,7 +169,7 @@ namespace CascadeMenu.Menu
             Keyboard keyboard = Keyboard.current;
             if (mouse == null) { Close(); return; }
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { Close(); return; }
-            if (CascadeMenuBehaviour.IsVrActive()) { Close(); return; }
+            if (NonsenseMenuBehaviour.IsVrActive()) { Close(); return; }
 
             // Mouse in panel units from the panel's top-left.
             Vector2 m = mouse.position.ReadValue() / Scale;
@@ -207,7 +207,7 @@ namespace CascadeMenu.Menu
         internal static Item Line() { return new Item { Separator = true }; }
 
         /// <summary>"Menu style..." that opens the list of every style (switches on click).</summary>
-        internal static Item StyleRow(CascadeMenuBehaviour menu)
+        internal static Item StyleRow(NonsenseMenuBehaviour menu)
         {
             return Row("Menu style...", () =>
             {
@@ -227,7 +227,7 @@ namespace CascadeMenu.Menu
         /// (null = switch it through the registry); <paramref name="settings"/>
         /// opens its settings in this menu style (null = the usual place).
         /// </summary>
-        internal static List<Item> ForMod(CascadeMenuBehaviour menu, Mod mod, Action toggle, Action settings)
+        internal static List<Item> ForMod(NonsenseMenuBehaviour menu, Mod mod, Action toggle, Action settings)
         {
             var items = new List<Item>();
             if (mod == null) return items;
@@ -253,7 +253,7 @@ namespace CascadeMenu.Menu
         }
 
         /// <summary>Actions for one row of a simple menu (mod, value or button).</summary>
-        internal static List<Item> ForLine(CascadeMenuBehaviour menu, PageLine line, Action settings, out string title)
+        internal static List<Item> ForLine(NonsenseMenuBehaviour menu, PageLine line, Action settings, out string title)
         {
             title = null;
             if (line == null) return new List<Item>();
@@ -273,13 +273,13 @@ namespace CascadeMenu.Menu
         }
 
         /// <summary>A mod's settings wherever they can show: the open window / ImGui, else a pop-out.</summary>
-        internal static void ShowSettings(CascadeMenuBehaviour menu, Mod mod)
+        internal static void ShowSettings(NonsenseMenuBehaviour menu, Mod mod)
         {
             if (menu == null || mod == null) return;
             if (menu.WindowOpen || ImGuiMenu.ImGuiBridge.IsOpen) { menu.OpenModSettings(mod); return; }
             if (PageLines.PopOut != null)
             {
-                CascadePage page = SettingsTidy.Apply(menu, mod, ModRegistry.BuildSettingsPage(menu, mod));
+                NonsensePage page = SettingsTidy.Apply(menu, mod, ModRegistry.BuildSettingsPage(menu, mod));
                 if (page != null) PageLines.PopOut(page);
             }
         }

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>A menu skin that can tell the controller where its buttons are.</summary>
     internal interface IPadNavSource
@@ -64,7 +64,7 @@ namespace CascadeMenu.Menu
             rect.GetWorldCorners(Corners);
             Camera cam = null;
             if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-                cam = canvas.worldCamera != null ? canvas.worldCamera : CascadeMenuBehaviour.ResolveViewCamera();
+                cam = canvas.worldCamera != null ? canvas.worldCamera : NonsenseMenuBehaviour.ResolveViewCamera();
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
             for (int i = 0; i < 4; i++)
             {
@@ -81,7 +81,7 @@ namespace CascadeMenu.Menu
             Vector3 world = panel.TransformPoint(new Vector3(local.x, local.y, 0f));
             Camera cam = null;
             if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-                cam = canvas.worldCamera != null ? canvas.worldCamera : CascadeMenuBehaviour.ResolveViewCamera();
+                cam = canvas.worldCamera != null ? canvas.worldCamera : NonsenseMenuBehaviour.ResolveViewCamera();
             return RectTransformUtility.WorldToScreenPoint(cam, world);
         }
     }
@@ -115,7 +115,7 @@ namespace CascadeMenu.Menu
         internal static PadNavigator Get()
         {
             if (_instance != null) return _instance;
-            var go = new GameObject("CascadePadNav");
+            var go = new GameObject("NonsensePadNav");
             if (Plugin.Root != null) go.transform.SetParent(Plugin.Root.transform, false);
             _instance = go.AddComponent<PadNavigator>();
             _instance.Build();
@@ -127,12 +127,12 @@ namespace CascadeMenu.Menu
             _canvas = gameObject.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 32000;   // above every menu
-            _glow = CascadeUI.Rect("Glow", transform);
+            _glow = NonsenseUI.Rect("Glow", transform);
             _glow.anchorMin = _glow.anchorMax = _glow.pivot = Vector2.zero;
-            _glowImg = CascadeUI.Image(_glow, CascadeSprites.Outline(14, 7), new Color(0f, 0f, 0f, 0.45f));
-            _box = CascadeUI.Rect("Box", transform);
+            _glowImg = NonsenseUI.Image(_glow, NonsenseSprites.Outline(14, 7), new Color(0f, 0f, 0f, 0.45f));
+            _box = NonsenseUI.Rect("Box", transform);
             _box.anchorMin = _box.anchorMax = _box.pivot = Vector2.zero;
-            _boxImg = CascadeUI.Image(_box, CascadeSprites.Outline(12, 3), Color.white);
+            _boxImg = NonsenseUI.Image(_box, NonsenseSprites.Outline(12, 3), Color.white);
             gameObject.SetActive(false);
         }
 
@@ -195,7 +195,7 @@ namespace CascadeMenu.Menu
                 if (!Move(dir) && dir.y != 0f)
                 {
                     // Nothing further that way: scroll the list and try again.
-                    CascadeMenu.Mods.Movement.GamepadInput.Scroll(dir.y > 0f ? 1f : -1f);
+                    NonsenseMenu.Mods.Movement.GamepadInput.Scroll(dir.y > 0f ? 1f : -1f);
                     _retryDir = dir;
                     _retryAt = now + 0.09f;
                 }
@@ -210,7 +210,7 @@ namespace CascadeMenu.Menu
             Vector2 c = _sel.center;
             if ((c - _lastWarp).sqrMagnitude > 1f)
             {
-                CascadeMenu.Mods.Movement.GamepadInput.WarpTo(c);
+                NonsenseMenu.Mods.Movement.GamepadInput.WarpTo(c);
                 _lastWarp = c;
             }
             if (!_cursorHidden) { _cursorHidden = true; Cursor.visible = false; }
@@ -241,7 +241,7 @@ namespace CascadeMenu.Menu
             }
             if (best < 0) return false;
             _sel = _targets[best];
-            CascadeMenu.Mods.Movement.GamepadInput.Buzz(0.02f, 0.06f, 0.02f);
+            NonsenseMenu.Mods.Movement.GamepadInput.Buzz(0.02f, 0.06f, 0.02f);
             return true;
         }
 

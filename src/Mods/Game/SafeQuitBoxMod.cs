@@ -1,7 +1,7 @@
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Patches;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Patches;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// Prevents accidentally falling into Gorilla Tag's out-of-bounds quit box

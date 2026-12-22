@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.Rendering;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.UI;
 
-namespace CascadeMenu.Mods.Visual
+namespace NonsenseMenu.Mods.Visual
 {
     /// <summary>
     /// Procedural full-body estimation for Gorilla Tag players.
@@ -506,9 +506,9 @@ namespace CascadeMenu.Mods.Visual
             switch (_colorMode)
             {
                 case 1:
-                    if (CascadeTheme.Active != null)
+                    if (NonsenseTheme.Active != null)
                     {
-                        Color accent = CascadeTheme.Active.Accent;
+                        Color accent = NonsenseTheme.Active.Accent;
                         accent.a = 0.92f;
                         return accent;
                     }
@@ -608,7 +608,7 @@ namespace CascadeMenu.Mods.Visual
         {
             if (_root == null)
             {
-                _root = new GameObject("CascadeBodyEstimationRoot");
+                _root = new GameObject("NonsenseBodyEstimationRoot");
                 if (Plugin.Root != null) _root.transform.SetParent(Plugin.Root.transform, false);
                 else Object.DontDestroyOnLoad(_root);
             }

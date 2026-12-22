@@ -1,6 +1,6 @@
 using System;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Things happening in the menu that other features can listen to
@@ -27,7 +27,7 @@ namespace CascadeMenu.Menu
         {
             get
             {
-                CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+                NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
                 return menu != null && menu.AnyMenuOpen;
             }
         }

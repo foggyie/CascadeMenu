@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
-    /// Named copies of your whole Cascade config (mods, binds, look, layout).
+    /// Named copies of your whole Nonsense config (mods, binds, look, layout).
     /// Save writes the current settings to Profiles/&lt;name&gt;.cfg; Load copies one
     /// back and re-applies it right away. The profile you are on is remembered.
     /// </summary>
@@ -22,7 +22,7 @@ namespace CascadeMenu.Menu
                 string root = !string.IsNullOrEmpty(Paths.ConfigPath)
                     ? Paths.ConfigPath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "config");
-                return Path.Combine(root, "CascadeMenu", "Profiles");
+                return Path.Combine(root, "NonsenseMenu", "Profiles");
             }
         }
 

@@ -1,10 +1,10 @@
 using System;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using HarmonyLib;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Game
+namespace NonsenseMenu.Mods.Game
 {
     /// <summary>
     /// 20-player lobbies the official way: in a Virtual Stump (custom map /
@@ -66,7 +66,7 @@ namespace CascadeMenu.Mods.Game
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Cascade] Room size: " + (e.InnerException ?? e).Message);
+                Debug.LogWarning("[Nonsense] Room size: " + (e.InnerException ?? e).Message);
             }
         }
 

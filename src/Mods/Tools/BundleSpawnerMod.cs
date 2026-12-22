@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Bundle Spawner: loads your own Unity asset bundles from a folder and
@@ -19,7 +19,7 @@ namespace CascadeMenu.Mods.Tools
     /// with grip and throw them. Only you see them.
     ///
     /// Bundles must be built with the game's Unity version (6000.2); put them
-    /// in BepInEx/config/CascadeMenu/Bundles.
+    /// in BepInEx/config/NonsenseMenu/Bundles.
     /// </summary>
     [PluginToggleable]
     [ModCategory("Tools")]
@@ -154,11 +154,11 @@ namespace CascadeMenu.Mods.Tools
                 string root = !string.IsNullOrEmpty(Paths.ConfigPath)
                     ? Paths.ConfigPath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "config");
-                return Path.Combine(root, "CascadeMenu", "Bundles");
+                return Path.Combine(root, "NonsenseMenu", "Bundles");
             }
         }
 
-        private static string ShortFolder { get { return "BepInEx/config/CascadeMenu/Bundles"; } }
+        private static string ShortFolder { get { return "BepInEx/config/NonsenseMenu/Bundles"; } }
 
         private void OpenFolder()
         {
@@ -263,7 +263,7 @@ namespace CascadeMenu.Mods.Tools
         {
             if (_root == null)
             {
-                _root = new GameObject("Cascade_BundleSpawns");
+                _root = new GameObject("Nonsense_BundleSpawns");
                 UnityEngine.Object.DontDestroyOnLoad(_root);
             }
             if (_files.Count == 0) Rescan();
@@ -511,7 +511,7 @@ namespace CascadeMenu.Mods.Tools
 
         private void ApplyPhysics(Spawned s)
         {
-            if (_material == null) _material = new PhysicsMaterial("CascadeBundle");
+            if (_material == null) _material = new PhysicsMaterial("NonsenseBundle");
             _material.bounciness = _bounce;
             _material.dynamicFriction = _friction;
             _material.staticFriction = _friction;
@@ -649,7 +649,7 @@ namespace CascadeMenu.Mods.Tools
 
         private static bool MenuTyping()
         {
-            try { return CascadeMenuBehaviour.Instance != null && CascadeMenuBehaviour.Instance.AnyMenuOpen; }
+            try { return NonsenseMenuBehaviour.Instance != null && NonsenseMenuBehaviour.Instance.AnyMenuOpen; }
             catch { return false; }
         }
 

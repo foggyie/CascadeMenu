@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Nearby Players: the closest players with their distance and an arrow
@@ -32,7 +32,7 @@ namespace CascadeMenu.Mods.Overlays
             DefaultSlot = 0;
             Design = HudDesign.WindowCard;
             AccentColor = new Color(0.55f, 0.9f, 0.6f, 1f);
-            BadgeIcon = CascadeIcon.Person;
+            BadgeIcon = NonsenseIcon.Person;
             CardWidth = 300f;
             CardHeight = 150f;
             FontSize = 16f;

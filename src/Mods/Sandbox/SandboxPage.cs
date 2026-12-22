@@ -1,11 +1,11 @@
-using CascadeMenu.Menu;
-using CascadeMenu.UI;
+using NonsenseMenu.Menu;
+using NonsenseMenu.UI;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Sandbox
+namespace NonsenseMenu.Mods.Sandbox
 {
     /// <summary>
-    /// All-in-one Cascade UI tab ("PropForge") for Construction blocks,
+    /// All-in-one Nonsense UI tab ("PropForge") for Construction blocks,
     /// Sandbox physics props, quick builds, solid climbable colliders, and tools.
     /// </summary>
     internal static class SandboxPage
@@ -55,12 +55,12 @@ namespace CascadeMenu.Mods.Sandbox
             "At Right Hand"
         };
 
-        internal static CascadePage Build(CascadeMenuBehaviour menu)
+        internal static NonsensePage Build(NonsenseMenuBehaviour menu)
         {
             SandboxManager.Ensure();
 
-            var page = new CascadePage("PropForge", "Construction blocks, sandbox props & physics tools", CascadeIcon.Cube);
-            page.Tag = "cascade.propforge";
+            var page = new NonsensePage("PropForge", "Construction blocks, sandbox props & physics tools", NonsenseIcon.Cube);
+            page.Tag = "nonsense.propforge";
 
             page.Section("Construction Blocks", "Climbable Gorilla-collider structures (spawn frozen for building)")
                 .Button("Wall Block", "Solid climbable vertical wall panel", "Build", () =>

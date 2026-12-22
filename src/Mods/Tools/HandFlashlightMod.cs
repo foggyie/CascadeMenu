@@ -1,8 +1,8 @@
 using UnityEngine;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Menu;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Attaches a real dynamic Unity spotlight flashlight to your right hand,
@@ -86,7 +86,7 @@ namespace CascadeMenu.Mods.Tools
         private void CreateLight()
         {
             if (_lightObj != null) Object.Destroy(_lightObj);
-            _lightObj = new GameObject("CascadeFlashlight");
+            _lightObj = new GameObject("NonsenseFlashlight");
             if (Plugin.Root != null) _lightObj.transform.SetParent(Plugin.Root.transform, false);
             _light = _lightObj.AddComponent<Light>();
             _light.type = LightType.Spot;
@@ -98,7 +98,7 @@ namespace CascadeMenu.Mods.Tools
             GorillaTagger tagger = GorillaTagger.Instance;
             if (_mount == 0 && tagger != null && tagger.rightHandTransform != null) return tagger.rightHandTransform;
             if (_mount == 1 && tagger != null && tagger.leftHandTransform != null) return tagger.leftHandTransform;
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
             return cam != null ? cam.transform : null;
         }
 

@@ -1,12 +1,12 @@
 using System;
 using System.Globalization;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Visual.Shaders;
-using CascadeMenu.Mods.Visual.World;
-using CascadeMenu.UI;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Visual.Shaders;
+using NonsenseMenu.Mods.Visual.World;
+using NonsenseMenu.UI;
 using UnityEngine;
 
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// The World tab, laid out like a shader panel: five sub-tabs, each with
@@ -16,7 +16,7 @@ namespace CascadeMenu.Menu
     /// </summary>
     internal static class WorldPage
     {
-        internal const string Tag = "cascade.world";
+        internal const string Tag = "nonsense.world";
 
         private const string TabPresets = "Theme Presets";
         private const string TabLighting = "Lighting";
@@ -69,11 +69,11 @@ namespace CascadeMenu.Menu
             get { return WorldFx.S; }
         }
 
-        internal static CascadePage Build(CascadeMenuBehaviour menu)
+        internal static NonsensePage Build(NonsenseMenuBehaviour menu)
         {
             WorldFx.EnsureLoaded();
 
-            var page = new CascadePage("World", "Time, fog, shaders, weather and lightning", CascadeIcon.Palette);
+            var page = new NonsensePage("World", "Time, fog, shaders, weather and lightning", NonsenseIcon.Palette);
             page.Tag = Tag;
 
             // Theme Presets
@@ -104,7 +104,7 @@ namespace CascadeMenu.Menu
         // Theme Presets
         // -----------------------------------------------------------------
 
-        private static void BuildOverview(CascadePage page)
+        private static void BuildOverview(NonsensePage page)
         {
             page.Section("World FX", "Everything here is local: only your game changes").InTab(TabPresets)
                 .Toggle("Enable World FX", "Master switch. Off restores the game's own sky, fog and colors",
@@ -124,9 +124,9 @@ namespace CascadeMenu.Menu
                     WorldFxPresets.Reset, false);
         }
 
-        private static void BuildPresets(CascadePage page)
+        private static void BuildPresets(NonsensePage page)
         {
-            CascadeSection section = page.Section("Presets", "One click looks. Turns World FX on").InTab(TabPresets);
+            NonsenseSection section = page.Section("Presets", "One click looks. Turns World FX on").InTab(TabPresets);
             for (int i = 0; i < WorldFxPresets.Names.Length; i++)
             {
                 int index = i;
@@ -139,7 +139,7 @@ namespace CascadeMenu.Menu
         // Lighting
         // -----------------------------------------------------------------
 
-        private static void BuildTime(CascadePage page)
+        private static void BuildTime(NonsensePage page)
         {
             page.Section("Lighting Override", "Gorilla Tag's day cycle, smoothly blended").InTab(TabLighting)
                 .Subheader("Time & Exposure")
@@ -163,7 +163,7 @@ namespace CascadeMenu.Menu
                           WorldTime.SeasonFromDate(DateTime.Now));
         }
 
-        private static void BuildAmbient(CascadePage page)
+        private static void BuildAmbient(NonsensePage page)
         {
             page.Section("Environment", "Ambient light on players, props and cosmetics").InTab(TabLighting)
                 .Subheader("Ambient")
@@ -184,7 +184,7 @@ namespace CascadeMenu.Menu
         // Atmosphere
         // -----------------------------------------------------------------
 
-        private static void BuildFog(CascadePage page)
+        private static void BuildFog(NonsensePage page)
         {
             page.Section("Game fog", "The game's own ground fog. Its Distance style only shows on surfaces whose shaders support Unity fog; Real fog above always shows").InTab(TabAtmosphere)
                 .Toggle("Enable Fog", "Off puts the map's own fog back",
@@ -219,7 +219,7 @@ namespace CascadeMenu.Menu
         // Shaders
         // -----------------------------------------------------------------
 
-        private static void BuildColorCorrection(CascadePage page)
+        private static void BuildColorCorrection(NonsensePage page)
         {
             page.Section("Basic color layers", "Simple tint layers (no bloom or sharpening). Use Real shaders above when you can").InTab(TabShaders)
                 .Toggle("Enable basic layers", "Turns the basic layers below on or off",
@@ -241,7 +241,7 @@ namespace CascadeMenu.Menu
                     i => { S.ColorFilter = TintPalette[i]; GradeOn(); });
         }
 
-        private static void BuildToning(CascadePage page)
+        private static void BuildToning(NonsensePage page)
         {
             page.Section("Color Grading", "Separate colors for shadows and highlights").InTab(TabShaders)
                 .Toggle("Split Toning", "Teal-and-orange style grading",
@@ -254,7 +254,7 @@ namespace CascadeMenu.Menu
                     () => S.SplitBalance, v => { S.SplitBalance = v; SplitOn(); }, Signed);
         }
 
-        private static void BuildLens(CascadePage page)
+        private static void BuildLens(NonsensePage page)
         {
             page.Section("Lens", "Camera effects at the edges of your view").InTab(TabShaders)
                 .Subheader("Vignette")
@@ -292,7 +292,7 @@ namespace CascadeMenu.Menu
             return PostShadersMod.Instance != null ? PostShadersMod.Instance.StatusText : "Off";
         }
 
-        private static void BuildRealShaders(CascadePage page)
+        private static void BuildRealShaders(NonsensePage page)
         {
             page.Section("Real shaders", "ReShade-style: real bloom, sharpening, color grading and lens effects on the GPU").InTab(TabShaders)
                 .Toggle("Enable real shaders", "Runs the compiled screen shaders (headset and monitor)",
@@ -401,7 +401,7 @@ namespace CascadeMenu.Menu
             PostShadersMod.Instance?.SaveNow();
         }
 
-        private static void BuildRealFog(CascadePage page)
+        private static void BuildRealFog(NonsensePage page)
         {
             page.Section("Real fog", "Fog from the scene depth (part of Real shaders): works on every map").InTab(TabAtmosphere)
                 .Toggle("Enable real fog", "Turns on Real shaders too",
@@ -432,7 +432,7 @@ namespace CascadeMenu.Menu
         // Sky & Weather
         // -----------------------------------------------------------------
 
-        private static void BuildWeather(CascadePage page)
+        private static void BuildWeather(NonsensePage page)
         {
             page.Section("Weather", "Raycast weather: drops hit roofs, trees and the ground").InTab(TabSky)
                 .Toggle("Enable Weather", "Falls around you wherever you go",
@@ -478,7 +478,7 @@ namespace CascadeMenu.Menu
                     () => S.IndoorMuffle, v => { S.IndoorMuffle = v; Live(v); });
         }
 
-        private static void BuildSplashes(CascadePage page)
+        private static void BuildSplashes(NonsensePage page)
         {
             page.Section("Step splashes", "Droplet orbs fly up wherever a gorilla's hand hits the ground, with ripples on floors").InTab(TabSky)
                 .Toggle("Enable splashes", "Every step splashes (part of World FX)",
@@ -493,7 +493,7 @@ namespace CascadeMenu.Menu
                     () => S.SplashRipples, v => { S.SplashRipples = v; Live(); });
         }
 
-        private static void BuildWetAndGlow(CascadePage page)
+        private static void BuildWetAndGlow(NonsensePage page)
         {
             page.Section("Wet streets & light glow", "GPU effects (Real shaders): wet ground with mirror puddles, smoky glow around every light").InTab(TabSky)
                 .Button("Rainy night look", "One click: night rain, wet mirror streets, smoky glowing lights, splashes and the RTX shaders", "Apply",
@@ -518,11 +518,11 @@ namespace CascadeMenu.Menu
                         PostShadersMod mod = PostShadersMod.Instance;
                         if (mod == null || !PostShadersMod.IsOn) return "Real shaders are off";
                         string line = mod.GlowCount + " lights glowing · wet " + Mathf.RoundToInt(mod.WetNow * 100f) + "%";
-                        return CascadeMenu.Mods.Visual.Shaders.WetState.Raining ? line + " (raining)" : line;
+                        return NonsenseMenu.Mods.Visual.Shaders.WetState.Raining ? line + " (raining)" : line;
                     });
         }
 
-        private static void BuildLightning(CascadePage page)
+        private static void BuildLightning(NonsensePage page)
         {
             page.Section("Lightning", "Raycast bolts that strike the real ground").InTab(TabSky)
                 .Toggle("Enable Lightning", "Random strikes around you",

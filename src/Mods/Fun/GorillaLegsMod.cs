@@ -2,11 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 using Photon.Pun;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Gorilla Legs: your arms are drawn lower so they look like legs.
@@ -55,7 +55,7 @@ namespace CascadeMenu.Mods.Fun
         public override void OnEnable()
         {
             if (_driver != null) return;
-            var go = new GameObject("Cascade_GorillaLegs");
+            var go = new GameObject("Nonsense_GorillaLegs");
             UnityEngine.Object.DontDestroyOnLoad(go);
             _driver = go.AddComponent<LegsDriver>();
         }
@@ -361,7 +361,7 @@ namespace CascadeMenu.Mods.Fun
         internal static HandCopy Build(Transform hand, HashSet<Transform> skinBones, Dictionary<Transform, Transform> map)
         {
             var copy = new HandCopy { _source = hand };
-            var go = new GameObject("__CascadeLegs_" + hand.name) { hideFlags = HideFlags.HideInHierarchy };
+            var go = new GameObject("__NonsenseLegs_" + hand.name) { hideFlags = HideFlags.HideInHierarchy };
             copy._root = go.transform;
             copy._root.SetParent(hand.parent, false);
             map[hand] = copy._root;

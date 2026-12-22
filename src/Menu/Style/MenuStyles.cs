@@ -1,4 +1,4 @@
-namespace CascadeMenu.Menu
+namespace NonsenseMenu.Menu
 {
     /// <summary>
     /// Every menu style in one list (MenuStyle value = index), with a short

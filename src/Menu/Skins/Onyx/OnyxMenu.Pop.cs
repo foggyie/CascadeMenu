@@ -1,11 +1,11 @@
 using System;
 using System.Globalization;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     internal sealed partial class OnyxMenu
     {
@@ -98,7 +98,7 @@ namespace CascadeMenu.Menu.Skins
             try
             {
                 // A soft backdrop: pressing it closes the pop-up.
-                Image back = CascadeUI.Image(CascadeUI.TopLeft("Backdrop", _popRoot, 0f, 0f, W, H), CascadeSprites.Rounded(18), new Color(0f, 0f, 0f, 0.28f));
+                Image back = NonsenseUI.Image(NonsenseUI.TopLeft("Backdrop", _popRoot, 0f, 0f, W, H), NonsenseSprites.Rounded(18), new Color(0f, 0f, 0f, 0.28f));
                 AddHit(0f, 0f, W, H, () => { if (_pop == Pop.Keys) FinishKeys(false); else ClosePop(); }, back, back.color, back.color);
                 switch (_pop)
                 {
@@ -112,9 +112,9 @@ namespace CascadeMenu.Menu.Skins
 
         private void Box(Pal p, string name, float x, float y, float w, float h)
         {
-            CascadeUI.Image(CascadeUI.TopLeft(name + "Sh", _popRoot, x, y + 4f, w, h), CascadeSprites.Rounded(14), new Color(0f, 0f, 0f, 0.3f));
-            CascadeUI.Image(CascadeUI.TopLeft(name + "E", _popRoot, x - 1f, y - 1f, w + 2f, h + 2f), CascadeSprites.Rounded(14), p.Edge);
-            Image fill = CascadeUI.Image(CascadeUI.TopLeft(name, _popRoot, x, y, w, h), CascadeSprites.Rounded(13), p.Side);
+            NonsenseUI.Image(NonsenseUI.TopLeft(name + "Sh", _popRoot, x, y + 4f, w, h), NonsenseSprites.Rounded(14), new Color(0f, 0f, 0f, 0.3f));
+            NonsenseUI.Image(NonsenseUI.TopLeft(name + "E", _popRoot, x - 1f, y - 1f, w + 2f, h + 2f), NonsenseSprites.Rounded(14), p.Edge);
+            Image fill = NonsenseUI.Image(NonsenseUI.TopLeft(name, _popRoot, x, y, w, h), NonsenseSprites.Rounded(13), p.Side);
             // Pressing the box itself does nothing (so it doesn't fall through to the backdrop).
             AddHit(x, y, w, h, null, fill, p.Side, p.Side);
         }
@@ -141,7 +141,7 @@ namespace CascadeMenu.Menu.Skins
                 float ox = x + 6f + col * colW, oy = y + head + row * rowH;
                 bool sel = i == _listSel;
                 Color bg = sel ? new Color(acc.r, acc.g, acc.b, 0.16f) : new Color(p.Hover.r, p.Hover.g, p.Hover.b, 0f);
-                Image img = CascadeUI.Image(CascadeUI.TopLeft("LI" + i, _popRoot, ox, oy, colW, rowH - 4f), CascadeSprites.Rounded(8), bg);
+                Image img = NonsenseUI.Image(NonsenseUI.TopLeft("LI" + i, _popRoot, ox, oy, colW, rowH - 4f), NonsenseSprites.Rounded(8), bg);
                 Lbl(_popRoot, "LIT" + i, Esc(options[i]), 13f, sel ? acc : p.Text, ox + 12f, oy, colW - 44f, rowH - 4f, TextAlignmentOptions.MidlineLeft, sel);
                 if (sel) Icon(_popRoot, "LIC" + i, OnyxArt.Check(), ox + colW - 30f, oy + 9f, 16f, acc);
                 int index = i;
@@ -159,31 +159,31 @@ namespace CascadeMenu.Menu.Skins
 
             // Saturation / brightness square and the hue bar.
             float sx = x + 16f, sy = y + 46f, ss = 230f;
-            CascadeUI.Image(CascadeUI.TopLeft("ColSV", _popRoot, sx, sy, ss, ss), OnyxArt.SvSquare(_colH), Color.white, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("ColSV", _popRoot, sx, sy, ss, ss), OnyxArt.SvSquare(_colH), Color.white, Image.Type.Simple);
             float kx = sx + _colS * ss, ky = sy + (1f - _colV) * ss;
-            CascadeUI.Image(CascadeUI.TopLeft("ColK", _popRoot, kx - 9f, ky - 9f, 18f, 18f), OnyxArt.Ring(), Color.white, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("ColK", _popRoot, kx - 9f, ky - 9f, 18f, 18f), OnyxArt.Ring(), Color.white, Image.Type.Simple);
             _hits.Add(new Hit { X = sx, Y = sy, Bw = ss, Bh = ss, InPop = true, Drag = (fx, fy) => { _colS = fx; _colV = 1f - fy; ApplyColor(); } });
 
             float hx = sx + ss + 14f, hw = 26f;
-            CascadeUI.Image(CascadeUI.TopLeft("ColH", _popRoot, hx, sy, hw, ss), OnyxArt.HueBar(), Color.white, Image.Type.Simple);
-            CascadeUI.Image(CascadeUI.TopLeft("ColHK", _popRoot, hx - 3f, sy + _colH * ss - 3f, hw + 6f, 6f), CascadeSprites.Rounded(3), Color.white);
+            NonsenseUI.Image(NonsenseUI.TopLeft("ColH", _popRoot, hx, sy, hw, ss), OnyxArt.HueBar(), Color.white, Image.Type.Simple);
+            NonsenseUI.Image(NonsenseUI.TopLeft("ColHK", _popRoot, hx - 3f, sy + _colH * ss - 3f, hw + 6f, 6f), NonsenseSprites.Rounded(3), Color.white);
             _hits.Add(new Hit { X = hx - 6f, Y = sy, Bw = hw + 12f, Bh = ss, InPop = true, Drag = (fx, fy) => { _colH = Mathf.Clamp(fy, 0f, 0.999f); ApplyColor(); } });
 
             // Preview, hex and quick colours.
             Color now = Color.HSVToRGB(_colH, _colS, _colV);
             float px = hx + hw + 16f, pw = x + w - 16f - px;
-            CascadeUI.Image(CascadeUI.TopLeft("ColP", _popRoot, px, sy, pw, 70f), CascadeSprites.Rounded(10), now);
+            NonsenseUI.Image(NonsenseUI.TopLeft("ColP", _popRoot, px, sy, pw, 70f), NonsenseSprites.Rounded(10), now);
             Lbl(_popRoot, "ColHex", "#" + ColorUtility.ToHtmlStringRGB(now), 13f, p.Text, px, sy + 76f, pw, 22f, TextAlignmentOptions.Center, true);
             for (int i = 0; i < Presets.Length; i++)
             {
                 float bx = px + (i % 2) * (pw * 0.5f + 2f), by = sy + 106f + (i / 2) * 25f;
                 Color c = Presets[i];
-                Image sw = CascadeUI.Image(CascadeUI.TopLeft("ColPr" + i, _popRoot, bx, by, pw * 0.5f - 2f, 21f), CascadeSprites.Rounded(5), c);
+                Image sw = NonsenseUI.Image(NonsenseUI.TopLeft("ColPr" + i, _popRoot, bx, by, pw * 0.5f - 2f, 21f), NonsenseSprites.Rounded(5), c);
                 AddHit(bx, by, pw * 0.5f - 2f, 21f, () => { Color.RGBToHSV(c, out _colH, out _colS, out _colV); ApplyColor(); }, sw, c, Color.Lerp(c, Color.white, 0.25f));
             }
 
             float dy = y + h - 52f;
-            Image done = CascadeUI.Image(CascadeUI.TopLeft("ColD", _popRoot, x + w - 136f, dy, 120f, 36f), CascadeSprites.Rounded(9), Accent);
+            Image done = NonsenseUI.Image(NonsenseUI.TopLeft("ColD", _popRoot, x + w - 136f, dy, 120f, 36f), NonsenseSprites.Rounded(9), Accent);
             Lbl(_popRoot, "ColDT", "Done", 13f, Color.white, x + w - 136f, dy, 120f, 36f, TextAlignmentOptions.Center, true);
             AddHit(x + w - 136f, dy, 120f, 36f, ClosePop, done, done.color, Color.Lerp(done.color, Color.white, 0.15f));
             Lbl(_popRoot, "ColNote", "Drag in the square and the rainbow bar", 11f, p.Sub, x + 16f, dy, w - 170f, 36f, TextAlignmentOptions.MidlineLeft);
@@ -225,7 +225,7 @@ namespace CascadeMenu.Menu.Skins
             Key(p, "KClr", kx0 + 4f * (q + gap), ky, q, kh, "Clear", "CLEAR", false);
             Color acc = Accent;
             float dx = kx0 + 5f * (q + gap);
-            Image done = CascadeUI.Image(CascadeUI.TopLeft("KDone", _popRoot, dx, ky, q, kh), CascadeSprites.Rounded(9), acc);
+            Image done = NonsenseUI.Image(NonsenseUI.TopLeft("KDone", _popRoot, dx, ky, q, kh), NonsenseSprites.Rounded(9), acc);
             Lbl(_popRoot, "KDoneT", "Done", 14f, Color.white, dx, ky, q, kh, TextAlignmentOptions.Center, true);
             AddHit(dx, ky, q, kh, () => FinishKeys(true), done, acc, Color.Lerp(acc, Color.white, 0.15f));
         }
@@ -233,7 +233,7 @@ namespace CascadeMenu.Menu.Skins
         private void Key(Pal p, string name, float x, float y, float w, float h, string label, string key, bool on)
         {
             Color acc = Accent;
-            Image img = on ? CascadeUI.Image(CascadeUI.TopLeft(name, _popRoot, x, y, w, h), CascadeSprites.Rounded(9), acc) : Field(_popRoot, name, x, y, w, h, p);
+            Image img = on ? NonsenseUI.Image(NonsenseUI.TopLeft(name, _popRoot, x, y, w, h), NonsenseSprites.Rounded(9), acc) : Field(_popRoot, name, x, y, w, h, p);
             Lbl(_popRoot, name + "T", label, label.Length > 1 ? 13f : 17f, on ? Color.white : p.Text, x, y, w, h, TextAlignmentOptions.Center);
             AddHit(x, y, w, h, () => { if (_edit != null) { _edit.Press(key); _dirty = true; } }, img, img.color, on ? img.color : p.Hover);
         }

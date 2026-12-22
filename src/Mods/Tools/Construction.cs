@@ -1,20 +1,20 @@
 using System.Collections.Generic;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using GorillaLocomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.XR;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Overlays;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Overlays;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Tools
+namespace NonsenseMenu.Mods.Tools
 {
     /// <summary>
     /// Local-only physics construction kit.
@@ -33,7 +33,7 @@ namespace CascadeMenu.Mods.Tools
     [ModCategory("Tools")]
     public sealed class Construction : Mod
     {
-        private const string RootName = "CascadeConstruction";
+        private const string RootName = "NonsenseConstruction";
         private const int MaxProjectiles = 8;
 
         private enum HandSide
@@ -447,7 +447,7 @@ namespace CascadeMenu.Mods.Tools
             ProfilerStats.Register(ProfilerStats.ConstructionKey, "Construction",
                 "Aim ray, preview, welds, rigid pieces and demolition");
 
-            Plugin.Log?.LogInfo("Cascade construction ready. Tool=" + ToolNames[_tool] +
+            Plugin.Log?.LogInfo("Nonsense construction ready. Tool=" + ToolNames[_tool] +
                                 " Piece=" + PieceNames[_piece] + " AutoWeld=" + _autoWeld);
         }
 
@@ -491,7 +491,7 @@ namespace CascadeMenu.Mods.Tools
             _hover = null;
             _aimPiece = null;
 
-            Plugin.Log?.LogInfo("Cascade construction stopped.");
+            Plugin.Log?.LogInfo("Nonsense construction stopped.");
         }
 
         // ---------------------------------------------------------------
@@ -508,7 +508,7 @@ namespace CascadeMenu.Mods.Tools
             PruneProjectiles();
             PruneLinks(now);
 
-            bool menuOpen = CascadeMenuBehaviour.IsMenuOpen;
+            bool menuOpen = NonsenseMenuBehaviour.IsMenuOpen;
             HandSide hand = ConfiguredHand();
             bool gripHeld = !menuOpen && IsGripHeld(out hand);
 
@@ -610,7 +610,7 @@ namespace CascadeMenu.Mods.Tools
                     return Mouse.current != null && Mouse.current.middleButton.isPressed;
                 case 3:
                     Key key = Keybinds.Parse(_pcGripKey, Key.LeftAlt);
-                    Keyboard keyboard = CascadeMenu.Mods.Core.ModKit.Keys;
+                    Keyboard keyboard = NonsenseMenu.Mods.Core.ModKit.Keys;
                     if (keyboard == null || key == Key.None) return false;
                     return keyboard[key] != null && keyboard[key].isPressed;
                 default:
@@ -700,7 +700,7 @@ namespace CascadeMenu.Mods.Tools
                 return true;
             }
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && Mouse.current != null)
             {
                 Ray ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
@@ -864,7 +864,7 @@ namespace CascadeMenu.Mods.Tools
             }
 
             float yaw = Mathf.Clamp(_rotation, 0, 7) * 45f;
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
             Vector3 tangent = Vector3.ProjectOnPlane(
                 camera != null ? camera.transform.right : Vector3.right, normal);
@@ -958,7 +958,7 @@ namespace CascadeMenu.Mods.Tools
             float size = Mathf.Max(0.1f, _size);
 
             GameObject go = GameObject.CreatePrimitive(spec.Primitive);
-            go.name = "CascadeConstructionPiece";
+            go.name = "NonsenseConstructionPiece";
             go.transform.SetParent(_root.transform, false);
             go.transform.position = _placementPosition;
             go.transform.rotation = _placementRotation;
@@ -1067,7 +1067,7 @@ namespace CascadeMenu.Mods.Tools
             Vector3 spawn = origin + direction * 0.45f;
 
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "CascadeConstructionShot";
+            go.name = "NonsenseConstructionShot";
             go.layer = 2; // Ignore Raycast, so shots never block construction aim.
             go.transform.SetParent(_root.transform, false);
             go.transform.position = spawn;
@@ -1176,7 +1176,7 @@ namespace CascadeMenu.Mods.Tools
 
             SpawnBurst(center);
 
-            Plugin.Log?.LogInfo("Cascade construction: explosion touched " +
+            Plugin.Log?.LogInfo("Nonsense construction: explosion touched " +
                                 _destroyBuffer.Count + " piece(s) and destroyed " +
                                 destroyed + ".");
         }
@@ -1184,7 +1184,7 @@ namespace CascadeMenu.Mods.Tools
         private void SpawnBurst(Vector3 center)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "CascadeConstructionBurst";
+            go.name = "NonsenseConstructionBurst";
             go.transform.SetParent(_root.transform, false);
             go.transform.position = center;
             go.transform.localScale = Vector3.one * 0.2f;
@@ -1440,12 +1440,12 @@ namespace CascadeMenu.Mods.Tools
 
         private static void Notify(string message)
         {
-            CascadeMenuBehaviour menu = CascadeMenuBehaviour.Instance;
+            NonsenseMenuBehaviour menu = NonsenseMenuBehaviour.Instance;
             if (menu != null)
             {
                 menu.ShowToast("Construction", message);
             }
-            Plugin.Log?.LogInfo("Cascade construction: " + message);
+            Plugin.Log?.LogInfo("Nonsense construction: " + message);
         }
 
         // ---------------------------------------------------------------
@@ -1539,7 +1539,7 @@ namespace CascadeMenu.Mods.Tools
                 wrapMode = TextureWrapMode.Repeat,
                 filterMode = FilterMode.Bilinear,
                 anisoLevel = 2,
-                name = "CascadePieceTexture" + kind
+                name = "NonsensePieceTexture" + kind
             };
 
             Color[] pixels = new Color[size * size];
@@ -1729,7 +1729,7 @@ namespace CascadeMenu.Mods.Tools
         {
             if (_root == null) return;
 
-            GameObject beamObject = new GameObject("CascadeConstructionBeam");
+            GameObject beamObject = new GameObject("NonsenseConstructionBeam");
             beamObject.transform.SetParent(_root.transform, false);
             _beam = beamObject.AddComponent<LineRenderer>();
             _beam.positionCount = 2;
@@ -1744,7 +1744,7 @@ namespace CascadeMenu.Mods.Tools
             _beam.endWidth = 0.003f;
             _beam.enabled = false;
 
-            GameObject ringObject = new GameObject("CascadeConstructionRing");
+            GameObject ringObject = new GameObject("NonsenseConstructionRing");
             ringObject.transform.SetParent(_root.transform, false);
             _ring = ringObject.AddComponent<LineRenderer>();
             _ring.positionCount = 28;
@@ -1816,7 +1816,7 @@ namespace CascadeMenu.Mods.Tools
         {
             if (_ring == null) return;
 
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             Vector3 right = camera != null ? camera.transform.right : Vector3.right;
             Vector3 up = camera != null ? camera.transform.up : Vector3.up;
 
@@ -1858,7 +1858,7 @@ namespace CascadeMenu.Mods.Tools
             PieceSpec spec = Specs[pieceIndex];
 
             GameObject go = GameObject.CreatePrimitive(spec.Primitive);
-            go.name = "CascadeConstructionPreview";
+            go.name = "NonsenseConstructionPreview";
             go.layer = 2;
             go.transform.SetParent(_root.transform, false);
             go.transform.localScale = spec.Scale * Mathf.Max(0.1f, _size) * 0.985f;
@@ -1907,7 +1907,7 @@ namespace CascadeMenu.Mods.Tools
 
         private void RefreshColorsIfNeeded()
         {
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             int version = theme != null ? theme.Version : -1;
             bool themeChanged = version != _lastThemeVersion;
             _lastThemeVersion = version;
@@ -1999,7 +1999,7 @@ namespace CascadeMenu.Mods.Tools
 
         private static Color AccentColor()
         {
-            CascadeTheme theme = CascadeTheme.Active;
+            NonsenseTheme theme = NonsenseTheme.Active;
             return theme != null
                 ? theme.Accent
                 : new Color(0.36f, 0.68f, 1f, 1f);

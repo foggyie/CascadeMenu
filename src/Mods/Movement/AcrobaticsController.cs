@@ -1,15 +1,15 @@
 using GorillaLocomotion;
 using UnityEngine;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Overlays;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Overlays;
 
-namespace CascadeMenu.Mods.Movement
+namespace NonsenseMenu.Mods.Movement
 {
     /// <summary>
     /// Body-rotation ("acrobatics") mode, ported from GorillaAcrobatics.
@@ -18,7 +18,7 @@ namespace CascadeMenu.Mods.Movement
     /// in-game gesture, so one button starts and stops the effect.
     ///
     /// While engaged, the body follows the head so leaning, spinning and
-    /// flipping with your own movement feel natural. The Cascade menu never
+    /// flipping with your own movement feel natural. The Nonsense menu never
     /// copies the head rotation (see <see cref="MenuAnchor"/>), so the window
     /// stays level even when the body is upside down.
     /// </summary>
@@ -74,7 +74,7 @@ namespace CascadeMenu.Mods.Movement
         {
             if (_config == null) return;
 
-            if (!_config.Acrobatics.Value || CascadeMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
+            if (!_config.Acrobatics.Value || NonsenseMenu.Mods.Core.ModdedRoomGuard.GameplayLocked)
             {
                 // Kill switch. This also stops a mode that was left pending
                 // because the head transform was not ready yet.
@@ -167,7 +167,7 @@ namespace CascadeMenu.Mods.Movement
             _active = true;
             IsActive = true;
             Buzz();
-            Plugin.Log?.LogInfo("Cascade acrobatics engaged.");
+            Plugin.Log?.LogInfo("Nonsense acrobatics engaged.");
         }
 
         private void Deactivate()
@@ -180,7 +180,7 @@ namespace CascadeMenu.Mods.Movement
             _currentRot = Quaternion.identity;
             _resetFrames = 3;
             Buzz();
-            Plugin.Log?.LogInfo("Cascade acrobatics disengaged.");
+            Plugin.Log?.LogInfo("Nonsense acrobatics disengaged.");
         }
 
         private void ApplyResetFrames()

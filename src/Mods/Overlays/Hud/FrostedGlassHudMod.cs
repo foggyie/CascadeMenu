@@ -5,16 +5,16 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     // =========================================================================
     // 1. Mod Registry Wrapper — Toggle & configure from the Overlays / HUD tab
@@ -116,13 +116,13 @@ namespace CascadeMenu.Mods.Overlays
         public override void OnEnable()
         {
             if (_host != null) UnityEngine.Object.Destroy(_host);
-            _host = new GameObject("CascadeFrostedGlassHost");
+            _host = new GameObject("NonsenseFrostedGlassHost");
             if (Plugin.Root != null) _host.transform.SetParent(Plugin.Root.transform, false);
 
             _component = _host.AddComponent<FrostedGlassHudAndTracer>();
             SyncSettings();
             _component.RebuildVisuals();
-            Plugin.Log?.LogInfo("Cascade Frosted Glass HUD active.");
+            Plugin.Log?.LogInfo("Nonsense Frosted Glass HUD active.");
         }
 
         public override void OnDisable()
@@ -133,7 +133,7 @@ namespace CascadeMenu.Mods.Overlays
                 _host = null;
                 _component = null;
             }
-            Plugin.Log?.LogInfo("Cascade Frosted Glass HUD stopped.");
+            Plugin.Log?.LogInfo("Nonsense Frosted Glass HUD stopped.");
         }
 
         public override void LateUpdate()
@@ -214,7 +214,7 @@ namespace CascadeMenu.Mods.Overlays
             var room = PlayerActions.ReadRoomSnapshot();
             string anchorLabel = _anchorMode == 0 ? "HEAD" : (_anchorMode == 1 ? "L-WRIST" : "R-WRIST");
 
-            string title = "CASCADE GLASS  ·  " + fps + " FPS";
+            string title = "NONSENSE GLASS  ·  " + fps + " FPS";
             string body;
             if (targetRig != null)
             {
@@ -333,7 +333,7 @@ namespace CascadeMenu.Mods.Overlays
         public Color DropShadowColor = new Color(0.00f, 0.03f, 0.08f, 0.38f);
 
         [Header("HUD Text")]
-        public string TitleText = "CASCADE GLASS HUD";
+        public string TitleText = "NONSENSE GLASS HUD";
         public string BodyText = "STATUS: <color=#78F0FF>ONLINE</color>\nTARGET: <color=#A6FFCB>LOCKED</color>";
         public Color TextColor = Color.white;
 
@@ -400,7 +400,7 @@ namespace CascadeMenu.Mods.Overlays
         {
             try
             {
-                Camera viewCam = CascadeMenuBehaviour.ResolveViewCamera();
+                Camera viewCam = NonsenseMenuBehaviour.ResolveViewCamera();
                 if (viewCam != null)
                 {
                     HeadAnchor = viewCam.transform;
@@ -506,7 +506,7 @@ namespace CascadeMenu.Mods.Overlays
             _canvas = _canvasRoot.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.WorldSpace; // Required for VR stereo rendering
             _canvas.sortingOrder = 32000;
-            Camera viewCam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera viewCam = NonsenseMenuBehaviour.ResolveViewCamera();
             if (viewCam != null) _canvas.worldCamera = viewCam;
 
             CanvasGroup group = _canvasRoot.GetComponent<CanvasGroup>();
@@ -515,7 +515,7 @@ namespace CascadeMenu.Mods.Overlays
             group.alpha = 1f;
 
             _canvasRect = _canvasRoot.GetComponent<RectTransform>();
-            HudHandle.Attach(_canvasRoot, "CascadeFrostedGlassHud", "Frosted Glass HUD", false);
+            HudHandle.Attach(_canvasRoot, "NonsenseFrostedGlassHud", "Frosted Glass HUD", false);
             _canvasRect.sizeDelta = CanvasSize;
             _canvasRect.anchorMin = _canvasRect.anchorMax = new Vector2(0.5f, 0.5f);
             _canvasRect.pivot = new Vector2(0.5f, 0.5f);
@@ -616,8 +616,8 @@ namespace CascadeMenu.Mods.Overlays
             bool tmpReady = false;
             try
             {
-                TMP_FontAsset fontAsset = CascadeMenu.UI.CascadeUI.Font != null
-                    ? CascadeMenu.UI.CascadeUI.Font
+                TMP_FontAsset fontAsset = NonsenseMenu.UI.NonsenseUI.Font != null
+                    ? NonsenseMenu.UI.NonsenseUI.Font
                     : TMP_Settings.defaultFontAsset;
 
                 if (fontAsset != null)
@@ -776,7 +776,7 @@ namespace CascadeMenu.Mods.Overlays
         private void LateUpdate()
         {
             ResolveDefaultGorillaAnchors();
-            Camera cam = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera cam = NonsenseMenuBehaviour.ResolveViewCamera();
 
             // 1. Update HUD anchor & smooth rotation toward the camera (no jitter)
             if (_canvasRect != null)

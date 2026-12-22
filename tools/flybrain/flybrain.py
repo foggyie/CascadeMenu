@@ -1,6 +1,6 @@
 """Fly Brain Plays: the brain side.
 
-Runs next to Gorilla Tag. The Cascade mod "Fly Brain Plays" (Experimental tab,
+Runs next to Gorilla Tag. The Nonsense mod "Fly Brain Plays" (Experimental tab,
 Brain = "Fly brain program") sends what the gorilla sees about 30 times a
 second over UDP on 127.0.0.1, and this program answers with walk / turn / jump.
 
@@ -443,7 +443,7 @@ def serve(brain, port):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Fly brain for Cascade's 'Fly Brain Plays'")
+    parser = argparse.ArgumentParser(description="Fly brain for Nonsense's 'Fly Brain Plays'")
     sub = parser.add_subparsers(dest="command")
     fill_cmd = sub.add_parser("fill", help="fill neurons.json root ids from FlyWire annotation tables")
     fill_cmd.add_argument("--annotations", nargs="+", required=True)

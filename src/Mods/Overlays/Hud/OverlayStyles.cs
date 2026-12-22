@@ -1,12 +1,12 @@
-using CascadeMenu.Menu;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-namespace CascadeMenu.Mods.Overlays
+using NonsenseMenu.Menu;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Appearance preset shared by <see cref="NameTags"/> and
@@ -49,7 +49,7 @@ namespace CascadeMenu.Mods.Overlays
 
         private static readonly OverlayStyle[] Styles =
         {
-            // Classic: the original Cascade card.
+            // Classic: the original Nonsense card.
             new OverlayStyle
             {
                 Name = "Classic",

@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.Mods.Core;
+using NonsenseMenu.Mods.Core;
 
 // PhotonBots page: every mod in this namespace lands on the "PhotonBots"
 // category, which ModRegistry shows in the macOS window sidebar and in the
 // Dear ImGui menu. Accounts: BepInEx\config\accounts.txt (username:password).
-namespace CascadeMenu.Mods.PhotonBots
+namespace NonsenseMenu.Mods.PhotonBots
 {
     /// <summary>Start/stop the bots. On: bots join the room you are in and follow you.</summary>
     [PluginToggleable]

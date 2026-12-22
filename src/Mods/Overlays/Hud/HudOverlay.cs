@@ -1,23 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CascadeMenu.Menu;
-using CascadeMenu.Patches;
-using CascadeMenu.Mods.Core;
-using CascadeMenu.Mods.Util;
-using CascadeMenu.Mods.Player;
-using CascadeMenu.Mods.Tools;
-using CascadeMenu.Mods.Cosmetics;
-using CascadeMenu.Mods.Visual;
-using CascadeMenu.Mods.Movement;
-using CascadeMenu.Mods.Flight;
-using CascadeMenu.Mods.Game;
+using NonsenseMenu.Menu;
+using NonsenseMenu.Patches;
+using NonsenseMenu.Mods.Core;
+using NonsenseMenu.Mods.Util;
+using NonsenseMenu.Mods.Player;
+using NonsenseMenu.Mods.Tools;
+using NonsenseMenu.Mods.Cosmetics;
+using NonsenseMenu.Mods.Visual;
+using NonsenseMenu.Mods.Movement;
+using NonsenseMenu.Mods.Flight;
+using NonsenseMenu.Mods.Game;
 
-namespace CascadeMenu.Mods.Overlays
+namespace NonsenseMenu.Mods.Overlays
 {
     /// <summary>
     /// Small camera-parented HUD in the top-left of the view.
@@ -66,27 +66,27 @@ namespace CascadeMenu.Mods.Overlays
 
         private void CreateHud()
         {
-            _camera = CascadeMenuBehaviour.ResolveViewCamera();
+            _camera = NonsenseMenuBehaviour.ResolveViewCamera();
 
-            _canvas = OverlayCanvas.Create("CascadeHUD", _camera, transform, 200,
+            _canvas = OverlayCanvas.Create("NonsenseHUD", _camera, transform, 200,
                 new Vector2(CanvasWidth, CanvasHeight), CanvasScale,
                 CameraOffset, out _canvasRect, out _);
 
             // Rounded dark glass background.
-            RectTransform backgroundRect = CascadeUI.Rect("Background", _canvasRect);
-            CascadeUI.Stretch(backgroundRect);
+            RectTransform backgroundRect = NonsenseUI.Rect("Background", _canvasRect);
+            NonsenseUI.Stretch(backgroundRect);
             Image background = backgroundRect.gameObject.AddComponent<Image>();
-            background.sprite = CascadeSprites.Rounded(8);
+            background.sprite = NonsenseSprites.Rounded(8);
             background.type = Image.Type.Sliced;
             background.color = new Color(0.04f, 0.045f, 0.06f, 0.78f);
             background.raycastTarget = false;
-            CascadeMenu.Mods.Visual.Shaders.GlassTarget.Mark(background, true);
+            NonsenseMenu.Mods.Visual.Shaders.GlassTarget.Mark(background, true);
 
             // Single text block; no layout components, so it stays cheap.
-            RectTransform labelRect = CascadeUI.Rect("Label", _canvasRect);
-            CascadeUI.Stretch(labelRect, 12f, 12f, 8f, 8f);
+            RectTransform labelRect = NonsenseUI.Rect("Label", _canvasRect);
+            NonsenseUI.Stretch(labelRect, 12f, 12f, 8f, 8f);
             _label = labelRect.gameObject.AddComponent<TextMeshProUGUI>();
-            if (CascadeUI.Font != null) _label.font = CascadeUI.Font;
+            if (NonsenseUI.Font != null) _label.font = NonsenseUI.Font;
             _label.fontSize = 24f;
             _label.color = Color.white;
             _label.alignment = TextAlignmentOptions.TopLeft;
@@ -123,7 +123,7 @@ namespace CascadeMenu.Mods.Overlays
             if (!enabled) return;
 
             // If the game swaps cameras (third-person mods, VR re-init), re-parent.
-            Camera camera = CascadeMenuBehaviour.ResolveViewCamera();
+            Camera camera = NonsenseMenuBehaviour.ResolveViewCamera();
             if (camera != null && camera != _camera)
             {
                 _camera = camera;
@@ -159,7 +159,7 @@ namespace CascadeMenu.Mods.Overlays
                 playerName = VRRig.LocalRig.playerNameVisible;
             }
 
-            if (_config.HudModName.Value) _lines.Add("<b>Cascade " + PluginInfo.DisplayVersion + "</b>");
+            if (_config.HudModName.Value) _lines.Add("<b>Nonsense " + PluginInfo.DisplayVersion + "</b>");
             if (_config.HudPlayerName.Value) _lines.Add("Player: " + playerName);
             if (_config.HudFps.Value) _lines.Add("FPS: " + (_fps > 0f ? Mathf.RoundToInt(_fps).ToString() : "-"));
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CascadeMenu.Mods.Fun
+namespace NonsenseMenu.Mods.Fun
 {
     /// <summary>
     /// Finds the exact screen area of a board. Gorilla Tag draws a board, its
@@ -41,7 +41,7 @@ namespace CascadeMenu.Mods.Fun
             foreach (MeshRenderer r in all)
             {
                 if (r == null || r == exclude || !r.enabled) continue;
-                if (r.GetComponent<TMPro.TMP_Text>() != null || r.name.StartsWith("Cascade", StringComparison.Ordinal)) continue;
+                if (r.GetComponent<TMPro.TMP_Text>() != null || r.name.StartsWith("Nonsense", StringComparison.Ordinal)) continue;
                 Bounds b = r.bounds;
                 float size = b.size.magnitude;
                 if (size < 0.15f || size > 8f) continue;
@@ -129,14 +129,14 @@ namespace CascadeMenu.Mods.Fun
                 }
                 if (indices.Count == 0) continue;
 
-                var mesh = new Mesh { name = "Cascade Board Screen" };
+                var mesh = new Mesh { name = "Nonsense Board Screen" };
                 if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.SetVertices(vertices);
                 mesh.SetTriangles(indices, 0);
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();
 
-                var overlay = new GameObject("CascadeBoardScreen");
+                var overlay = new GameObject("NonsenseBoardScreen");
                 overlay.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = overlay.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = material;
@@ -244,7 +244,7 @@ namespace CascadeMenu.Mods.Fun
                 RenderTexture previous = RenderTexture.active;
                 Graphics.Blit(texture, rt);
                 RenderTexture.active = rt;
-                copy = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false) { name = "Cascade Board Sample" };
+                copy = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false) { name = "Nonsense Board Sample" };
                 copy.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
                 copy.Apply(false);
                 copy.wrapMode = texture.wrapMode;

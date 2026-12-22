@@ -1,13 +1,13 @@
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using HarmonyLib;
 using TMPro;
 
-namespace CascadeMenu.Patches
+namespace NonsenseMenu.Patches
 {
     /// <summary>
-    /// Menu name: any text of ours set to something that says "Cascade" shows
+    /// Menu name: any text of ours set to something that says "Nonsense" shows
     /// the chosen name instead. Does nothing (one bool check) while the name is
-    /// still Cascade, and never touches the game's own text.
+    /// still Nonsense, and never touches the game's own text.
     /// </summary>
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.text), MethodType.Setter)]
     internal static class MenuBrandTextPatch

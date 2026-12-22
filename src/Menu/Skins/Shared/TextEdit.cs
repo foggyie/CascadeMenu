@@ -1,6 +1,6 @@
 using System;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>
     /// One text box being typed into with a menu's on-screen keyboard (and the

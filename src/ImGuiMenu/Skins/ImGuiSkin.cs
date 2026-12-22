@@ -1,7 +1,7 @@
-using CascadeMenu.Menu;
+using NonsenseMenu.Menu;
 using UnityEngine;
 
-namespace CascadeMenu.ImGuiMenu
+namespace NonsenseMenu.ImGuiMenu
 {
     /// <summary>How the window around the pages is laid out.</summary>
     internal enum SkinFrame
@@ -99,12 +99,12 @@ namespace CascadeMenu.ImGuiMenu
             return new Color(r / 255f, g / 255f, b / 255f, a / 255f);
         }
 
-        public static readonly string[] Names = { "Cascade", "Primordial", "Astral", "Neverlose", "Panorama", "VGUI", "Skeet" };
+        public static readonly string[] Names = { "Nonsense", "Primordial", "Astral", "Neverlose", "Panorama", "VGUI", "Skeet" };
 
         /// <summary>Every skin, by its Settings index. Each one is defined in its own folder (Skins/&lt;Name&gt;/).</summary>
         private static readonly ImGuiSkin[] All =
         {
-            null, // 0 = Cascade (the regular layout, not a skin)
+            null, // 0 = Nonsense (the regular layout, not a skin)
             CreatePrimordial(),
             CreateAstral(),
             CreateNeverlose(),
@@ -124,7 +124,7 @@ namespace CascadeMenu.ImGuiMenu
             get { return Frame == SkinFrame.Vgui || Frame == SkinFrame.Skeet ? Text : Frame == SkinFrame.Primordial ? new Color(140f / 255f, 140f / 255f, 140f / 255f, 1f) : TextDim; }
         }
 
-        /// <summary>The skin picked in settings, or null for the regular Cascade layout / Simple mode.</summary>
+        /// <summary>The skin picked in settings, or null for the regular Nonsense layout / Simple mode.</summary>
         internal static ImGuiSkin For(MenuConfig config)
         {
             if (config == null || config.ImGuiSimple.Value) return null;

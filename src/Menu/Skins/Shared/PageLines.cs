@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using CascadeMenu.UI;
+using NonsenseMenu.UI;
 using UnityEngine;
 
-namespace CascadeMenu.Menu.Skins
+namespace NonsenseMenu.Menu.Skins
 {
     /// <summary>What a line looks like in a simple menu (Wave, handheld).</summary>
     internal enum LineKind
@@ -85,7 +85,7 @@ namespace CascadeMenu.Menu.Skins
         private static readonly string[] NoSubTabs = { "Players", "Room", "Shop", "Cosmetics" };
 
         /// <summary>The merged page of main tab <paramref name="tab"/> (SimpleTabs order).</summary>
-        internal static CascadePage TabPage(List<CascadePage> pages, int tab)
+        internal static NonsensePage TabPage(List<NonsensePage> pages, int tab)
         {
             if (pages == null || tab < 0 || tab >= SimpleTabs.Tabs.Length) return null;
             string name = SimpleTabs.Tabs[tab].Name;
@@ -95,10 +95,10 @@ namespace CascadeMenu.Menu.Skins
 
         /// <summary>
         /// Opens a page in a bigger window beside the simple menu (set by
-        /// CascadeMenuBehaviour). Used for rows these menus cannot show well:
+        /// NonsenseMenuBehaviour). Used for rows these menus cannot show well:
         /// typing, colour pickers, consoles, pictures and long lists.
         /// </summary>
-        internal static Action<CascadePage> PopOut;
+        internal static Action<NonsensePage> PopOut;
 
         /// <summary>
         /// Set by menus that have their own keyboard (Fateful) while they build
@@ -109,26 +109,26 @@ namespace CascadeMenu.Menu.Skins
         // More lines than this reads badly in a simple menu.
         private const int TooManyLines = 18;
 
-        private static bool IsBig(CascadeRow row)
+        private static bool IsBig(NonsenseRow row)
         {
-            return (!InlineText && row is CascadeTextFieldRow) || row is CascadeColorWheelRow || row is CascadeSwatchRow ||
-                   row is CascadeConsoleRow || row is CascadePortraitRow || row is CascadePreviewRow ||
-                   row is CascadeCosmeticRow;
+            return (!InlineText && row is NonsenseTextFieldRow) || row is NonsenseColorWheelRow || row is NonsenseSwatchRow ||
+                   row is NonsenseConsoleRow || row is NonsensePortraitRow || row is NonsensePreviewRow ||
+                   row is NonsenseCosmeticRow;
         }
 
-        private static string GroupOf(CascadeSection section)
+        private static string GroupOf(NonsenseSection section)
         {
             return !string.IsNullOrEmpty(section.Tab) ? section.Tab : section.Title ?? string.Empty;
         }
 
         /// <summary>The page's sub-tab names in order; empty when it is one list.</summary>
-        internal static List<string> Groups(CascadePage page)
+        internal static List<string> Groups(NonsensePage page)
         {
             var groups = new List<string>();
             if (page == null) return groups;
             foreach (string title in NoSubTabs)
                 if (string.Equals(page.Title, title, StringComparison.OrdinalIgnoreCase)) return groups;
-            foreach (CascadeSection section in page.Sections)
+            foreach (NonsenseSection section in page.Sections)
             {
                 if (section == null || section.Rows.Count == 0) continue;
                 string name = GroupOf(section);
@@ -143,7 +143,7 @@ namespace CascadeMenu.Menu.Skins
         /// <see cref="Build"/> with text fields as editable lines (TextGet / TextSet),
         /// for menus that have their own keyboard to type into them.
         /// </summary>
-        internal static void BuildEditable(CascadePage page, string group, List<PageLine> into)
+        internal static void BuildEditable(NonsensePage page, string group, List<PageLine> into)
         {
             bool was = InlineText;
             InlineText = true;
@@ -151,24 +151,24 @@ namespace CascadeMenu.Menu.Skins
             finally { InlineText = was; }
         }
 
-        internal static void Build(CascadePage page, string group, List<PageLine> into)
+        internal static void Build(NonsensePage page, string group, List<PageLine> into)
         {
             if (page == null) return;
             int sections = 0;
             int rows = 0;
             bool big = false;
-            foreach (CascadeSection section in page.Sections)
+            foreach (NonsenseSection section in page.Sections)
             {
                 if (section == null || section.Rows.Count == 0) continue;
                 if (group != null && GroupOf(section) != group) continue;
                 sections++;
                 rows += section.Rows.Count;
-                foreach (CascadeRow row in section.Rows) big |= IsBig(row);
+                foreach (NonsenseRow row in section.Rows) big |= IsBig(row);
             }
             _page = page;
             if (PopOut != null && sections > 0 && (big || rows > TooManyLines))
             {
-                CascadePage target = page;
+                NonsensePage target = page;
                 into.Add(new PageLine
                 {
                     Label = "Open full view", Kind = LineKind.Action,
@@ -176,39 +176,39 @@ namespace CascadeMenu.Menu.Skins
                     Click = () => PopOut(target)
                 });
             }
-            foreach (CascadeSection section in page.Sections)
+            foreach (NonsenseSection section in page.Sections)
             {
                 if (section == null || section.Rows.Count == 0) continue;
                 if (group != null && GroupOf(section) != group) continue;
                 // A title line when several sections share the view.
                 if (sections > 1 || group == null)
                     into.Add(new PageLine { Label = Clean(section.Title), Kind = LineKind.Header });
-                foreach (CascadeRow row in section.Rows) AddRow(row, into);
+                foreach (NonsenseRow row in section.Rows) AddRow(row, into);
             }
         }
 
-        private static CascadePage _page;
+        private static NonsensePage _page;
 
         private static Action OpenFull()
         {
-            CascadePage target = _page;
+            NonsensePage target = _page;
             return PopOut != null && target != null ? () => PopOut(target) : (Action)null;
         }
 
         // Swatch rows have no "current" color: remember the last pick per row.
-        private static readonly Dictionary<CascadeRow, int> SwatchPick = new Dictionary<CascadeRow, int>();
+        private static readonly Dictionary<NonsenseRow, int> SwatchPick = new Dictionary<NonsenseRow, int>();
 
-        private static void AddRow(CascadeRow row, List<PageLine> into)
+        private static void AddRow(NonsenseRow row, List<PageLine> into)
         {
             if (row == null) return;
             string title = Clean(row.Title);
             switch (row)
             {
-                case CascadeSubheaderRow _:
+                case NonsenseSubheaderRow _:
                     into.Add(new PageLine { Label = title, Kind = LineKind.Header });
                     return;
 
-                case CascadeLabelRow label:
+                case NonsenseLabelRow label:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Info,
@@ -216,11 +216,11 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeHeroRow hero:
+                case NonsenseHeroRow hero:
                     into.Add(new PageLine { Label = title, Kind = LineKind.Info, Value = () => Clean(hero.Value) });
                     return;
 
-                case CascadeToggleRow toggle:
+                case NonsenseToggleRow toggle:
                     if (!toggle.Enabled || toggle.Set == null)
                     {
                         into.Add(new PageLine { Label = title, Kind = LineKind.Info, Value = () => toggle.Get != null && toggle.Get() ? "ON" : "OFF" });
@@ -234,7 +234,7 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeModRow mod:
+                case NonsenseModRow mod:
                     if (mod.IsToggle)
                     {
                         into.Add(new PageLine
@@ -255,7 +255,7 @@ namespace CascadeMenu.Menu.Skins
                     }
                     return;
 
-                case CascadeSliderRow slider:
+                case NonsenseSliderRow slider:
                 {
                     float step = Mathf.Max(0.0001f, (slider.Max - slider.Min) / 20f);
                     Func<float> get = () => slider.Get != null ? slider.Get() : slider.Min;
@@ -273,7 +273,7 @@ namespace CascadeMenu.Menu.Skins
                     return;
                 }
 
-                case CascadeStepperRow stepper:
+                case NonsenseStepperRow stepper:
                 {
                     Func<int> get = () => stepper.Get != null ? stepper.Get() : stepper.Min;
                     into.Add(new PageLine
@@ -290,19 +290,19 @@ namespace CascadeMenu.Menu.Skins
                     return;
                 }
 
-                case CascadeDropdownRow dropdown:
+                case NonsenseDropdownRow dropdown:
                     AddChoice(title, dropdown.Options, dropdown.Get, dropdown.Set, into);
                     return;
 
-                case CascadeRadioRow radio:
+                case NonsenseRadioRow radio:
                     AddChoice(title, radio.Options, radio.Get, radio.Set, into);
                     return;
 
-                case CascadeChipRow chips:
+                case NonsenseChipRow chips:
                     AddChoice(title, chips.Options, chips.Get, chips.Set, into);
                     return;
 
-                case CascadeButtonRow button:
+                case NonsenseButtonRow button:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Action,
@@ -311,12 +311,12 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeDualButtonRow dual:
+                case NonsenseDualButtonRow dual:
                     into.Add(new PageLine { Label = title, Kind = LineKind.Action, Value = () => Clean(dual.PrimaryText), Click = dual.Primary });
                     into.Add(new PageLine { Label = title, Kind = LineKind.Action, Value = () => Clean(dual.SecondaryText), Click = dual.Secondary });
                     return;
 
-                case CascadePresetRow preset:
+                case NonsensePresetRow preset:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Off,
@@ -325,7 +325,7 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeCosmeticRow cosmetic:
+                case NonsenseCosmeticRow cosmetic:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Action,
@@ -334,8 +334,8 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadePlayerRow player:
-                    if (!CascadeMenu.Mods.Player.PlayerRoster.Contains(player.UserId)) return;
+                case NonsensePlayerRow player:
+                    if (!NonsenseMenu.Mods.Player.PlayerRoster.Contains(player.UserId)) return;
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Action,
@@ -344,7 +344,7 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeTextFieldRow field when InlineText:
+                case NonsenseTextFieldRow field when InlineText:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Action,
@@ -356,7 +356,7 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeTextFieldRow field:
+                case NonsenseTextFieldRow field:
                     // No keyboard in these menus: clicking opens the full view to type there.
                     into.Add(new PageLine
                     {
@@ -370,7 +370,7 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeSwatchRow swatch:
+                case NonsenseSwatchRow swatch:
                 {
                     if (swatch.Colors == null || swatch.Colors.Length == 0 || swatch.Pick == null) return;
                     int count = swatch.Colors.Length;
@@ -396,7 +396,7 @@ namespace CascadeMenu.Menu.Skins
                     return;
                 }
 
-                case CascadeColorWheelRow wheel:
+                case NonsenseColorWheelRow wheel:
                 {
                     if (wheel.Get == null || wheel.Set == null) return;
                     Action<float> shift = amount =>
@@ -422,7 +422,7 @@ namespace CascadeMenu.Menu.Skins
                     return;
                 }
 
-                case CascadeConsoleRow console:
+                case NonsenseConsoleRow console:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = OpenFull() != null ? LineKind.Action : LineKind.Info,
@@ -436,7 +436,7 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadeImageRow image:
+                case NonsenseImageRow image:
                     into.Add(new PageLine
                     {
                         Label = title, Kind = LineKind.Image,
@@ -445,8 +445,8 @@ namespace CascadeMenu.Menu.Skins
                     });
                     return;
 
-                case CascadePortraitRow _:
-                case CascadePreviewRow _:
+                case NonsensePortraitRow _:
+                case NonsensePreviewRow _:
                     // Pictures: shown in the full view.
                     if (OpenFull() != null)
                         into.Add(new PageLine { Label = title, Kind = LineKind.Action, Value = () => "VIEW", Click = OpenFull() });
