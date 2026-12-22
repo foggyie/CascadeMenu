@@ -1651,9 +1651,8 @@ namespace NonsenseMenu.Menu
         private static NonsensePage BuildAbout()
         {
             var about = new NonsensePage("About", "Credits and controls", NonsenseIcon.Info);
-            about.Section("Nonsense Menu", "A faithful C# recreation of the Cascade Luau UI.")
+            about.Section("Nonsense Menu", "A mod menu for Gorilla Tag.")
                 .Hero("Nonsense Menu", "macOS Sequoia style for Gorilla Tag", PluginInfo.DisplayVersion)
-                .Label("Cascade UI", "Original Luau interface library", "cascadeui")
                 .Label("Built for", "Gorilla Tag + BepInEx", "VR / Desktop")
                 .Label("Renderer", "World-space Unity Canvas", "No EventSystem")
                 .Label("Game API", "Reflection targets for game data", GameApi.Summary);
@@ -1673,10 +1672,11 @@ namespace NonsenseMenu.Menu
 
             about.Section("Contributors", "People and tools behind this build")
                 .Label("Maintainer", "Nonsense Menu project", "foggyie")
+                .Label("Original window design", "Cascade UI, the Luau library the macOS window is based on", "cascadeui")
                 .Label("AI assistance", "Themes, mod lifecycle, settings panels and docs", "OpenCode");
 
             about.Section("Links", "Opens in your desktop browser.")
-                .Button("Open Cascade on GitHub", "Original themes, screenshots and docs",
+                .Button("Open the original UI project", "Original themes, screenshots and docs",
                     "Open", () => Application.OpenURL("https://github.com/cascadeui/Cascade"), true)
                 .Button("Open BepInEx docs", "Plugin framework documentation",
                     "Open", () => Application.OpenURL("https://docs.bepinex.dev/"), false);

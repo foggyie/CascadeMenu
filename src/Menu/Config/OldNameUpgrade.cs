@@ -18,11 +18,12 @@ namespace NonsenseMenu.Menu
         /// <summary>Share codes made before the rename still import.</summary>
         internal const string OldSharePrefix = "CASCADECFG1:";
 
-        private static readonly Regex Names = new Regex(@"^((?:Menu Name|Title) = )Cascade(?=\r?$)", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        // Settings still on an old default text (menu name, board heading and text, room code...).
+        private static readonly Regex Names = new Regex(@"^([^#\r\n][^=\r\n]* = )(Cascade|CASCADE|CascadeMenu|Hello from Cascade|HELLO FROM CASCADE)(?=\r?$)", RegexOptions.Multiline | RegexOptions.CultureInvariant);
         private static readonly Regex Tags = new Regex(@"^([^#\r\n][^=\r\n]* = )cascade\.", RegexOptions.Multiline | RegexOptions.CultureInvariant);
         private static readonly Regex HudIds = new Regex(@"^Cascade", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
-        /// <summary>Copies what is there. True when the main settings file was copied (reload it).</summary>
+        /// <summary>Copies what is there. True when the main settings file changed (reload it).</summary>
         internal static bool Run(string newConfigFile)
         {
             string root = Paths.ConfigPath;
@@ -32,14 +33,42 @@ namespace NonsenseMenu.Menu
             Try("HUD layout", () => CopyText(Path.Combine(root, "CascadeMenu.HudLayout.txt"), Path.Combine(root, "NonsenseMenu.HudLayout.txt"), t => HudIds.Replace(t, "Nonsense")));
             bool copied = false;
             Try("settings", () => copied = CopyText(Path.Combine(root, OldGuid + ".cfg"), newConfigFile, Config));
-            return copied;
+            bool repaired = false;
+            Try("saved texts", () => repaired = RepairOnce(root, newConfigFile));
+            return copied || repaired;
+        }
+
+        /// <summary>
+        /// 1.4.11 and 1.4.12 carried some old default texts over unchanged. Fixed
+        /// one time only, so typing the old name on purpose later is left alone.
+        /// </summary>
+        private static bool RepairOnce(string root, string configFile)
+        {
+            string folder = Path.Combine(root, "NonsenseMenu"), done = Path.Combine(folder, "rename-done.txt");
+            if (File.Exists(done)) return false;
+            bool changed = File.Exists(configFile) && Rewrite(configFile);
+            string profiles = Path.Combine(folder, "Profiles");
+            if (Directory.Exists(profiles))
+                foreach (string file in Directory.GetFiles(profiles, "*.cfg")) Rewrite(file);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(done, "The old menu name was replaced in your saved settings. Keep this file.");
+            return changed;
+        }
+
+        private static bool Rewrite(string file)
+        {
+            string text = File.ReadAllText(file), fixedText = Config(text);
+            if (fixedText == text) return false;
+            File.WriteAllText(file, fixedText);
+            return true;
         }
 
         /// <summary>Old default names and page tags in a settings file → the new ones. Names you chose stay.</summary>
         internal static string Config(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;
-            return Tags.Replace(Names.Replace(text, "${1}Nonsense"), "${1}nonsense.");
+            text = Names.Replace(text, m => m.Groups[1].Value + m.Groups[2].Value.Replace("Cascade", "Nonsense").Replace("CASCADE", "NONSENSE"));
+            return Tags.Replace(text, "${1}nonsense.");
         }
 
         private static bool CopyText(string from, string to, Func<string, string> change)
